@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "contentVersion": "0.2.1",
+  "basePath": "./data/",
+  "files": {
+    "pokemon": "pokemon.json",
+    "evolutions": "evolutions.json",
+    "items": "items.json",
+    "types": "types.json",
+    "natures": "natures.json",
+    "regions": "regions.json",
+    "wildHeld": "wild-held.json",
+    "rules": "rules.json",
+    "assetAudit": "asset-audit.json",
+    "sources": "sources.json",
+    "presentation": "presentation.json",
+    "gameplay": "gameplay.json",
+    "legendaryEvents": "legendary-events.json",
+    "megas": "megas.json",
+    "phase4": "phase4.json"
+  }
+}

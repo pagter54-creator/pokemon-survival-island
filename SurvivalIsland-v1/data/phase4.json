@@ -1,0 +1,2737 @@
+{
+  "factions": [
+    {
+      "id": "rocket",
+      "nameKo": "로켓단",
+      "generations": [
+        1,
+        2
+      ],
+      "legendaryGens": [
+        1,
+        2
+      ],
+      "bgmTeam": "rocket",
+      "avatar": "giovanni",
+      "ruleShort": "상점 20% 할인 · 배틀/조무래기 코인 +40%",
+      "gruntAvatars": [
+        "rocketgrunt",
+        "rocketgruntf"
+      ],
+      "gruntPool": [
+        "rattata",
+        "raticate",
+        "zubat",
+        "golbat",
+        "ekans",
+        "arbok",
+        "koffing",
+        "weezing",
+        "meowth",
+        "persian",
+        "houndour"
+      ],
+      "admins": [
+        {
+          "id": "archer",
+          "nameKo": "로켓단 간부 아처",
+          "avatar": "archer",
+          "team": [
+            "houndour",
+            "koffing",
+            "golbat",
+            "houndoom"
+          ]
+        },
+        {
+          "id": "ariana",
+          "nameKo": "로켓단 간부 아리아나",
+          "avatar": "ariana",
+          "team": [
+            "arbok",
+            "murkrow",
+            "vileplume"
+          ]
+        },
+        {
+          "id": "petrel",
+          "nameKo": "로켓단 간부 람다",
+          "avatar": "petrel",
+          "team": [
+            "koffing",
+            "raticate",
+            "weezing"
+          ]
+        },
+        {
+          "id": "proton",
+          "nameKo": "로켓단 간부 랜스",
+          "avatar": "proton",
+          "team": [
+            "zubat",
+            "koffing",
+            "golbat",
+            "weezing"
+          ]
+        }
+      ],
+      "bosses": [
+        {
+          "id": "giovanni",
+          "nameKo": "로켓단 보스 비주기",
+          "avatar": "giovanni",
+          "team": [
+            "persian",
+            "dugtrio",
+            "nidoqueen",
+            "nidoking",
+            "rhyperior"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aqua_magma",
+      "nameKo": "마그마단 & 아쿠아단",
+      "generations": [
+        3
+      ],
+      "legendaryGens": [
+        3
+      ],
+      "bgmTeam": "aqua_magma",
+      "avatar": "maxie-gen6",
+      "ruleShort": "쾌청/비 날씨 빈도 ×2.5 · 지속시간 +40%",
+      "gruntAvatars": [
+        "magmagrunt",
+        "aquagrunt",
+        "magmagruntf",
+        "aquagruntf"
+      ],
+      "gruntPool": [
+        "poochyena",
+        "mightyena",
+        "zubat",
+        "golbat",
+        "numel",
+        "camerupt",
+        "carvanha",
+        "sharpedo",
+        "koffing",
+        "grimer"
+      ],
+      "admins": [
+        {
+          "id": "courtney",
+          "nameKo": "마그마단 간부 구열",
+          "avatar": "courtney",
+          "team": [
+            "mightyena",
+            "crobat",
+            "camerupt"
+          ]
+        },
+        {
+          "id": "tabitha",
+          "nameKo": "마그마단 간부 호걸",
+          "avatar": "tabitha",
+          "team": [
+            "mightyena",
+            "weezing",
+            "camerupt"
+          ]
+        },
+        {
+          "id": "shelly",
+          "nameKo": "아쿠아단 간부 이연",
+          "avatar": "shelly",
+          "team": [
+            "mightyena",
+            "crobat",
+            "sharpedo"
+          ]
+        },
+        {
+          "id": "matt",
+          "nameKo": "아쿠아단 간부 해조",
+          "avatar": "matt",
+          "team": [
+            "mightyena",
+            "muk",
+            "sharpedo"
+          ]
+        }
+      ],
+      "bosses": [
+        {
+          "id": "maxie",
+          "nameKo": "마그마단 리더 마적",
+          "avatar": "maxie-gen6",
+          "team": [
+            "mightyena",
+            "weezing",
+            "crobat",
+            "camerupt-mega"
+          ]
+        },
+        {
+          "id": "archie",
+          "nameKo": "아쿠아단 리더 아강",
+          "avatar": "archie-gen6",
+          "team": [
+            "mightyena",
+            "muk",
+            "crobat",
+            "sharpedo-mega"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "galactic",
+      "nameKo": "갤럭시단",
+      "generations": [
+        4
+      ],
+      "legendaryGens": [
+        4
+      ],
+      "includeHisui": true,
+      "bgmTeam": "galactic",
+      "avatar": "cyrus",
+      "ruleShort": "시공간 균열 · 전 지역 9세대 패러독스 스폰",
+      "gruntAvatars": [
+        "galacticgrunt",
+        "galacticgruntf"
+      ],
+      "gruntPool": [
+        "zubat",
+        "golbat",
+        "glameow",
+        "purugly",
+        "stunky",
+        "skuntank",
+        "bronzor",
+        "croagunk"
+      ],
+      "admins": [
+        {
+          "id": "mars",
+          "nameKo": "갤럭시단 간부 마스",
+          "avatar": "mars",
+          "team": [
+            "golbat",
+            "bronzor",
+            "purugly"
+          ]
+        },
+        {
+          "id": "jupiter",
+          "nameKo": "갤럭시단 간부 주피터",
+          "avatar": "jupiter",
+          "team": [
+            "golbat",
+            "bronzor",
+            "skuntank"
+          ]
+        },
+        {
+          "id": "saturn",
+          "nameKo": "갤럭시단 간부 새턴",
+          "avatar": "saturn",
+          "team": [
+            "golbat",
+            "bronzor",
+            "toxicroak"
+          ]
+        }
+      ],
+      "bosses": [
+        {
+          "id": "cyrus",
+          "nameKo": "갤럭시단 보스 태홍",
+          "avatar": "cyrus",
+          "team": [
+            "houndoom",
+            "gyarados",
+            "crobat",
+            "honchkrow",
+            "weavile"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plasma",
+      "nameKo": "플라즈마단",
+      "generations": [
+        5
+      ],
+      "legendaryGens": [
+        5
+      ],
+      "bgmTeam": "plasma",
+      "avatar": "ghetsis",
+      "ruleShort": "야생 포획률 +20% · 포획 경험치 +25% · 몬스터볼 수급↑",
+      "gruntAvatars": [
+        "plasmagrunt",
+        "plasmagruntf"
+      ],
+      "gruntPool": [
+        "patrat",
+        "watchog",
+        "purrloin",
+        "liepard",
+        "trubbish",
+        "garbodor",
+        "sandile",
+        "krokorok",
+        "scraggy",
+        "klink"
+      ],
+      "admins": [
+        {
+          "id": "n",
+          "nameKo": "플라즈마단 왕 N",
+          "avatar": "n",
+          "bgmId": "n",
+          "team": [
+            "zoroark",
+            "carracosta",
+            "archeops",
+            "vanilluxe",
+            "klinklang"
+          ]
+        },
+        {
+          "id": "colress",
+          "nameKo": "플라즈마단 아크로마",
+          "avatar": "colress",
+          "bgmId": "colress",
+          "team": [
+            "magneton",
+            "rotom",
+            "metang",
+            "beheeyem",
+            "klinklang"
+          ]
+        }
+      ],
+      "bosses": [
+        {
+          "id": "ghetsis",
+          "nameKo": "플라즈마단 게치스",
+          "avatar": "ghetsis",
+          "team": [
+            "cofagrigus",
+            "seismitoad",
+            "drapion",
+            "eelektross",
+            "hydreigon"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flare",
+      "nameKo": "플레어단",
+      "generations": [
+        6
+      ],
+      "legendaryGens": [
+        6
+      ],
+      "bgmTeam": "flare",
+      "avatar": "lysandre",
+      "ruleShort": "순환 메가 스팟 생성 (메가진화 계열 야생 출현율 대폭↑)",
+      "gruntAvatars": [
+        "flaregrunt",
+        "flaregruntf"
+      ],
+      "gruntPool": [
+        "houndour",
+        "houndoom",
+        "scraggy",
+        "scrafty",
+        "swalot",
+        "electrike",
+        "manectric",
+        "croagunk",
+        "sneasel"
+      ],
+      "admins": [
+        {
+          "id": "xerosic",
+          "nameKo": "플레어단 간부 크세로시키",
+          "avatar": "xerosic",
+          "team": [
+            "crobat",
+            "malamar"
+          ]
+        },
+        {
+          "id": "mable",
+          "nameKo": "플레어단 간부 마니",
+          "avatar": "mable",
+          "team": [
+            "houndoom",
+            "weavile"
+          ]
+        },
+        {
+          "id": "bryony",
+          "nameKo": "플레어단 간부 바라",
+          "avatar": "bryony",
+          "team": [
+            "bisharp",
+            "liepard"
+          ]
+        }
+      ],
+      "bosses": [
+        {
+          "id": "lysandre",
+          "nameKo": "플레어단 보스 플라드리",
+          "avatar": "lysandre",
+          "team": [
+            "mienshao",
+            "honchkrow",
+            "pyroar-male",
+            "gyarados-mega"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "skull_aether",
+      "nameKo": "스컬단 & 에테르 재단",
+      "generations": [
+        7
+      ],
+      "legendaryGens": [
+        7
+      ],
+      "bgmTeam": "skull",
+      "avatar": "lusamine",
+      "ruleShort": "리전폼 출현↑ · 배회 울트라비스트 스폰",
+      "gruntAvatars": [
+        "skullgrunt",
+        "skullgruntf",
+        "aetherfoundation",
+        "aetherfoundationf"
+      ],
+      "gruntPool": [
+        "rattata-alola",
+        "grimer-alola",
+        "muk-alola",
+        "fomantis",
+        "salandit",
+        "zubat",
+        "golbat",
+        "haunter",
+        "drowzee"
+      ],
+      "admins": [
+        {
+          "id": "plumeria",
+          "nameKo": "스컬단 간부 플루메리",
+          "avatar": "plumeria",
+          "bgmTeam": "skull",
+          "team": [
+            "golbat",
+            "salazzle"
+          ]
+        },
+        {
+          "id": "faba",
+          "nameKo": "에테르 재단 자우보",
+          "avatar": "faba",
+          "bgmTeam": "aether",
+          "team": [
+            "hypno",
+            "raichu-alola",
+            "bruxish"
+          ]
+        }
+      ],
+      "bosses": [
+        {
+          "id": "guzma",
+          "nameKo": "스컬단 보스 구즈마",
+          "avatar": "guzma",
+          "bgmTeam": "skull",
+          "team": [
+            "golisopod",
+            "ariados",
+            "pinsir",
+            "masquerain"
+          ]
+        },
+        {
+          "id": "lusamine",
+          "nameKo": "에테르 재단 루자미네",
+          "avatar": "lusamine",
+          "bgmTeam": "aether",
+          "team": [
+            "clefable",
+            "lilligant",
+            "mismagius",
+            "milotic",
+            "bewear"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "yell_macro",
+      "nameKo": "옐단 & 매크로코스모스",
+      "generations": [
+        8
+      ],
+      "legendaryGens": [
+        8
+      ],
+      "excludeHisui": true,
+      "bgmTeam": "yell",
+      "avatar": "rose",
+      "ruleShort": "폭주 거다이맥스 레이드 존 주기 출현 (체력 3.5배 · 고가치 토벌/기여 보상)",
+      "gruntAvatars": [
+        "yellgrunt",
+        "yellgruntf",
+        "leaguestaff",
+        "leaguestafff"
+      ],
+      "gruntPool": [
+        "zigzagoon-galar",
+        "linoone-galar",
+        "nickit",
+        "thievul",
+        "cufant",
+        "klink",
+        "meowth-galar",
+        "sneasel"
+      ],
+      "admins": [
+        {
+          "id": "marnie",
+          "nameKo": "옐단 마리",
+          "avatar": "marnie",
+          "bgmTeam": "yell",
+          "team": [
+            "liepard",
+            "toxicroak",
+            "scrafty",
+            "morpeko-full-belly",
+            "grimmsnarl"
+          ]
+        },
+        {
+          "id": "oleana",
+          "nameKo": "매크로코스모스 올리브",
+          "avatar": "oleana",
+          "bgmTeam": "macro",
+          "team": [
+            "froslass",
+            "milotic",
+            "salazzle",
+            "tsareena",
+            "garbodor"
+          ]
+        }
+      ],
+      "bosses": [
+        {
+          "id": "rose",
+          "nameKo": "매크로코스모스 로즈",
+          "avatar": "rose",
+          "bgmTeam": "macro",
+          "team": [
+            "escavalier",
+            "ferrothorn",
+            "perrserker",
+            "klinklang",
+            "copperajah"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "star",
+      "nameKo": "스타단",
+      "generations": [
+        9
+      ],
+      "legendaryGens": [
+        9
+      ],
+      "bgmTeam": "star",
+      "avatar": "penny",
+      "ruleShort": "전 지역 야생 테라스탈 출현율 대폭 증가 (32%)",
+      "gruntAvatars": [
+        "stargrunt-s",
+        "stargruntf-s",
+        "stargrunt-v",
+        "stargruntf-v"
+      ],
+      "gruntPool": [
+        "houndour",
+        "maschiff",
+        "shroodle",
+        "pawniard",
+        "cacturne",
+        "croagunk",
+        "murkrow",
+        "skuntank"
+      ],
+      "admins": [
+        {
+          "id": "giacomo",
+          "nameKo": "스타단 피냐",
+          "avatar": "giacomo",
+          "team": [
+            "pawniard",
+            "cacturne",
+            "honchkrow",
+            "kingambit"
+          ]
+        },
+        {
+          "id": "mela",
+          "nameKo": "스타단 멜로코",
+          "avatar": "mela",
+          "team": [
+            "torkoal",
+            "houndoom",
+            "armarouge",
+            "revavroom"
+          ]
+        },
+        {
+          "id": "atticus",
+          "nameKo": "스타단 추명",
+          "avatar": "atticus",
+          "team": [
+            "skuntank",
+            "muk",
+            "toxapex",
+            "revavroom"
+          ]
+        },
+        {
+          "id": "ortega",
+          "nameKo": "스타단 오르티가",
+          "avatar": "ortega",
+          "team": [
+            "azumarill",
+            "wigglytuff",
+            "dachsbun",
+            "revavroom"
+          ]
+        },
+        {
+          "id": "eri",
+          "nameKo": "스타단 비파",
+          "avatar": "eri",
+          "team": [
+            "toxicroak",
+            "passimian",
+            "lucario",
+            "annihilape"
+          ]
+        }
+      ],
+      "bosses": [
+        {
+          "id": "penny",
+          "nameKo": "스타단 보스 모란",
+          "avatar": "penny",
+          "team": [
+            "umbreon",
+            "vaporeon",
+            "jolteon",
+            "flareon",
+            "sylveon"
+          ]
+        }
+      ]
+    }
+  ],
+  "gymLeaders": [
+    {
+      "id": "larry",
+      "nameKo": "관장 청목",
+      "type": "normal",
+      "typeKo": "노말",
+      "badgeId": "badge-normal",
+      "preferredRegions": [
+        "meadow",
+        "plaza",
+        "hospital"
+      ],
+      "gen": 9,
+      "avatar": "larry",
+      "team": [
+        "oinkologne-male",
+        "dudunsparce-two-segment",
+        "staraptor"
+      ]
+    },
+    {
+      "id": "korrina",
+      "nameKo": "관장 코르니",
+      "type": "fighting",
+      "typeKo": "격투",
+      "badgeId": "badge-fighting",
+      "preferredRegions": [
+        "dojo",
+        "mine",
+        "ruins"
+      ],
+      "gen": 6,
+      "avatar": "korrina",
+      "team": [
+        "mienfoo",
+        "machoke",
+        "hawlucha",
+        "lucario"
+      ]
+    },
+    {
+      "id": "skyla",
+      "nameKo": "관장 풍란",
+      "type": "flying",
+      "typeKo": "비행",
+      "badgeId": "badge-flying",
+      "preferredRegions": [
+        "coast",
+        "harbor",
+        "meadow"
+      ],
+      "gen": 5,
+      "avatar": "skyla",
+      "team": [
+        "swoobat",
+        "unfezant",
+        "swanna",
+        "braviary"
+      ]
+    },
+    {
+      "id": "koga",
+      "nameKo": "관장 독수",
+      "type": "poison",
+      "typeKo": "독",
+      "badgeId": "badge-poison",
+      "preferredRegions": [
+        "swamp",
+        "hospital",
+        "hideout"
+      ],
+      "gen": 1,
+      "avatar": "koga",
+      "team": [
+        "ariados",
+        "venomoth",
+        "muk",
+        "crobat"
+      ]
+    },
+    {
+      "id": "clay",
+      "nameKo": "관장 야콘",
+      "type": "ground",
+      "typeKo": "땅",
+      "badgeId": "badge-ground",
+      "preferredRegions": [
+        "desert",
+        "mine",
+        "swamp"
+      ],
+      "gen": 5,
+      "avatar": "clay",
+      "team": [
+        "krokorok",
+        "palpitoad",
+        "excadrill"
+      ]
+    },
+    {
+      "id": "brock",
+      "nameKo": "관장 웅",
+      "type": "rock",
+      "typeKo": "바위",
+      "badgeId": "badge-rock",
+      "preferredRegions": [
+        "mine",
+        "ruins",
+        "desert"
+      ],
+      "gen": 1,
+      "avatar": "brock",
+      "team": [
+        "golem",
+        "omastar",
+        "kabutops",
+        "steelix"
+      ]
+    },
+    {
+      "id": "burgh",
+      "nameKo": "관장 아티",
+      "type": "bug",
+      "typeKo": "벌레",
+      "badgeId": "badge-bug",
+      "preferredRegions": [
+        "forest",
+        "flower-field",
+        "meadow"
+      ],
+      "gen": 5,
+      "avatar": "burgh",
+      "team": [
+        "leavanny",
+        "crustle",
+        "scolipede",
+        "accelgor"
+      ]
+    },
+    {
+      "id": "morty",
+      "nameKo": "관장 유빈",
+      "type": "ghost",
+      "typeKo": "고스트",
+      "badgeId": "badge-ghost",
+      "preferredRegions": [
+        "cemetery",
+        "ruins",
+        "temple"
+      ],
+      "gen": 2,
+      "avatar": "morty",
+      "team": [
+        "mismagius",
+        "sableye",
+        "dusknoir",
+        "gengar"
+      ]
+    },
+    {
+      "id": "jasmine",
+      "nameKo": "관장 규리",
+      "type": "steel",
+      "typeKo": "강철",
+      "badgeId": "badge-steel",
+      "preferredRegions": [
+        "harbor",
+        "mine",
+        "hideout"
+      ],
+      "gen": 2,
+      "avatar": "jasmine",
+      "team": [
+        "magneton",
+        "skarmory",
+        "forretress",
+        "steelix"
+      ]
+    },
+    {
+      "id": "flannery",
+      "nameKo": "관장 민지",
+      "type": "fire",
+      "typeKo": "불꽃",
+      "badgeId": "badge-fire",
+      "preferredRegions": [
+        "volcano",
+        "desert",
+        "power-plant"
+      ],
+      "gen": 3,
+      "avatar": "flannery",
+      "team": [
+        "torkoal",
+        "magcargo",
+        "camerupt",
+        "chandelure"
+      ]
+    },
+    {
+      "id": "misty",
+      "nameKo": "관장 이슬",
+      "type": "water",
+      "typeKo": "물",
+      "badgeId": "badge-water",
+      "preferredRegions": [
+        "lake",
+        "coast",
+        "harbor"
+      ],
+      "gen": 1,
+      "avatar": "misty",
+      "team": [
+        "golduck",
+        "quagsire",
+        "lapras",
+        "starmie"
+      ]
+    },
+    {
+      "id": "erika",
+      "nameKo": "관장 민화",
+      "type": "grass",
+      "typeKo": "풀",
+      "badgeId": "badge-grass",
+      "preferredRegions": [
+        "forest",
+        "flower-field",
+        "meadow"
+      ],
+      "gen": 1,
+      "avatar": "erika",
+      "team": [
+        "victreebel",
+        "tangrowth",
+        "vileplume",
+        "bellossom"
+      ]
+    },
+    {
+      "id": "volkner",
+      "nameKo": "관장 전진",
+      "type": "electric",
+      "typeKo": "전기",
+      "badgeId": "badge-electric",
+      "preferredRegions": [
+        "power-plant",
+        "laboratory",
+        "hideout"
+      ],
+      "gen": 4,
+      "avatar": "volkner",
+      "team": [
+        "jolteon",
+        "raichu",
+        "luxray",
+        "electivire"
+      ]
+    },
+    {
+      "id": "sabrina",
+      "nameKo": "관장 초련",
+      "type": "psychic",
+      "typeKo": "에스퍼",
+      "badgeId": "badge-psychic",
+      "preferredRegions": [
+        "laboratory",
+        "temple",
+        "ruins"
+      ],
+      "gen": 1,
+      "avatar": "sabrina",
+      "team": [
+        "mr-mime",
+        "espeon",
+        "gallade",
+        "alakazam"
+      ]
+    },
+    {
+      "id": "candice",
+      "nameKo": "관장 무청",
+      "type": "ice",
+      "typeKo": "얼음",
+      "badgeId": "badge-ice",
+      "preferredRegions": [
+        "snowfield",
+        "lake",
+        "temple"
+      ],
+      "gen": 4,
+      "avatar": "candice",
+      "team": [
+        "sneasel",
+        "piloswine",
+        "abomasnow",
+        "froslass"
+      ]
+    },
+    {
+      "id": "clair",
+      "nameKo": "관장 이향",
+      "type": "dragon",
+      "typeKo": "드래곤",
+      "badgeId": "badge-dragon",
+      "preferredRegions": [
+        "ruins",
+        "temple",
+        "volcano"
+      ],
+      "gen": 2,
+      "avatar": "clair",
+      "team": [
+        "gyarados",
+        "dragonair",
+        "aerodactyl",
+        "kingdra"
+      ]
+    },
+    {
+      "id": "piers",
+      "nameKo": "관장 네즈",
+      "type": "dark",
+      "typeKo": "악",
+      "badgeId": "badge-dark",
+      "preferredRegions": [
+        "hideout",
+        "cemetery",
+        "desert"
+      ],
+      "gen": 8,
+      "avatar": "piers",
+      "team": [
+        "scrafty",
+        "malamar",
+        "skuntank",
+        "obstagoon"
+      ]
+    },
+    {
+      "id": "valerie",
+      "nameKo": "관장 마슈",
+      "type": "fairy",
+      "typeKo": "페어리",
+      "badgeId": "badge-fairy",
+      "preferredRegions": [
+        "flower-field",
+        "plaza",
+        "lake"
+      ],
+      "gen": 6,
+      "avatar": "valerie",
+      "team": [
+        "mawile",
+        "mr-mime",
+        "sylveon"
+      ]
+    }
+  ],
+  "eliteFour": [
+    {
+      "id": "lorelei",
+      "nameKo": "사천왕 칸나",
+      "gen": 1,
+      "avatar": "lorelei-gen3",
+      "typeKo": "얼음",
+      "preferredRegions": [
+        "temple",
+        "snowfield",
+        "lake"
+      ],
+      "team": [
+        "dewgong",
+        "cloyster",
+        "slowbro",
+        "jynx",
+        "lapras"
+      ]
+    },
+    {
+      "id": "bruno",
+      "nameKo": "사천왕 시바",
+      "gen": 2,
+      "avatar": "bruno",
+      "typeKo": "격투",
+      "preferredRegions": [
+        "plaza",
+        "dojo",
+        "mine"
+      ],
+      "team": [
+        "hitmontop",
+        "hitmonlee",
+        "hitmonchan",
+        "steelix",
+        "machamp"
+      ]
+    },
+    {
+      "id": "phoebe",
+      "nameKo": "사천왕 회연",
+      "gen": 3,
+      "avatar": "phoebe-gen6",
+      "typeKo": "고스트",
+      "preferredRegions": [
+        "temple",
+        "cemetery",
+        "ruins"
+      ],
+      "team": [
+        "dusclops",
+        "banette",
+        "sableye",
+        "dusknoir"
+      ]
+    },
+    {
+      "id": "flint",
+      "nameKo": "사천왕 대엽",
+      "gen": 4,
+      "avatar": "flint",
+      "typeKo": "불꽃",
+      "preferredRegions": [
+        "plaza",
+        "volcano",
+        "hideout"
+      ],
+      "team": [
+        "houndoom",
+        "flareon",
+        "rapidash",
+        "infernape",
+        "magmortar"
+      ]
+    },
+    {
+      "id": "caitlin",
+      "nameKo": "사천왕 카틀레야",
+      "gen": 5,
+      "avatar": "caitlin",
+      "typeKo": "에스퍼",
+      "preferredRegions": [
+        "temple",
+        "laboratory",
+        "flower-field"
+      ],
+      "team": [
+        "musharna",
+        "sigilyph",
+        "reuniclus",
+        "gothitelle",
+        "metagross"
+      ]
+    },
+    {
+      "id": "drasna",
+      "nameKo": "사천왕 드라세나",
+      "gen": 6,
+      "avatar": "drasna",
+      "typeKo": "드래곤",
+      "preferredRegions": [
+        "ruins",
+        "temple",
+        "harbor"
+      ],
+      "team": [
+        "dragalge",
+        "druddigon",
+        "altaria",
+        "noivern"
+      ]
+    },
+    {
+      "id": "olivia",
+      "nameKo": "사천왕 라이치",
+      "gen": 7,
+      "avatar": "olivia",
+      "typeKo": "바위",
+      "preferredRegions": [
+        "mine",
+        "desert",
+        "plaza"
+      ],
+      "team": [
+        "relicanth",
+        "carbink",
+        "golem-alola",
+        "probopass",
+        "lycanroc-midnight"
+      ]
+    },
+    {
+      "id": "rika",
+      "nameKo": "사천왕 칠리",
+      "gen": 9,
+      "avatar": "rika",
+      "typeKo": "땅",
+      "preferredRegions": [
+        "desert",
+        "swamp",
+        "plaza"
+      ],
+      "team": [
+        "whiscash",
+        "camerupt",
+        "donphan",
+        "dugtrio",
+        "clodsire"
+      ]
+    }
+  ],
+  "champions": [
+    {
+      "id": "red",
+      "bgmId": "red",
+      "nameKo": "챔피언 레드",
+      "gen": 1,
+      "avatar": "red-gen3",
+      "team": [
+        "pikachu",
+        "espeon",
+        "snorlax",
+        "venusaur",
+        "charizard",
+        "blastoise"
+      ]
+    },
+    {
+      "id": "lance",
+      "bgmId": "lance",
+      "nameKo": "챔피언 목호",
+      "gen": 2,
+      "avatar": "lance",
+      "team": [
+        "gyarados",
+        "charizard",
+        "aerodactyl",
+        "dragonair",
+        "dragonite",
+        "dragonite"
+      ]
+    },
+    {
+      "id": "steven",
+      "bgmId": "steven",
+      "nameKo": "챔피언 성호",
+      "gen": 3,
+      "avatar": "steven",
+      "team": [
+        "skarmory",
+        "claydol",
+        "aggron",
+        "cradily",
+        "armaldo",
+        "metagross-mega"
+      ]
+    },
+    {
+      "id": "cynthia",
+      "bgmId": "cynthia",
+      "nameKo": "챔피언 난천",
+      "gen": 4,
+      "avatar": "cynthia",
+      "team": [
+        "spiritomb",
+        "roserade",
+        "togekiss",
+        "lucario",
+        "milotic",
+        "garchomp"
+      ]
+    },
+    {
+      "id": "iris",
+      "bgmId": "iris",
+      "nameKo": "챔피언 아이리스",
+      "gen": 5,
+      "avatar": "iris",
+      "team": [
+        "hydreigon",
+        "druddigon",
+        "archeops",
+        "aggron",
+        "lapras",
+        "haxorus"
+      ]
+    },
+    {
+      "id": "diantha",
+      "bgmId": "diantha",
+      "nameKo": "챔피언 카르네",
+      "gen": 6,
+      "avatar": "diantha",
+      "team": [
+        "hawlucha",
+        "tyrantrum",
+        "aurorus",
+        "gourgeist-average",
+        "goodra",
+        "gardevoir-mega"
+      ]
+    },
+    {
+      "id": "kukui",
+      "bgmId": "kukui",
+      "nameKo": "챔피언 쿠쿠이",
+      "gen": 7,
+      "avatar": "kukui",
+      "team": [
+        "lycanroc-midnight",
+        "ninetales-alola",
+        "braviary",
+        "magnezone",
+        "snorlax",
+        "incineroar"
+      ]
+    },
+    {
+      "id": "leon",
+      "bgmId": "leon",
+      "nameKo": "챔피언 단델",
+      "gen": 8,
+      "avatar": "leon",
+      "team": [
+        "aegislash-shield",
+        "dragapult",
+        "haxorus",
+        "mr-rime",
+        "cinderace",
+        "charizard"
+      ]
+    },
+    {
+      "id": "geeta",
+      "bgmId": "geeta",
+      "nameKo": "톱챔피언 테사",
+      "gen": 9,
+      "avatar": "geeta",
+      "team": [
+        "espathra",
+        "gogoat",
+        "veluza",
+        "avalugg",
+        "kingambit",
+        "glimmora"
+      ]
+    }
+  ],
+  "gmaxBosses": [
+    {
+      "id": "charizard-gmax",
+      "baseId": "charizard",
+      "dex": 6,
+      "generation": 8,
+      "nameKo": "거다이 리자몽",
+      "displayNameKo": "거다이 리자몽",
+      "types": [
+        "fire",
+        "flying"
+      ],
+      "baseStats": {
+        "H": 78,
+        "A": 84,
+        "B": 78,
+        "C": 109,
+        "D": 85,
+        "S": 100
+      },
+      "bst": 534,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 240,
+      "femaleChance": null,
+      "evolutionChainId": 2,
+      "stage": 2,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/charizard-gmax.png",
+        "back": "sprites/gen5-pr-back/charizard-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/charizard-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/charizard-gmax.png",
+        "partyIcon": "sprites/gen5icons/6.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 0,
+        "C": 3,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "blastoise-gmax",
+      "baseId": "blastoise",
+      "dex": 9,
+      "generation": 8,
+      "nameKo": "거다이 거북왕",
+      "displayNameKo": "거다이 거북왕",
+      "types": [
+        "water"
+      ],
+      "baseStats": {
+        "H": 79,
+        "A": 83,
+        "B": 100,
+        "C": 85,
+        "D": 105,
+        "S": 78
+      },
+      "bst": 530,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 239,
+      "femaleChance": null,
+      "evolutionChainId": 3,
+      "stage": 2,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/blastoise-gmax.png",
+        "back": "sprites/gen5-pr-back/blastoise-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/blastoise-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/blastoise-gmax.png",
+        "partyIcon": "sprites/gen5icons/9.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 3,
+        "S": 0
+      }
+    },
+    {
+      "id": "venusaur-gmax",
+      "baseId": "venusaur",
+      "dex": 3,
+      "generation": 8,
+      "nameKo": "거다이 이상해꽃",
+      "displayNameKo": "거다이 이상해꽃",
+      "types": [
+        "grass",
+        "poison"
+      ],
+      "baseStats": {
+        "H": 80,
+        "A": 82,
+        "B": 83,
+        "C": 100,
+        "D": 100,
+        "S": 80
+      },
+      "bst": 525,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 236,
+      "femaleChance": null,
+      "evolutionChainId": 1,
+      "stage": 2,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/venusaur-gmax.png",
+        "back": "sprites/gen5-pr-back/venusaur-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/venusaur-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/venusaur-gmax.png",
+        "partyIcon": "sprites/gen5icons/3.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 0,
+        "C": 2,
+        "D": 1,
+        "S": 0
+      }
+    },
+    {
+      "id": "butterfree-gmax",
+      "baseId": "butterfree",
+      "dex": 12,
+      "generation": 8,
+      "nameKo": "거다이 버터플",
+      "displayNameKo": "거다이 버터플",
+      "types": [
+        "bug",
+        "flying"
+      ],
+      "baseStats": {
+        "H": 60,
+        "A": 45,
+        "B": 50,
+        "C": 90,
+        "D": 80,
+        "S": 70
+      },
+      "bst": 395,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 178,
+      "femaleChance": null,
+      "evolutionChainId": 4,
+      "stage": 2,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/butterfree-gmax.png",
+        "back": "sprites/gen5-pr-back/butterfree-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/butterfree-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/butterfree-gmax.png",
+        "partyIcon": "sprites/gen5icons/12.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 0,
+        "C": 2,
+        "D": 1,
+        "S": 0
+      }
+    },
+    {
+      "id": "pikachu-gmax",
+      "baseId": "pikachu",
+      "dex": 25,
+      "generation": 8,
+      "nameKo": "거다이 피카츄",
+      "displayNameKo": "거다이 피카츄",
+      "types": [
+        "electric"
+      ],
+      "baseStats": {
+        "H": 35,
+        "A": 55,
+        "B": 40,
+        "C": 50,
+        "D": 50,
+        "S": 90
+      },
+      "bst": 320,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 112,
+      "femaleChance": null,
+      "evolutionChainId": 10,
+      "stage": 1,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/pikachu-gmax.png",
+        "back": "sprites/gen5-pr-back/pikachu-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/pikachu-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/pikachu-gmax.png",
+        "partyIcon": "sprites/gen5icons/25.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 2
+      }
+    },
+    {
+      "id": "meowth-gmax",
+      "baseId": "meowth",
+      "dex": 52,
+      "generation": 8,
+      "nameKo": "거다이 나옹",
+      "displayNameKo": "거다이 나옹",
+      "types": [
+        "normal"
+      ],
+      "baseStats": {
+        "H": 40,
+        "A": 45,
+        "B": 35,
+        "C": 40,
+        "D": 40,
+        "S": 90
+      },
+      "bst": 290,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 58,
+      "femaleChance": null,
+      "evolutionChainId": 22,
+      "stage": 0,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5/meowth-gmax.png",
+        "back": "sprites/gen5-pr-back/meowth-gmax.png",
+        "frontAnimated": "sprites/gen5ani/meowth-gmax.webp",
+        "backAnimated": "sprites/gen5-pr-back/meowth-gmax.png",
+        "partyIcon": "sprites/gen5icons/52.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 1
+      }
+    },
+    {
+      "id": "machamp-gmax",
+      "baseId": "machamp",
+      "dex": 68,
+      "generation": 8,
+      "nameKo": "거다이 괴력몬",
+      "displayNameKo": "거다이 괴력몬",
+      "types": [
+        "fighting"
+      ],
+      "baseStats": {
+        "H": 90,
+        "A": 130,
+        "B": 80,
+        "C": 65,
+        "D": 85,
+        "S": 55
+      },
+      "bst": 505,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 227,
+      "femaleChance": null,
+      "evolutionChainId": 28,
+      "stage": 2,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/machamp-gmax.png",
+        "back": "sprites/gen5-pr-back/machamp-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/machamp-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/machamp-gmax.png",
+        "partyIcon": "sprites/gen5icons/68.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 3,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "gengar-gmax",
+      "baseId": "gengar",
+      "dex": 94,
+      "generation": 8,
+      "nameKo": "거다이 팬텀",
+      "displayNameKo": "거다이 팬텀",
+      "types": [
+        "ghost",
+        "poison"
+      ],
+      "baseStats": {
+        "H": 60,
+        "A": 65,
+        "B": 60,
+        "C": 130,
+        "D": 75,
+        "S": 110
+      },
+      "bst": 500,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 225,
+      "femaleChance": null,
+      "evolutionChainId": 40,
+      "stage": 2,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/gengar-gmax.png",
+        "back": "sprites/gen5-pr-back/gengar-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/gengar-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/gengar-gmax.png",
+        "partyIcon": "sprites/gen5icons/94.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 0,
+        "C": 3,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "kingler-gmax",
+      "baseId": "kingler",
+      "dex": 99,
+      "generation": 8,
+      "nameKo": "거다이 킹크랩",
+      "displayNameKo": "거다이 킹크랩",
+      "types": [
+        "water"
+      ],
+      "baseStats": {
+        "H": 55,
+        "A": 130,
+        "B": 115,
+        "C": 50,
+        "D": 50,
+        "S": 75
+      },
+      "bst": 475,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 166,
+      "femaleChance": null,
+      "evolutionChainId": 43,
+      "stage": 1,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/kingler-gmax.png",
+        "back": "sprites/gen5-pr-back/kingler-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/kingler-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/kingler-gmax.png",
+        "partyIcon": "sprites/gen5icons/99.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 2,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "lapras-gmax",
+      "baseId": "lapras",
+      "dex": 131,
+      "generation": 8,
+      "nameKo": "거다이 라프라스",
+      "displayNameKo": "거다이 라프라스",
+      "types": [
+        "water",
+        "ice"
+      ],
+      "baseStats": {
+        "H": 130,
+        "A": 85,
+        "B": 80,
+        "C": 85,
+        "D": 95,
+        "S": 60
+      },
+      "bst": 535,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 187,
+      "femaleChance": null,
+      "evolutionChainId": 65,
+      "stage": 0,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/lapras-gmax.png",
+        "back": "sprites/gen5-pr-back/lapras-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/lapras-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/lapras-gmax.png",
+        "partyIcon": "sprites/gen5icons/131.png"
+      },
+      "evYield": {
+        "H": 2,
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "eevee-gmax",
+      "baseId": "eevee",
+      "dex": 133,
+      "generation": 8,
+      "nameKo": "거다이 이브이",
+      "displayNameKo": "거다이 이브이",
+      "types": [
+        "normal"
+      ],
+      "baseStats": {
+        "H": 55,
+        "A": 55,
+        "B": 50,
+        "C": 45,
+        "D": 65,
+        "S": 55
+      },
+      "bst": 325,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 65,
+      "femaleChance": null,
+      "evolutionChainId": 67,
+      "stage": 0,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5/eevee-gmax.png",
+        "back": "sprites/gen5-pr-back/eevee-gmax.png",
+        "frontAnimated": "sprites/gen5ani/eevee-gmax.webp",
+        "backAnimated": "sprites/gen5-pr-back/eevee-gmax.png",
+        "partyIcon": "sprites/gen5icons/133.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 1,
+        "S": 0
+      }
+    },
+    {
+      "id": "snorlax-gmax",
+      "baseId": "snorlax",
+      "dex": 143,
+      "generation": 8,
+      "nameKo": "거다이 잠만보",
+      "displayNameKo": "거다이 잠만보",
+      "types": [
+        "normal"
+      ],
+      "baseStats": {
+        "H": 160,
+        "A": 110,
+        "B": 65,
+        "C": 65,
+        "D": 110,
+        "S": 30
+      },
+      "bst": 540,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 189,
+      "femaleChance": null,
+      "evolutionChainId": 72,
+      "stage": 1,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/snorlax-gmax.png",
+        "back": "sprites/gen5-pr-back/snorlax-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/snorlax-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/snorlax-gmax.png",
+        "partyIcon": "sprites/gen5icons/143.png"
+      },
+      "evYield": {
+        "H": 2,
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "garbodor-gmax",
+      "baseId": "garbodor",
+      "dex": 569,
+      "generation": 8,
+      "nameKo": "거다이 더스트나",
+      "displayNameKo": "거다이 더스트나",
+      "types": [
+        "poison"
+      ],
+      "baseStats": {
+        "H": 80,
+        "A": 95,
+        "B": 82,
+        "C": 60,
+        "D": 82,
+        "S": 75
+      },
+      "bst": 474,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 166,
+      "femaleChance": null,
+      "evolutionChainId": 290,
+      "stage": 1,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5/garbodor-gmax.png",
+        "back": "sprites/gen5-back/garbodor-gmax.png",
+        "frontAnimated": "sprites/gen5ani/garbodor-gmax.webp",
+        "backAnimated": "sprites/gen5ani-back/garbodor-gmax.webp",
+        "partyIcon": "sprites/gen5icons/569.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 2,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "melmetal-gmax",
+      "baseId": "melmetal",
+      "dex": 809,
+      "generation": 8,
+      "nameKo": "거다이 멜메탈",
+      "displayNameKo": "거다이 멜메탈",
+      "types": [
+        "steel"
+      ],
+      "baseStats": {
+        "H": 135,
+        "A": 143,
+        "B": 143,
+        "C": 80,
+        "D": 65,
+        "S": 34
+      },
+      "bst": 600,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 270,
+      "femaleChance": null,
+      "evolutionChainId": 428,
+      "stage": 1,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/melmetal-gmax.png",
+        "back": "sprites/gen5-pr-back/melmetal-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/melmetal-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/melmetal-gmax.png",
+        "partyIcon": "sprites/gen5-pr/melmetal-gmax.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 3,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "rillaboom-gmax",
+      "baseId": "rillaboom",
+      "dex": 812,
+      "generation": 8,
+      "nameKo": "거다이 고릴타",
+      "displayNameKo": "거다이 고릴타",
+      "types": [
+        "grass"
+      ],
+      "baseStats": {
+        "H": 100,
+        "A": 125,
+        "B": 90,
+        "C": 60,
+        "D": 70,
+        "S": 85
+      },
+      "bst": 530,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 265,
+      "femaleChance": null,
+      "evolutionChainId": 430,
+      "stage": 2,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/rillaboom-gmax.png",
+        "back": "sprites/gen5-pr-back/rillaboom-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/rillaboom-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/rillaboom-gmax.png",
+        "partyIcon": "sprites/gen5-pr/rillaboom-gmax.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 3,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "cinderace-gmax",
+      "baseId": "cinderace",
+      "dex": 815,
+      "generation": 8,
+      "nameKo": "거다이 에이스번",
+      "displayNameKo": "거다이 에이스번",
+      "types": [
+        "fire"
+      ],
+      "baseStats": {
+        "H": 80,
+        "A": 116,
+        "B": 75,
+        "C": 65,
+        "D": 75,
+        "S": 119
+      },
+      "bst": 530,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 265,
+      "femaleChance": null,
+      "evolutionChainId": 431,
+      "stage": 2,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5/cinderace-gmax.png",
+        "back": "sprites/gen5-back/cinderace-gmax.png",
+        "frontAnimated": "sprites/gen5ani/cinderace-gmax.webp",
+        "backAnimated": "sprites/gen5ani-back/cinderace-gmax.webp",
+        "partyIcon": "sprites/gen5/cinderace.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 3
+      }
+    },
+    {
+      "id": "inteleon-gmax",
+      "baseId": "inteleon",
+      "dex": 818,
+      "generation": 8,
+      "nameKo": "거다이 인텔리레온",
+      "displayNameKo": "거다이 인텔리레온",
+      "types": [
+        "water"
+      ],
+      "baseStats": {
+        "H": 70,
+        "A": 85,
+        "B": 65,
+        "C": 125,
+        "D": 65,
+        "S": 120
+      },
+      "bst": 530,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 265,
+      "femaleChance": null,
+      "evolutionChainId": 432,
+      "stage": 2,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/inteleon-gmax.png",
+        "back": "sprites/gen5-pr-back/inteleon-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/inteleon-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/inteleon-gmax.png",
+        "partyIcon": "sprites/gen5-pr/inteleon-gmax.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 3
+      }
+    },
+    {
+      "id": "corviknight-gmax",
+      "baseId": "corviknight",
+      "dex": 823,
+      "generation": 8,
+      "nameKo": "거다이 아머까오",
+      "displayNameKo": "거다이 아머까오",
+      "types": [
+        "flying",
+        "steel"
+      ],
+      "baseStats": {
+        "H": 98,
+        "A": 87,
+        "B": 105,
+        "C": 53,
+        "D": 85,
+        "S": 67
+      },
+      "bst": 495,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 248,
+      "femaleChance": null,
+      "evolutionChainId": 434,
+      "stage": 2,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/corviknight-gmax.png",
+        "back": "sprites/gen5-pr-back/corviknight-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/corviknight-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/corviknight-gmax.png",
+        "partyIcon": "sprites/gen5-pr/corviknight-gmax.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 3,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "orbeetle-gmax",
+      "baseId": "orbeetle",
+      "dex": 826,
+      "generation": 8,
+      "nameKo": "거다이 이올브",
+      "displayNameKo": "거다이 이올브",
+      "types": [
+        "bug",
+        "psychic"
+      ],
+      "baseStats": {
+        "H": 60,
+        "A": 45,
+        "B": 110,
+        "C": 80,
+        "D": 120,
+        "S": 90
+      },
+      "bst": 505,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 253,
+      "femaleChance": null,
+      "evolutionChainId": 435,
+      "stage": 2,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5/orbeetle-gmax.png",
+        "back": "sprites/gen5-pr-back/orbeetle-gmax.png",
+        "frontAnimated": "sprites/gen5ani/orbeetle-gmax.webp",
+        "backAnimated": "sprites/gen5-pr-back/orbeetle-gmax.png",
+        "partyIcon": "sprites/gen5/orbeetle.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 3,
+        "S": 0
+      }
+    },
+    {
+      "id": "drednaw-gmax",
+      "baseId": "drednaw",
+      "dex": 834,
+      "generation": 8,
+      "nameKo": "거다이 갈가부기",
+      "displayNameKo": "거다이 갈가부기",
+      "types": [
+        "water",
+        "rock"
+      ],
+      "baseStats": {
+        "H": 90,
+        "A": 115,
+        "B": 90,
+        "C": 48,
+        "D": 68,
+        "S": 74
+      },
+      "bst": 485,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 170,
+      "femaleChance": null,
+      "evolutionChainId": 439,
+      "stage": 1,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5/drednaw-gmax.png",
+        "back": "sprites/gen5-pr-back/drednaw-gmax.png",
+        "frontAnimated": "sprites/gen5ani/drednaw-gmax.webp",
+        "backAnimated": "sprites/gen5-pr-back/drednaw-gmax.png",
+        "partyIcon": "sprites/gen5/drednaw.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 2,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "coalossal-gmax",
+      "baseId": "coalossal",
+      "dex": 839,
+      "generation": 8,
+      "nameKo": "거다이 석탄산",
+      "displayNameKo": "거다이 석탄산",
+      "types": [
+        "rock",
+        "fire"
+      ],
+      "baseStats": {
+        "H": 110,
+        "A": 80,
+        "B": 120,
+        "C": 80,
+        "D": 90,
+        "S": 30
+      },
+      "bst": 510,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 255,
+      "femaleChance": null,
+      "evolutionChainId": 441,
+      "stage": 2,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5/coalossal-gmax.png",
+        "back": "sprites/gen5-back/coalossal-gmax.png",
+        "frontAnimated": "sprites/gen5ani/coalossal-gmax.webp",
+        "backAnimated": "sprites/gen5ani-back/coalossal-gmax.webp",
+        "partyIcon": "sprites/gen5/coalossal.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 3,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "flapple-gmax",
+      "baseId": "flapple",
+      "dex": 841,
+      "generation": 8,
+      "nameKo": "거다이 애프룡",
+      "displayNameKo": "거다이 애프룡",
+      "types": [
+        "grass",
+        "dragon"
+      ],
+      "baseStats": {
+        "H": 70,
+        "A": 110,
+        "B": 80,
+        "C": 95,
+        "D": 60,
+        "S": 70
+      },
+      "bst": 485,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 170,
+      "femaleChance": null,
+      "evolutionChainId": 442,
+      "stage": 1,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5/flapple-gmax.png",
+        "back": "sprites/gen5-pr-back/flapple-gmax.png",
+        "frontAnimated": "sprites/gen5ani/flapple-gmax.webp",
+        "backAnimated": "sprites/gen5-pr-back/flapple-gmax.png",
+        "partyIcon": "sprites/gen5/flapple.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 2,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "appletun-gmax",
+      "baseId": "appletun",
+      "dex": 842,
+      "generation": 8,
+      "nameKo": "거다이 단지래플",
+      "displayNameKo": "거다이 단지래플",
+      "types": [
+        "grass",
+        "dragon"
+      ],
+      "baseStats": {
+        "H": 110,
+        "A": 85,
+        "B": 80,
+        "C": 100,
+        "D": 80,
+        "S": 30
+      },
+      "bst": 485,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 170,
+      "femaleChance": null,
+      "evolutionChainId": 442,
+      "stage": 1,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5/appletun-gmax.png",
+        "back": "sprites/gen5-pr-back/appletun-gmax.png",
+        "frontAnimated": "sprites/gen5ani/appletun-gmax.webp",
+        "backAnimated": "sprites/gen5-pr-back/appletun-gmax.png",
+        "partyIcon": "sprites/gen5/appletun.png"
+      },
+      "evYield": {
+        "H": 2,
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "sandaconda-gmax",
+      "baseId": "sandaconda",
+      "dex": 844,
+      "generation": 8,
+      "nameKo": "거다이 사다이사",
+      "displayNameKo": "거다이 사다이사",
+      "types": [
+        "ground"
+      ],
+      "baseStats": {
+        "H": 72,
+        "A": 107,
+        "B": 125,
+        "C": 65,
+        "D": 70,
+        "S": 71
+      },
+      "bst": 510,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 179,
+      "femaleChance": null,
+      "evolutionChainId": 443,
+      "stage": 1,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/sandaconda-gmax.png",
+        "back": "sprites/gen5-pr-back/sandaconda-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/sandaconda-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/sandaconda-gmax.png",
+        "partyIcon": "sprites/gen5-pr/sandaconda-gmax.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 2,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "toxtricity-amped-gmax",
+      "baseId": "toxtricity-amped",
+      "dex": 849,
+      "generation": 8,
+      "nameKo": "거다이 스트린더",
+      "displayNameKo": "거다이 스트린더",
+      "types": [
+        "electric",
+        "poison"
+      ],
+      "baseStats": {
+        "H": 75,
+        "A": 98,
+        "B": 70,
+        "C": 114,
+        "D": 70,
+        "S": 75
+      },
+      "bst": 502,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 176,
+      "femaleChance": null,
+      "evolutionChainId": 446,
+      "stage": 1,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5/toxtricity-gmax.png",
+        "back": "sprites/gen5-pr-back/toxtricity-amped-gmax.png",
+        "frontAnimated": "sprites/gen5ani/toxtricity-gmax.webp",
+        "backAnimated": "sprites/gen5-pr-back/toxtricity-amped-gmax.png",
+        "partyIcon": "sprites/gen5/toxtricity.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 0,
+        "C": 2,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "centiskorch-gmax",
+      "baseId": "centiskorch",
+      "dex": 851,
+      "generation": 8,
+      "nameKo": "거다이 다태우지네",
+      "displayNameKo": "거다이 다태우지네",
+      "types": [
+        "fire",
+        "bug"
+      ],
+      "baseStats": {
+        "H": 100,
+        "A": 115,
+        "B": 65,
+        "C": 90,
+        "D": 90,
+        "S": 65
+      },
+      "bst": 525,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 184,
+      "femaleChance": null,
+      "evolutionChainId": 447,
+      "stage": 1,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/centiskorch-gmax.png",
+        "back": "sprites/gen5-pr-back/centiskorch-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/centiskorch-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/centiskorch-gmax.png",
+        "partyIcon": "sprites/gen5-pr/centiskorch-gmax.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 2,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "hatterene-gmax",
+      "baseId": "hatterene",
+      "dex": 858,
+      "generation": 8,
+      "nameKo": "거다이 브리무음",
+      "displayNameKo": "거다이 브리무음",
+      "types": [
+        "psychic",
+        "fairy"
+      ],
+      "baseStats": {
+        "H": 57,
+        "A": 90,
+        "B": 95,
+        "C": 136,
+        "D": 103,
+        "S": 29
+      },
+      "bst": 510,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 255,
+      "femaleChance": null,
+      "evolutionChainId": 450,
+      "stage": 2,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5/hatterene-gmax.png",
+        "back": "sprites/gen5-pr-back/hatterene-gmax.png",
+        "frontAnimated": "sprites/gen5ani/hatterene-gmax.webp",
+        "backAnimated": "sprites/gen5-pr-back/hatterene-gmax.png",
+        "partyIcon": "sprites/gen5/hatterene.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 0,
+        "C": 3,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "grimmsnarl-gmax",
+      "baseId": "grimmsnarl",
+      "dex": 861,
+      "generation": 8,
+      "nameKo": "거다이 오롱털",
+      "displayNameKo": "거다이 오롱털",
+      "types": [
+        "dark",
+        "fairy"
+      ],
+      "baseStats": {
+        "H": 95,
+        "A": 120,
+        "B": 65,
+        "C": 95,
+        "D": 75,
+        "S": 60
+      },
+      "bst": 510,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 255,
+      "femaleChance": null,
+      "evolutionChainId": 451,
+      "stage": 2,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/grimmsnarl-gmax.png",
+        "back": "sprites/gen5-pr-back/grimmsnarl-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/grimmsnarl-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/grimmsnarl-gmax.png",
+        "partyIcon": "sprites/gen5-pr/grimmsnarl-gmax.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 3,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "alcremie-gmax",
+      "baseId": "alcremie",
+      "dex": 869,
+      "generation": 8,
+      "nameKo": "거다이 마휘핑",
+      "displayNameKo": "거다이 마휘핑",
+      "types": [
+        "fairy"
+      ],
+      "baseStats": {
+        "H": 65,
+        "A": 60,
+        "B": 75,
+        "C": 110,
+        "D": 121,
+        "S": 64
+      },
+      "bst": 495,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 173,
+      "femaleChance": null,
+      "evolutionChainId": 452,
+      "stage": 1,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/alcremie-gmax.png",
+        "back": "sprites/gen5-pr-back/alcremie-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/alcremie-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/alcremie-gmax.png",
+        "partyIcon": "sprites/gen5-pr/alcremie-gmax.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 2,
+        "S": 0
+      }
+    },
+    {
+      "id": "copperajah-gmax",
+      "baseId": "copperajah",
+      "dex": 879,
+      "generation": 8,
+      "nameKo": "거다이 대왕끼리동",
+      "displayNameKo": "거다이 대왕끼리동",
+      "types": [
+        "steel"
+      ],
+      "baseStats": {
+        "H": 122,
+        "A": 130,
+        "B": 69,
+        "C": 80,
+        "D": 69,
+        "S": 30
+      },
+      "bst": 500,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 175,
+      "femaleChance": null,
+      "evolutionChainId": 460,
+      "stage": 1,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/copperajah-gmax.png",
+        "back": "sprites/gen5-pr-back/copperajah-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/copperajah-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/copperajah-gmax.png",
+        "partyIcon": "sprites/gen5-pr/copperajah-gmax.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 2,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "duraludon-gmax",
+      "baseId": "duraludon",
+      "dex": 884,
+      "generation": 8,
+      "nameKo": "거다이 두랄루돈",
+      "displayNameKo": "거다이 두랄루돈",
+      "types": [
+        "steel",
+        "dragon"
+      ],
+      "baseStats": {
+        "H": 70,
+        "A": 95,
+        "B": 115,
+        "C": 120,
+        "D": 50,
+        "S": 85
+      },
+      "bst": 535,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 187,
+      "femaleChance": null,
+      "evolutionChainId": 465,
+      "stage": 0,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/duraludon-gmax.png",
+        "back": "sprites/gen5-pr-back/duraludon-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/duraludon-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/duraludon-gmax.png",
+        "partyIcon": "sprites/gen5-pr/duraludon-gmax.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 0,
+        "B": 0,
+        "C": 2,
+        "D": 0,
+        "S": 0
+      }
+    },
+    {
+      "id": "urshifu-single-strike-gmax",
+      "baseId": "urshifu-single-strike",
+      "dex": 892,
+      "generation": 8,
+      "nameKo": "거다이 우라오스",
+      "displayNameKo": "거다이 우라오스",
+      "types": [
+        "fighting",
+        "dark"
+      ],
+      "baseStats": {
+        "H": 100,
+        "A": 130,
+        "B": 100,
+        "C": 63,
+        "D": 60,
+        "S": 97
+      },
+      "bst": 550,
+      "originalCaptureRate": 3,
+      "originalBaseExperience": 275,
+      "femaleChance": null,
+      "evolutionChainId": 470,
+      "stage": 1,
+      "legendary": false,
+      "mythical": false,
+      "rarity": "apex",
+      "assets": {
+        "front": "sprites/gen5-pr/urshifu-single-strike-gmax.png",
+        "back": "sprites/gen5-pr-back/urshifu-single-strike-gmax.png",
+        "frontAnimated": "sprites/gen5-pr/urshifu-single-strike-gmax.png",
+        "backAnimated": "sprites/gen5-pr-back/urshifu-single-strike-gmax.png",
+        "partyIcon": "sprites/gen5-pr/urshifu-single-strike-gmax.png"
+      },
+      "evYield": {
+        "H": 0,
+        "A": 3,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "S": 0
+      }
+    }
+  ],
+  "paradoxIds": [
+    "great-tusk",
+    "scream-tail",
+    "brute-bonnet",
+    "flutter-mane",
+    "slither-wing",
+    "sandy-shocks",
+    "roaring-moon",
+    "iron-treads",
+    "iron-bundle",
+    "iron-hands",
+    "iron-jugulis",
+    "iron-moth",
+    "iron-thorns",
+    "iron-valiant",
+    "walking-wake",
+    "iron-leaves",
+    "gouging-fire",
+    "raging-bolt",
+    "iron-boulder",
+    "iron-crown"
+  ],
+  "ultraBeastIds": [
+    "nihilego",
+    "buzzwole",
+    "pheromosa",
+    "xurkitree",
+    "celesteela",
+    "kartana",
+    "guzzlord",
+    "poipole",
+    "naganadel",
+    "stakataka",
+    "blacephalon"
+  ]
+}

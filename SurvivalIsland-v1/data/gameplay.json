@@ -1,0 +1,903 @@
+{
+  "clock": {
+    "unit": "ms",
+    "stepMs": 100,
+    "acceptInputAtDeadline": false,
+    "idleDeadlineMs": null,
+    "hardLimitMs": 1620000,
+    "priority": [
+      "worldTransitions",
+      "moveCompletions",
+      "otherActionCompletions",
+      "searchCompletions",
+      "encounterDeadlines",
+      "finalDeadline",
+      "worldPulse"
+    ],
+    "tieOrder": "seeded",
+    "hardLimitTieBreak": [
+      "livingOwnedHp",
+      "livingOwnedCount",
+      "seeded"
+    ]
+  },
+  "actions": {
+    "initialPvpProtectionMs": 30000,
+    "pendingLimit": 1,
+    "legalStartState": "idle",
+    "definitions": {
+      "move": {
+        "durationMs": 2400,
+        "originUntilComplete": true,
+        "revalidateDestination": true,
+        "destinationPolicy": "adjacentSafeOrWarnedAtCommit"
+      },
+      "search": {
+        "durationMs": 4000,
+        "repeat": true
+      },
+      "stealth": {
+        "durationMs": 4000
+      },
+      "useItem": {
+        "durationField": "manualUseMs",
+        "commit": "consumeOnlyOnValidCompletion",
+        "invalidAtCompletion": "cancelWithoutConsumption"
+      },
+      "give": {
+        "durationMs": 0
+      }
+    },
+    "repeat": {
+      "limitPerHold": 5,
+      "stopOn": [
+        "release",
+        "encounter",
+        "regionClosed",
+        "disconnect"
+      ],
+      "onManualRelease": "completeCurrentOnly"
+    },
+    "interrupt": {
+      "onPvp": true,
+      "cancelPending": true,
+      "consumeItems": false,
+      "clearRepeat": true
+    },
+    "idleManagement": [
+      "equip",
+      "reorder",
+      "release",
+      "levelEvolution"
+    ],
+    "autoSearch": true,
+    "queueSlots": 0
+  },
+  "stealth": {
+    "durationMs": 30000,
+    "detectedChanceMultiplier": 0.2,
+    "randomNoiseMultiplier": 0.2,
+    "performPvpDetection": false,
+    "clearOn": [
+      "pvpStart",
+      "wildStart"
+    ]
+  },
+  "noise": {
+    "ttlMs": 10000,
+    "audience": "sourceAndAdjacentRegionsAtEmission",
+    "publicFields": [
+      "regionId",
+      "emittedAtMs",
+      "expiresAtMs"
+    ],
+    "publicTextKo": "{regionName}에서 소리가 들린다.",
+    "stack": "countLiveEvents",
+    "chance": {
+      "itemFound": 0.25,
+      "manualItemCompleted": 0.2,
+      "pvpStart": 1,
+      "pvpExchange": 1,
+      "wildStart": 1,
+      "wildKnockout": 1,
+      "wildCapture": 1,
+      "moveArrival": 1
+    }
+  },
+  "pvp": {
+    "selectionMs": 10000,
+    "resolveWhenBothConfirm": true,
+    "selectionReveal": "simultaneous",
+    "defaultSelection": "firstLivingInPublicRosterOrder",
+    "emptyPublicRoster": "publishReplacementRosterAndRestart",
+    "actionLock": true,
+    "thirdPartyDiscovery": false,
+    "postExchangeProtectionMs": 0,
+    "unlockBothTogether": true,
+    "discovery": {
+      "eligibleTargetStates": [
+        "idle",
+        "pendingAction"
+      ],
+      "sameRegion": true,
+      "excludeInitialProtection": true,
+      "chancePerCandidate": 0.25,
+      "roll": "independentThenUniformAmongSuccesses"
+    },
+    "tracking": {
+      "expiresMs": null,
+      "target": "allLocalOpponents",
+      "oneWayChance": 0.65,
+      "mutualChance": 0.9,
+      "mutualRequiresOtherPendingTrack": false,
+      "onMiss": "normalExploration",
+      "applyStealthAfterTrackChance": true,
+      "clearOn": [
+        "moveArrival",
+        "targetMove",
+        "targetEliminated"
+      ],
+      "restMs": 5000
+    },
+    "exchange": {
+      "attacksPerSide": 1,
+      "order": "speedDescendingSeededTies",
+      "skipFaintedCounter": true
+    }
+  },
+  "exploration": {
+    "priority": [
+      "pvpDiscovery",
+      "wildOrLootOrEmpty"
+    ],
+    "weights": {
+      "wildCommon": 22,
+      "wildRare": 6,
+      "lootCommon": 56,
+      "lootRare": 15,
+      "empty": 1
+    },
+    "eventWildChanceOnWildResult": 1,
+    "ordinaryWildFallback": "otherTierThenEmpty",
+    "lootFallback": "commonThenEmpty",
+    "xp": {
+      "grantOn": "validSearchOrTrackCompletionIncludingEncounter",
+      "baseByElapsed": [
+        [
+          0,
+          18
+        ],
+        [
+          180000,
+          26
+        ],
+        [
+          360000,
+          36
+        ],
+        [
+          540000,
+          49
+        ],
+        [
+          750000,
+          64
+        ],
+        [
+          960000,
+          80
+        ],
+        [
+          1140000,
+          90
+        ]
+      ],
+      "partyMultiplier": 1,
+      "boxMultiplier": 1,
+      "faintedMultiplier": 0,
+      "round": "floor",
+      "finisherBonus": 0.2
+    },
+    "potions": [
+      [
+        0,
+        95,
+        5,
+        0
+      ],
+      [
+        240000,
+        65,
+        30,
+        5
+      ],
+      [
+        480000,
+        30,
+        55,
+        15
+      ],
+      [
+        720000,
+        0,
+        60,
+        40
+      ],
+      [
+        960000,
+        0,
+        25,
+        75
+      ]
+    ],
+    "candies": [
+      [
+        0,
+        85,
+        15,
+        0,
+        0
+      ],
+      [
+        240000,
+        35,
+        50,
+        15,
+        0
+      ],
+      [
+        480000,
+        10,
+        30,
+        45,
+        15
+      ],
+      [
+        720000,
+        0,
+        15,
+        45,
+        40
+      ],
+      [
+        960000,
+        0,
+        0,
+        35,
+        65
+      ]
+    ]
+  },
+  "wild": {
+    "population": {
+      "targetPerSafeRegion": 4,
+      "refillMs": 24000,
+      "idleDespawnMs": 120000,
+      "fillVacanciesOnly": true,
+      "deferReservedDespawn": true,
+      "tierWeights": {
+        "common": 80,
+        "rare": 20
+      },
+      "tierFallback": "otherOrdinaryTier"
+    },
+    "levelBands": [
+      [
+        0,
+        4,
+        7
+      ],
+      [
+        180000,
+        8,
+        14
+      ],
+      [
+        360000,
+        15,
+        22
+      ],
+      [
+        540000,
+        22,
+        30
+      ],
+      [
+        720000,
+        30,
+        39
+      ],
+      [
+        900000,
+        38,
+        48
+      ],
+      [
+        1050000,
+        46,
+        55
+      ]
+    ],
+    "physicalChance": 0.5,
+    "selectionMs": 10000,
+    "hardEncounterLimitMs": 90000,
+    "thirdPartyDiscovery": false,
+    "exclusiveReservation": true,
+    "options": [
+      "attack",
+      "throwBall",
+      "flee"
+    ],
+    "defaultSelection": "firstLivingInPartyOrder",
+    "fleeByPlayer": "releaseReservationAndUnlockImmediately",
+    "wildFleeChanceAfterExchange": 0.12,
+    "wildFleeChanceAfterFailedThrow": 0.45,
+    "continueIfWildStays": true,
+    "retainHpOnRelease": true,
+    "track": {
+      "normalOnly": true,
+      "expiresMs": null,
+      "eligibleAfter": "eitherFlees",
+      "chance": 0.65,
+      "target": "wildInstanceId",
+      "sameRegion": true,
+      "onMiss": "normalExploration"
+    },
+    "capture": {
+      "fullHpOnRecruit": true,
+      "capacity": 6,
+      "requiresReplacementAtCapacity": true,
+      "incomplete": "defaultAttackWithoutConsumingBall",
+      "consumeOnValidThrow": true,
+      "replacement": "atomicOnSuccess",
+      "placement": "replacementSlotElseFirstEmptyPartyThenBox",
+      "rate": {
+        "base": "ball.effect.chanceByRarity",
+        "canonicalRateBaseline": 120,
+        "canonicalRateExponent": 0.25,
+        "canonicalMultiplierClamp": [
+          0.55,
+          1.15
+        ],
+        "missingHpBonusMax": 0.35,
+        "eventMultiplier": 0.45,
+        "finalClamp": [
+          0.03,
+          0.98
+        ]
+      }
+    },
+    "xp": {
+      "on": [
+        "capture",
+        "knockout"
+      ],
+      "recipients": "livingOwnedBeforeResultExcludeReleasedAndRecruited",
+      "baseExpTimesLevelDivisor": 12,
+      "min": 30,
+      "partyMultiplier": 1,
+      "boxMultiplier": 0.5,
+      "round": "floor"
+    },
+    "attack": {
+      "attacksPerSide": 1,
+      "order": "speedDescendingSeededTies",
+      "skipFaintedCounter": true
+    }
+  },
+  "events": {
+    "trackable": false,
+    "ordinaryPoolEligible": false,
+    "announceLeadMs": 30000,
+    "announceFields": [
+      "regionId",
+      "spawnAtMs"
+    ],
+    "maxActive": 2,
+    "waves": [
+      {
+        "atMs": 360000,
+        "count": 1,
+        "categoryWeights": {
+          "subLegendary": 65,
+          "mythical": 35,
+          "legendary": 0
+        },
+        "level": 27,
+        "lifeMs": 180000
+      },
+      {
+        "atMs": 690000,
+        "count": 1,
+        "categoryWeights": {
+          "subLegendary": 35,
+          "mythical": 30,
+          "legendary": 35
+        },
+        "level": 37,
+        "lifeMs": 180000
+      },
+      {
+        "atMs": 960000,
+        "count": 1,
+        "categoryWeights": {
+          "subLegendary": 15,
+          "mythical": 25,
+          "legendary": 60
+        },
+        "level": 45,
+        "lifeMs": 180000
+      }
+    ],
+    "regionSelection": "candidateSafeAtSpawnThenAnySafeRegion",
+    "allowActiveEventRegion": false,
+    "uniqueDexAcrossMatch": true,
+    "reward": {
+      "on": [
+        "capture",
+        "knockout"
+      ],
+      "oncePerInstance": true,
+      "recipient": "resolvingPlayer",
+      "destination": "bagOrPendingReward",
+      "pendingCapacity": 2,
+      "capturedRewardViaBagOnly": true
+    },
+    "expiredReservation": "finishCurrentExchangeThenRelease"
+  },
+  "world": {
+    "pulseMs": 10000,
+    "statusFirstTick": "firstWorldPulseStrictlyAfterApplication",
+    "applyDuringEncounters": true,
+    "weatherDurationMs": [
+      60000,
+      120000
+    ],
+    "weatherForecastMs": 20000,
+    "terrainBindDurationMs": 10000,
+    "terrainBindAllowsExitFromClosed": true
+  },
+  "zone": {
+    "schedule": [
+      [
+        0,
+        20
+      ],
+      [
+        240000,
+        17
+      ],
+      [
+        450000,
+        14
+      ],
+      [
+        660000,
+        10
+      ],
+      [
+        870000,
+        6
+      ],
+      [
+        1050000,
+        3
+      ],
+      [
+        1200000,
+        1
+      ]
+    ],
+    "forecastMs": 30000,
+    "damagePerPulse": 0,
+    "damageTargets": "allLivingOwnedPokemon",
+    "noFarmingInClosed": false,
+    "algorithm": "seededConnectedSafeSubgraph",
+    "lastClosure": {
+      "maxSurvivors": 4,
+      "recheckOnElimination": true,
+      "delayedForecastMs": 30000,
+      "noForcedTransfer": true,
+      "overtimeAtMs": 1260000,
+      "overtimeDamagePerPulse": 0.03
+    },
+    "closedBudgetMs": 30000
+  },
+  "final": {
+    "entry": {
+      "maxSurvivors": 4,
+      "oneSafeRegion": true,
+      "allSurvivorsInside": true,
+      "committedExchange": "finishBeforeTransition",
+      "otherPendingActions": "cancelWithoutConsumption",
+      "wildReservations": "release",
+      "roster": "mergePartyAndBox",
+      "initialActive": "firstLivingPartyThenBox"
+    },
+    "roundMs": 10000,
+    "earlyResolve": false,
+    "options": [
+      "attack",
+      "useItem",
+      "switch"
+    ],
+    "defaultAction": "attackLowestHpEnemySeededTie",
+    "resolutionOrder": [
+      "switch",
+      "useItem",
+      "attack",
+      "endRound"
+    ],
+    "itemUsesAction": true,
+    "ignoreManualItemCastTime": true,
+    "target": "playerId",
+    "resolveAgainst": "activeAfterSwitch",
+    "attackOrder": "speedDescendingSeededTies",
+    "counter": false,
+    "skipIfAttackerOrTargetFainted": true,
+    "retarget": false,
+    "replenishAfterRound": "firstLivingInMergedOrder",
+    "damageByRound": [
+      0,
+      0,
+      0.05,
+      0.05,
+      0.1,
+      0.1,
+      0.2
+    ],
+    "repeatLastDamage": true,
+    "tieBreak": [
+      "preDamageTotalHp",
+      "preDamageLivingCount",
+      "seeded"
+    ],
+    "endRoundOrder": [
+      "applyRoundEnvironmentalDamage",
+      "replaceFaintedActives",
+      "resolveEliminationAndWinner"
+    ],
+    "keepWorldStatusPulse": true,
+    "disableZoneAndOvertimePulseDamage": true
+  },
+  "visibility": {
+    "pvpFields": [
+      "pokemonId",
+      "level",
+      "typeIds",
+      "attackCategory",
+      "currentHp",
+      "maxHp",
+      "statusIds"
+    ],
+    "finalFields": [
+      "playerId",
+      "pokemonId",
+      "level",
+      "typeIds",
+      "attackCategory",
+      "currentHp",
+      "maxHp",
+      "statusIds"
+    ],
+    "hidden": [
+      "natureId",
+      "heldItemId",
+      "box",
+      "opponentSelectionBeforeReveal"
+    ],
+    "speedPreview": false,
+    "confirmButtonAfterSelection": true,
+    "typePreview": {
+      "measure": "typeOnlyEqualAttackComponentMean",
+      "directions": [
+        "outgoing",
+        "incoming"
+      ],
+      "useIntegerEighths": true,
+      "bands": [
+        {
+          "symbol": "X",
+          "labelKo": "효과 없음",
+          "eighths": [
+            0
+          ]
+        },
+        {
+          "symbol": "▲",
+          "labelKo": "크게 반감",
+          "eighths": [
+            1,
+            2
+          ]
+        },
+        {
+          "symbol": "△",
+          "labelKo": "반감",
+          "eighths": [
+            3,
+            4
+          ]
+        },
+        {
+          "symbol": "↓",
+          "labelKo": "약간 불리",
+          "eighths": [
+            5,
+            6
+          ]
+        },
+        {
+          "symbol": "○",
+          "labelKo": "보통",
+          "eighths": [
+            8
+          ]
+        },
+        {
+          "symbol": "↑",
+          "labelKo": "약간 유리",
+          "eighths": [
+            9,
+            10,
+            12
+          ]
+        },
+        {
+          "symbol": "◎",
+          "labelKo": "효과적",
+          "eighths": [
+            16,
+            17,
+            18,
+            20,
+            24
+          ]
+        },
+        {
+          "symbol": "★",
+          "labelKo": "매우 효과적",
+          "eighths": [
+            32
+          ]
+        }
+      ]
+    }
+  },
+  "protocol": {
+    "commandEnvelope": [
+      "matchId",
+      "playerId",
+      "commandId",
+      "kind",
+      "payload"
+    ],
+    "dedupeKey": [
+      "matchId",
+      "playerId",
+      "commandId"
+    ],
+    "commands": {
+      "move": [
+        "regionId"
+      ],
+      "search": [],
+      "track": [
+        "targetKind"
+      ],
+      "startRepeat": [
+        "action",
+        "targetKind?"
+      ],
+      "stopRepeat": [],
+      "stealth": [],
+      "useItem": [
+        "itemId",
+        "pokemonInstanceId",
+        "evolveToPokemonId?"
+      ],
+      "equip": [
+        "itemId?",
+        "pokemonInstanceId"
+      ],
+      "reorder": [
+        "pokemonInstanceIds"
+      ],
+      "release": [
+        "pokemonInstanceId"
+      ],
+      "levelEvolution": [
+        "pokemonInstanceId",
+        "evolveToPokemonId"
+      ],
+      "pvpConfirm": [
+        "encounterId",
+        "windowSequence",
+        "pokemonInstanceId"
+      ],
+      "wildConfirm": [
+        "encounterId",
+        "windowSequence",
+        "choice",
+        "pokemonInstanceId?",
+        "ballItemId?",
+        "replacePokemonInstanceId?"
+      ],
+      "finalSubmit": [
+        "roundNumber",
+        "choice",
+        "targetPlayerId?",
+        "itemId?",
+        "pokemonInstanceId?",
+        "evolveToPokemonId?"
+      ]
+    },
+    "stateIds": [
+      "idle",
+      "pendingAction",
+      "pvpSelection",
+      "pvpExchange",
+      "wildSelection",
+      "wildExchange",
+      "finalSelection",
+      "finalResolve",
+      "eliminated"
+    ],
+    "authoritativeFields": {
+      "match": [
+        "elapsedMs",
+        "phase",
+        "seed",
+        "pendingEvents",
+        "roundNumber"
+      ],
+      "region": [
+        "regionId",
+        "closureStatus",
+        "weatherId",
+        "nextWeatherAtMs",
+        "wildInstanceIds"
+      ],
+      "player": [
+        "playerId",
+        "regionId",
+        "stateId",
+        "partyInstanceIds",
+        "boxInstanceIds",
+        "activePokemonInstanceId",
+        "inventory",
+        "pendingAction",
+        "repeatState",
+        "stealthUntilMs",
+        "pvpProtectionUntilMs",
+        "lastPvpOpponentId",
+        "wildTrackInstanceId"
+      ],
+      "pendingAction": [
+        "actionId",
+        "kind",
+        "startedAtMs",
+        "completeAtMs",
+        "payload"
+      ],
+      "wildInstance": [
+        "instanceId",
+        "pokemonId",
+        "regionId",
+        "level",
+        "natureId",
+        "attackCategory",
+        "currentHp",
+        "maxHp",
+        "expiresAtMs",
+        "reservedByEncounterId",
+        "eventInstanceId",
+        "rewardItemId"
+      ],
+      "encounter": [
+        "encounterId",
+        "kind",
+        "participantIds",
+        "wildInstanceId",
+        "windowSequence",
+        "deadlineMs",
+        "privateChoices",
+        "publicRosterByPlayer"
+      ],
+      "noise": [
+        "eventId",
+        "regionId",
+        "emittedAtMs",
+        "expiresAtMs",
+        "recipientIds"
+      ]
+    }
+  },
+  "bots": {
+    "defaultDifficulty": "normal",
+    "policy": "visibilityLimitedWeightedActionScoring",
+    "dataSource": "samePlayerVisibleSnapshot",
+    "commandPath": "sameAsHuman",
+    "tuneBetweenMatches": true,
+    "learningMode": "offlineSimulationAndPlaytest",
+    "nondifficultyBonuses": false,
+    "difficulties": {
+      "easy": {
+        "reactionMs": [
+          10000,
+          10000
+        ],
+        "reasonableCandidateLimit": 3,
+        "explorationProbability": 0.25
+      },
+      "normal": {
+        "reactionMs": [
+          8000,
+          8000
+        ],
+        "reasonableCandidateLimit": 3,
+        "explorationProbability": 0.15
+      },
+      "hard": {
+        "reactionMs": [
+          5000,
+          5000
+        ],
+        "reasonableCandidateLimit": 2,
+        "explorationProbability": 0.08
+      }
+    },
+    "guardrails": {
+      "avoidKnownInvalidCommands": true,
+      "avoidDeliberateLethalMoves": true,
+      "selectionLockUsesDeadline": true,
+      "hiddenOpponentData": false,
+      "readUnseenWildPools": false
+    },
+    "metrics": [
+      "durationMs",
+      "captureCount",
+      "huntCount",
+      "healCount",
+      "firstPvpMs",
+      "firstEliminationMs",
+      "repeatPvpCount",
+      "humanPlacementByCohort"
+    ]
+  },
+  "powerCurve": [
+    [
+      0,
+      40
+    ],
+    [
+      180000,
+      45
+    ],
+    [
+      360000,
+      50
+    ],
+    [
+      540000,
+      55
+    ],
+    [
+      750000,
+      63
+    ],
+    [
+      960000,
+      71
+    ],
+    [
+      1200000,
+      80
+    ]
+  ],
+  "levelCurve": {
+    "cap": 100,
+    "baseXp": 40,
+    "xpPerLevel": 6
+  }
+}

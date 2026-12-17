@@ -1,0 +1,5826 @@
+[
+  {
+    "id": "poke-ball",
+    "apiItemId": 4,
+    "nameKo": "몬스터볼",
+    "category": "ball",
+    "rarity": "common",
+    "target": "wild",
+    "consumed": true,
+    "held": false,
+    "trigger": "capture",
+    "effect": {
+      "kind": "capture",
+      "chanceByRarity": {
+        "common": 0.85,
+        "advanced": 0.6,
+        "rare": 0.35,
+        "apex": 0.15
+      }
+    },
+    "icon": "sprites/itemicons/poke-ball.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "forest",
+      "lake",
+      "coast",
+      "volcano",
+      "mine",
+      "desert",
+      "snowfield",
+      "power-plant",
+      "hospital",
+      "cemetery",
+      "dojo",
+      "laboratory",
+      "flower-field",
+      "ruins",
+      "plaza",
+      "temple",
+      "swamp",
+      "hideout",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "wildSelection",
+    "shopStage": 1,
+    "price": 60,
+    "sell": 18
+  },
+  {
+    "id": "great-ball",
+    "apiItemId": 3,
+    "nameKo": "슈퍼볼",
+    "category": "ball",
+    "rarity": "common",
+    "target": "wild",
+    "consumed": true,
+    "held": false,
+    "trigger": "capture",
+    "effect": {
+      "kind": "capture",
+      "chanceByRarity": {
+        "common": 0.95,
+        "advanced": 0.8,
+        "rare": 0.55,
+        "apex": 0.3
+      }
+    },
+    "icon": "sprites/itemicons/great-ball.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "forest",
+      "lake",
+      "coast",
+      "volcano",
+      "mine",
+      "desert",
+      "snowfield",
+      "power-plant",
+      "hospital",
+      "cemetery",
+      "dojo",
+      "laboratory",
+      "flower-field",
+      "ruins",
+      "plaza"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "wildSelection",
+    "shopStage": 2,
+    "price": 130,
+    "sell": 39
+  },
+  {
+    "id": "ultra-ball",
+    "apiItemId": 2,
+    "nameKo": "하이퍼볼",
+    "category": "ball",
+    "rarity": "rare",
+    "target": "wild",
+    "consumed": true,
+    "held": false,
+    "trigger": "capture",
+    "effect": {
+      "kind": "capture",
+      "chanceByRarity": {
+        "common": 1,
+        "advanced": 0.95,
+        "rare": 0.8,
+        "apex": 0.5
+      }
+    },
+    "icon": "sprites/itemicons/ultra-ball.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "forest",
+      "lake",
+      "coast",
+      "volcano",
+      "mine",
+      "desert",
+      "snowfield",
+      "power-plant",
+      "hospital",
+      "cemetery",
+      "dojo",
+      "laboratory",
+      "flower-field",
+      "ruins",
+      "plaza"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "wildSelection",
+    "shopStage": 4,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "exp-candy-xs",
+    "apiItemId": 1182,
+    "nameKo": "경험사탕XS",
+    "category": "growth",
+    "rarity": "common",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "gainExperience",
+      "amount": 100
+    },
+    "icon": "SurvivalIsland-v1/assets/items/exp-candy-xs.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "forest",
+      "lake",
+      "coast",
+      "volcano",
+      "mine",
+      "desert",
+      "snowfield",
+      "power-plant",
+      "hospital",
+      "cemetery",
+      "dojo",
+      "laboratory",
+      "flower-field",
+      "ruins",
+      "plaza",
+      "temple",
+      "swamp",
+      "hideout",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 2000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 90,
+    "sell": 27
+  },
+  {
+    "id": "exp-candy-s",
+    "apiItemId": 1183,
+    "nameKo": "경험사탕S",
+    "category": "growth",
+    "rarity": "common",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "gainExperience",
+      "amount": 250
+    },
+    "icon": "SurvivalIsland-v1/assets/items/exp-candy-s.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "forest",
+      "lake",
+      "coast",
+      "volcano",
+      "mine",
+      "desert",
+      "snowfield",
+      "power-plant",
+      "hospital",
+      "cemetery",
+      "dojo",
+      "laboratory",
+      "flower-field",
+      "ruins",
+      "plaza",
+      "temple",
+      "swamp",
+      "hideout",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 2000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 90,
+    "sell": 27
+  },
+  {
+    "id": "exp-candy-m",
+    "apiItemId": 1184,
+    "nameKo": "경험사탕M",
+    "category": "growth",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "gainExperience",
+      "amount": 600
+    },
+    "icon": "SurvivalIsland-v1/assets/items/exp-candy-m.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "forest",
+      "lake",
+      "coast",
+      "volcano",
+      "mine",
+      "desert",
+      "snowfield",
+      "power-plant",
+      "hospital",
+      "cemetery",
+      "dojo",
+      "laboratory",
+      "flower-field",
+      "ruins",
+      "plaza",
+      "temple",
+      "swamp",
+      "hideout",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 2000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "exp-candy-l",
+    "apiItemId": 1185,
+    "nameKo": "경험사탕L",
+    "category": "growth",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "gainExperience",
+      "amount": 1250
+    },
+    "icon": "SurvivalIsland-v1/assets/items/exp-candy-l.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "forest",
+      "lake",
+      "coast",
+      "volcano",
+      "mine",
+      "desert",
+      "snowfield",
+      "power-plant",
+      "hospital",
+      "cemetery",
+      "dojo",
+      "laboratory",
+      "flower-field",
+      "ruins",
+      "plaza",
+      "temple",
+      "swamp",
+      "hideout",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 2000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "exp-candy-xl",
+    "apiItemId": 1186,
+    "nameKo": "경험사탕XL",
+    "category": "growth",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "gainExperience",
+      "amount": 2500
+    },
+    "icon": "SurvivalIsland-v1/assets/items/exp-candy-xl.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "plaza"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 2000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "thunder-stone",
+    "apiItemId": 83,
+    "nameKo": "천둥의돌",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "pikachu",
+          "raichu"
+        ],
+        [
+          "eevee",
+          "jolteon"
+        ],
+        [
+          "magneton",
+          "magnezone"
+        ],
+        [
+          "nosepass",
+          "probopass"
+        ],
+        [
+          "eelektrik",
+          "eelektross"
+        ],
+        [
+          "pikachu",
+          "raichu-alola"
+        ],
+        [
+          "charjabug",
+          "vikavolt"
+        ],
+        [
+          "tadbulb",
+          "bellibolt"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/thunderstone.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "power-plant",
+      "hideout"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "moon-stone",
+    "apiItemId": 81,
+    "nameKo": "달의돌",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "nidorina",
+          "nidoqueen"
+        ],
+        [
+          "nidorino",
+          "nidoking"
+        ],
+        [
+          "clefairy",
+          "clefable"
+        ],
+        [
+          "jigglypuff",
+          "wigglytuff"
+        ],
+        [
+          "skitty",
+          "delcatty"
+        ],
+        [
+          "munna",
+          "musharna"
+        ],
+        [
+          "ursaring",
+          "ursaluna"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/moon-stone.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "ruins"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "fire-stone",
+    "apiItemId": 82,
+    "nameKo": "불꽃의돌",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "vulpix",
+          "ninetales"
+        ],
+        [
+          "growlithe",
+          "arcanine"
+        ],
+        [
+          "eevee",
+          "flareon"
+        ],
+        [
+          "pansear",
+          "simisear"
+        ],
+        [
+          "growlithe-hisui",
+          "arcanine-hisui"
+        ],
+        [
+          "charcadet",
+          "armarouge"
+        ],
+        [
+          "capsakid",
+          "scovillain"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/fire-stone.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "volcano"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "leaf-stone",
+    "apiItemId": 85,
+    "nameKo": "리프의돌",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "gloom",
+          "vileplume"
+        ],
+        [
+          "weepinbell",
+          "victreebel"
+        ],
+        [
+          "exeggcute",
+          "exeggutor"
+        ],
+        [
+          "nuzleaf",
+          "shiftry"
+        ],
+        [
+          "eevee",
+          "leafeon"
+        ],
+        [
+          "pansage",
+          "simisage"
+        ],
+        [
+          "exeggcute",
+          "exeggutor-alola"
+        ],
+        [
+          "voltorb-hisui",
+          "electrode-hisui"
+        ],
+        [
+          "applin",
+          "appletun"
+        ],
+        [
+          "poltchageist",
+          "sinistcha"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/leaf-stone.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "water-stone",
+    "apiItemId": 84,
+    "nameKo": "물의돌",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "poliwhirl",
+          "poliwrath"
+        ],
+        [
+          "shellder",
+          "cloyster"
+        ],
+        [
+          "staryu",
+          "starmie"
+        ],
+        [
+          "eevee",
+          "vaporeon"
+        ],
+        [
+          "lombre",
+          "ludicolo"
+        ],
+        [
+          "panpour",
+          "simipour"
+        ],
+        [
+          "kubfu",
+          "urshifu-rapid-strike"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/water-stone.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "lake",
+      "swamp",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "linking-cord",
+    "apiItemId": 2160,
+    "nameKo": "연결의끈",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "kadabra",
+          "alakazam"
+        ],
+        [
+          "machoke",
+          "machamp"
+        ],
+        [
+          "graveler",
+          "golem"
+        ],
+        [
+          "haunter",
+          "gengar"
+        ],
+        [
+          "nincada",
+          "shedinja"
+        ],
+        [
+          "boldore",
+          "gigalith"
+        ],
+        [
+          "gurdurr",
+          "conkeldurr"
+        ],
+        [
+          "karrablast",
+          "escavalier"
+        ],
+        [
+          "shelmet",
+          "accelgor"
+        ],
+        [
+          "graveler-alola",
+          "golem-alola"
+        ],
+        [
+          "spritzee",
+          "aromatisse"
+        ],
+        [
+          "swirlix",
+          "slurpuff"
+        ],
+        [
+          "phantump",
+          "trevenant"
+        ],
+        [
+          "pumpkaboo-average",
+          "gourgeist-average"
+        ]
+      ]
+    },
+    "icon": "SurvivalIsland-v1/assets/items/linking-cord.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "laboratory",
+      "hideout"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "oval-stone",
+    "apiItemId": 110,
+    "nameKo": "동글동글돌",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "happiny",
+          "chansey"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/oval-stone.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "hospital"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "sun-stone",
+    "apiItemId": 80,
+    "nameKo": "태양의돌",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "gloom",
+          "bellossom"
+        ],
+        [
+          "sunkern",
+          "sunflora"
+        ],
+        [
+          "cottonee",
+          "whimsicott"
+        ],
+        [
+          "petilil",
+          "lilligant"
+        ],
+        [
+          "petilil",
+          "lilligant-hisui"
+        ],
+        [
+          "applin",
+          "flapple"
+        ],
+        [
+          "helioptile",
+          "heliolisk"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/sun-stone.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "flower-field"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "kings-rock",
+    "apiItemId": 198,
+    "nameKo": "왕의징표석",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "poliwhirl",
+          "politoed"
+        ],
+        [
+          "slowpoke",
+          "slowking"
+        ],
+        [
+          "slowpoke-galar",
+          "slowking-galar"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/kings-rock.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "lake",
+      "ruins"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "metal-coat",
+    "apiItemId": 210,
+    "nameKo": "금속코트",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "steel",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "alternateUse": {
+      "kind": "evolve",
+      "consumed": true,
+      "validEdges": [
+        [
+          "onix",
+          "steelix"
+        ],
+        [
+          "scyther",
+          "scizor"
+        ],
+        [
+          "duraludon",
+          "archaludon"
+        ]
+      ],
+      "manualUseMs": 6000
+    },
+    "icon": "sprites/itemicons/metal-coat.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "mine",
+      "power-plant",
+      "hideout"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "dragon-scale",
+    "apiItemId": 212,
+    "nameKo": "용의비늘",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "seadra",
+          "kingdra"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/dragon-scale.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "coast"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "up-grade",
+    "apiItemId": 229,
+    "nameKo": "업그레이드",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "porygon",
+          "porygon2"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/up-grade.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "laboratory"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "prism-scale",
+    "apiItemId": 580,
+    "nameKo": "고운비늘",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "feebas",
+          "milotic"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/prism-scale.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "coast"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "deep-sea-tooth",
+    "apiItemId": 203,
+    "nameKo": "심해의이빨",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "clamperl",
+          "huntail"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/deepseatooth.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "coast"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "deep-sea-scale",
+    "apiItemId": 204,
+    "nameKo": "심해의비늘",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "clamperl",
+          "gorebyss"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/deepseascale.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "coast"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "shiny-stone",
+    "apiItemId": 107,
+    "nameKo": "빛의돌",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "roselia",
+          "roserade"
+        ],
+        [
+          "togetic",
+          "togekiss"
+        ],
+        [
+          "minccino",
+          "cinccino"
+        ],
+        [
+          "eevee",
+          "sylveon"
+        ],
+        [
+          "milcery",
+          "alcremie"
+        ],
+        [
+          "gimmighoul",
+          "gholdengo"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/shiny-stone.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "flower-field",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "dusk-stone",
+    "apiItemId": 108,
+    "nameKo": "어둠의돌",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "misdreavus",
+          "mismagius"
+        ],
+        [
+          "murkrow",
+          "honchkrow"
+        ],
+        [
+          "lampent",
+          "chandelure"
+        ],
+        [
+          "sinistea",
+          "polteageist"
+        ],
+        [
+          "kubfu",
+          "urshifu-single-strike"
+        ],
+        [
+          "charcadet",
+          "ceruledge"
+        ],
+        [
+          "doublade",
+          "aegislash-shield"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/dusk-stone.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "cemetery",
+      "swamp",
+      "hideout"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "razor-claw",
+    "apiItemId": 303,
+    "nameKo": "예리한손톱",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "sneasel",
+          "weavile"
+        ],
+        [
+          "sneasel-hisui",
+          "sneasler"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/razor-claw.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "mine"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "protector",
+    "apiItemId": 298,
+    "nameKo": "프로텍터",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "rhydon",
+          "rhyperior"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/protector.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "mine"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "electirizer",
+    "apiItemId": 299,
+    "nameKo": "에레키부스터",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "electabuzz",
+          "electivire"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/electirizer.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "power-plant"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "magmarizer",
+    "apiItemId": 300,
+    "nameKo": "마그마부스터",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "magmar",
+          "magmortar"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/magmarizer.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "volcano"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "ice-stone",
+    "apiItemId": 885,
+    "nameKo": "얼음의돌",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "eevee",
+          "glaceon"
+        ],
+        [
+          "sandshrew-alola",
+          "sandslash-alola"
+        ],
+        [
+          "vulpix-alola",
+          "ninetales-alola"
+        ],
+        [
+          "darumaka-galar",
+          "darmanitan-galar-standard"
+        ],
+        [
+          "crabrawler",
+          "crabominable"
+        ],
+        [
+          "cetoddle",
+          "cetitan"
+        ]
+      ]
+    },
+    "icon": "SurvivalIsland-v1/assets/items/ice-stone.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "snowfield"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "razor-fang",
+    "apiItemId": 304,
+    "nameKo": "예리한이빨",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "gligar",
+          "gliscor"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/razor-fang.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "desert"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "dubious-disc",
+    "apiItemId": 301,
+    "nameKo": "괴상한패치",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "porygon2",
+          "porygon-z"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/dubious-disc.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "laboratory"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "dawn-stone",
+    "apiItemId": 109,
+    "nameKo": "각성의돌",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "kirlia",
+          "gallade"
+        ],
+        [
+          "snorunt",
+          "froslass"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/dawn-stone.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "ruins",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "reaper-cloth",
+    "apiItemId": 302,
+    "nameKo": "영계의천",
+    "category": "evolution",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "evolve",
+      "validEdges": [
+        [
+          "dusclops",
+          "dusknoir"
+        ]
+      ]
+    },
+    "icon": "sprites/itemicons/reaper-cloth.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "cemetery"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "potion",
+    "apiItemId": 17,
+    "nameKo": "상처약",
+    "category": "medicine",
+    "rarity": "common",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "heal",
+      "hp": 20,
+      "hpRatio": null,
+      "clear": []
+    },
+    "icon": "sprites/itemicons/potion.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "forest",
+      "lake",
+      "coast",
+      "volcano",
+      "mine",
+      "desert",
+      "snowfield",
+      "power-plant",
+      "hospital",
+      "cemetery",
+      "dojo",
+      "laboratory",
+      "flower-field",
+      "ruins",
+      "plaza",
+      "temple",
+      "swamp",
+      "hideout",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 4000,
+    "usePhase": "manualAction",
+    "shopStage": 1,
+    "price": 80,
+    "sell": 24
+  },
+  {
+    "id": "super-potion",
+    "apiItemId": 26,
+    "nameKo": "좋은상처약",
+    "category": "medicine",
+    "rarity": "common",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "heal",
+      "hp": 50,
+      "hpRatio": null,
+      "clear": []
+    },
+    "icon": "sprites/itemicons/super-potion.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "forest",
+      "lake",
+      "coast",
+      "volcano",
+      "mine",
+      "desert",
+      "snowfield",
+      "power-plant",
+      "hospital",
+      "cemetery",
+      "dojo",
+      "laboratory",
+      "flower-field",
+      "ruins",
+      "plaza"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 5000,
+    "usePhase": "manualAction",
+    "shopStage": 2,
+    "price": 170,
+    "sell": 51
+  },
+  {
+    "id": "hyper-potion",
+    "apiItemId": 25,
+    "nameKo": "고급상처약",
+    "category": "medicine",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "heal",
+      "hp": 100,
+      "hpRatio": null,
+      "clear": []
+    },
+    "icon": "sprites/itemicons/hyper-potion.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "forest",
+      "lake",
+      "coast",
+      "volcano",
+      "mine",
+      "desert",
+      "snowfield",
+      "power-plant",
+      "hospital",
+      "cemetery",
+      "dojo",
+      "laboratory",
+      "flower-field",
+      "ruins",
+      "plaza"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 6000,
+    "usePhase": "manualAction",
+    "shopStage": 4,
+    "price": 260,
+    "sell": 78
+  },
+  {
+    "id": "full-restore",
+    "apiItemId": 23,
+    "nameKo": "회복약",
+    "category": "medicine",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "heal",
+      "hp": null,
+      "hpRatio": 1,
+      "clear": [
+        "major",
+        "confusion",
+        "drowsy"
+      ]
+    },
+    "icon": "sprites/itemicons/full-restore.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "hospital"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 7000,
+    "usePhase": "manualAction",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "full-heal",
+    "apiItemId": 27,
+    "nameKo": "만병통치제",
+    "category": "medicine",
+    "rarity": "common",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "clearStatus",
+      "cures": [
+        "major",
+        "confusion",
+        "drowsy"
+      ]
+    },
+    "icon": "sprites/itemicons/full-heal.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "swamp"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 5000,
+    "usePhase": "manualAction",
+    "shopStage": 1,
+    "price": 140,
+    "sell": 42
+  },
+  {
+    "id": "silk-scarf",
+    "apiItemId": 228,
+    "nameKo": "실크스카프",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "normal",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "sprites/itemicons/silk-scarf.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "plaza"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "charcoal",
+    "apiItemId": 226,
+    "nameKo": "목탄",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "fire",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "sprites/itemicons/charcoal.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "volcano"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "mystic-water",
+    "apiItemId": 220,
+    "nameKo": "신비의물방울",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "water",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "sprites/itemicons/mystic-water.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "lake",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "magnet",
+    "apiItemId": 219,
+    "nameKo": "자석",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "electric",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "sprites/itemicons/magnet.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "power-plant"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "miracle-seed",
+    "apiItemId": 216,
+    "nameKo": "기적의씨",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "grass",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "sprites/itemicons/miracle-seed.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "never-melt-ice",
+    "apiItemId": 223,
+    "nameKo": "녹지않는얼음",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "ice",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "sprites/itemicons/nevermeltice.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "snowfield"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "black-belt",
+    "apiItemId": 218,
+    "nameKo": "검은띠",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "fighting",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "sprites/itemicons/black-belt.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "dojo"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "poison-barb",
+    "apiItemId": 222,
+    "nameKo": "독바늘",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "poison",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "sprites/itemicons/poison-barb.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "hospital",
+      "swamp"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "soft-sand",
+    "apiItemId": 214,
+    "nameKo": "부드러운모래",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "ground",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "sprites/itemicons/soft-sand.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "desert",
+      "swamp"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "sharp-beak",
+    "apiItemId": 221,
+    "nameKo": "예리한부리",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "flying",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "sprites/itemicons/sharp-beak.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "coast",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "twisted-spoon",
+    "apiItemId": 225,
+    "nameKo": "휘어진스푼",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "psychic",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "sprites/itemicons/twistedspoon.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "laboratory",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "silver-powder",
+    "apiItemId": 199,
+    "nameKo": "은빛가루",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "bug",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "sprites/itemicons/silverpowder.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "hard-stone",
+    "apiItemId": 215,
+    "nameKo": "딱딱한돌",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "rock",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "sprites/itemicons/hard-stone.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "mine"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "spell-tag",
+    "apiItemId": 224,
+    "nameKo": "저주의부적",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "ghost",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "sprites/itemicons/spell-tag.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "cemetery"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "dragon-fang",
+    "apiItemId": 227,
+    "nameKo": "용의이빨",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "dragon",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "sprites/itemicons/dragon-fang.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "ruins",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "black-glasses",
+    "apiItemId": 217,
+    "nameKo": "검은안경",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "dark",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "sprites/itemicons/blackglasses.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "cemetery",
+      "hideout"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "pixie-plate",
+    "apiItemId": 684,
+    "nameKo": "정령플레이트",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "componentDamage",
+      "type": "fairy",
+      "multiplier": 1.2,
+      "phase": "damageComponent"
+    },
+    "icon": "SurvivalIsland-v1/assets/items/pixie-plate.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "flower-field"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "eviolite",
+    "apiItemId": 581,
+    "nameKo": "진화의휘석",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "boostStats",
+      "stats": [
+        "B",
+        "D"
+      ],
+      "multiplier": 1.25,
+      "requiresEvolutionEdge": true,
+      "phase": "statCalculation"
+    },
+    "icon": "sprites/itemicons/eviolite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "laboratory"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "life-orb",
+    "apiItemId": 247,
+    "nameKo": "생명의구슬",
+    "category": "heldPermanent",
+    "rarity": "ultra",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "damageAndRecoil",
+      "multiplier": 1.3,
+      "recoilMaxHpRatio": 0.125,
+      "phase": "damageComponentAndAfterContact"
+    },
+    "icon": "sprites/itemicons/life-orb.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "power-plant"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "description": "피해 ×1.3 · 적중 시 최대 HP의 1/8 반동",
+    "shopStage": null,
+    "price": 950,
+    "sell": 285
+  },
+  {
+    "id": "rocky-helmet",
+    "apiItemId": 583,
+    "nameKo": "울퉁불퉁멧",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "physicalRetaliation",
+      "maxHpRatio": 0.125,
+      "phase": "afterDirectDamage"
+    },
+    "icon": "sprites/itemicons/rocky-helmet.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "mine"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "safety-goggles",
+    "apiItemId": 690,
+    "nameKo": "방진고글",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "prevent",
+      "events": [
+        "sandChip",
+        "blizzardChip",
+        "powderDrowsy"
+      ],
+      "phase": "beforeStatusOrWeather"
+    },
+    "icon": "SurvivalIsland-v1/assets/items/safety-goggles.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "desert",
+      "swamp"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "shed-shell",
+    "apiItemId": 272,
+    "nameKo": "아름다운허물",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "prevent",
+      "events": [
+        "trap"
+      ],
+      "alsoClearsTrapOnEquip": true,
+      "phase": "beforeStatus"
+    },
+    "icon": "sprites/itemicons/shed-shell.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest",
+      "swamp"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "covert-cloak",
+    "apiItemId": 1701,
+    "nameKo": "은밀망토",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "prevent",
+      "events": [
+        "attackSecondaryEffect"
+      ],
+      "phase": "beforeStatus"
+    },
+    "icon": "SurvivalIsland-v1/assets/items/covert-cloak.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "ruins",
+      "hideout"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "light-ball",
+    "apiItemId": 213,
+    "nameKo": "전기구슬",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "boostStats",
+      "species": [
+        25
+      ],
+      "stats": [
+        "A",
+        "C"
+      ],
+      "multiplier": 1.3,
+      "phase": "statCalculation"
+    },
+    "icon": "sprites/itemicons/light-ball.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [
+      25
+    ],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "stick",
+    "apiItemId": 236,
+    "nameKo": "대파",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "boostStats",
+      "species": [
+        83
+      ],
+      "stats": [
+        "A",
+        "C"
+      ],
+      "multiplier": 1.25,
+      "phase": "statCalculation"
+    },
+    "icon": "sprites/itemicons/stick.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [
+      83
+    ],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "thick-club",
+    "apiItemId": 235,
+    "nameKo": "굵은뼈",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "boostStats",
+      "species": [
+        104,
+        105
+      ],
+      "stats": [
+        "A"
+      ],
+      "multiplier": 1.3,
+      "phase": "statCalculation"
+    },
+    "icon": "sprites/itemicons/thick-club.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [
+      104,
+      105
+    ],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "metal-powder",
+    "apiItemId": 234,
+    "nameKo": "금속파우더",
+    "category": "heldPermanent",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "boostStats",
+      "species": [
+        132
+      ],
+      "stats": [
+        "B",
+        "D"
+      ],
+      "multiplier": 1.25,
+      "phase": "statCalculation"
+    },
+    "icon": "sprites/itemicons/metal-powder.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [
+      132
+    ],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "focus-sash",
+    "apiItemId": 252,
+    "nameKo": "기합의띠",
+    "category": "heldConsumable",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "surviveAtOne",
+      "requiresFullHp": false,
+      "phase": "beforeDirectHpLoss"
+    },
+    "icon": "sprites/itemicons/focus-sash.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "dojo"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "description": "HP 2 이상에서 치명타를 한 번 버티고 HP 1로 생존",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "sitrus-berry",
+    "apiItemId": 135,
+    "nameKo": "자뭉열매",
+    "category": "heldConsumable",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "autoHeal",
+      "hpRatio": 0.25,
+      "threshold": 0.5,
+      "phase": "afterHpLossIfAlive"
+    },
+    "icon": "sprites/itemicons/sitrus-berry.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "flower-field"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72,
+    "berryUseMs": 4000
+  },
+  {
+    "id": "air-balloon",
+    "apiItemId": 584,
+    "nameKo": "풍선",
+    "category": "heldConsumable",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "airborne",
+      "immuneTo": "ground",
+      "breakOnPositiveDirectDamage": true,
+      "phase": "damageComponentAndAfterContact"
+    },
+    "icon": "sprites/itemicons/air-balloon.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "power-plant",
+      "plaza"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "pecha-berry",
+    "apiItemId": 128,
+    "nameKo": "복슝열매",
+    "category": "heldConsumable",
+    "rarity": "common",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "autoCure",
+      "cures": [
+        "poison"
+      ],
+      "phase": "afterStatusBeforeCounter"
+    },
+    "icon": "sprites/itemicons/pecha-berry.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest",
+      "flower-field",
+      "swamp"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 90,
+    "sell": 27,
+    "berryUseMs": 4000
+  },
+  {
+    "id": "rawst-berry",
+    "apiItemId": 129,
+    "nameKo": "복분열매",
+    "category": "heldConsumable",
+    "rarity": "common",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "autoCure",
+      "cures": [
+        "burn"
+      ],
+      "phase": "afterStatusBeforeCounter"
+    },
+    "icon": "sprites/itemicons/rawst-berry.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "coast",
+      "volcano",
+      "desert"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 90,
+    "sell": 27,
+    "berryUseMs": 4000
+  },
+  {
+    "id": "cheri-berry",
+    "apiItemId": 126,
+    "nameKo": "버치열매",
+    "category": "heldConsumable",
+    "rarity": "common",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "autoCure",
+      "cures": [
+        "paralysis"
+      ],
+      "phase": "afterStatusBeforeCounter"
+    },
+    "icon": "sprites/itemicons/cheri-berry.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "mine",
+      "power-plant",
+      "flower-field",
+      "hideout"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 90,
+    "sell": 27,
+    "berryUseMs": 4000
+  },
+  {
+    "id": "aspear-berry",
+    "apiItemId": 130,
+    "nameKo": "배리열매",
+    "category": "heldConsumable",
+    "rarity": "common",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "autoCure",
+      "cures": [
+        "freeze"
+      ],
+      "phase": "afterStatusBeforeCounter"
+    },
+    "icon": "sprites/itemicons/aspear-berry.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "snowfield",
+      "flower-field"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 90,
+    "sell": 27,
+    "berryUseMs": 4000
+  },
+  {
+    "id": "chesto-berry",
+    "apiItemId": 127,
+    "nameKo": "유루열매",
+    "category": "heldConsumable",
+    "rarity": "common",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "autoCure",
+      "cures": [
+        "sleep"
+      ],
+      "phase": "afterStatusBeforeCounter"
+    },
+    "icon": "sprites/itemicons/chesto-berry.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "lake",
+      "desert",
+      "cemetery",
+      "flower-field"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 90,
+    "sell": 27,
+    "berryUseMs": 4000
+  },
+  {
+    "id": "persim-berry",
+    "apiItemId": 133,
+    "nameKo": "시몬열매",
+    "category": "heldConsumable",
+    "rarity": "common",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "autoCure",
+      "cures": [
+        "confusion"
+      ],
+      "phase": "afterStatusBeforeCounter"
+    },
+    "icon": "sprites/itemicons/persim-berry.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest",
+      "mine",
+      "cemetery",
+      "dojo",
+      "ruins"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 90,
+    "sell": 27,
+    "berryUseMs": 4000
+  },
+  {
+    "id": "lum-berry",
+    "apiItemId": 134,
+    "nameKo": "리샘열매",
+    "category": "heldConsumable",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "autoCure",
+      "cures": [
+        "major",
+        "confusion"
+      ],
+      "phase": "afterStatusBeforeCounter"
+    },
+    "icon": "sprites/itemicons/lum-berry.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "flower-field",
+      "temple",
+      "swamp"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72,
+    "berryUseMs": 4000
+  },
+  {
+    "id": "choice-band",
+    "apiItemId": null,
+    "nameKo": "구애머리띠",
+    "category": "heldPermanent",
+    "rarity": "ultra",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "boostStats",
+      "stats": [
+        "A"
+      ],
+      "multiplier": 1.5,
+      "single": true
+    },
+    "icon": "sprites/itemicons/choice-band.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "hospital"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "description": "첫 타입만 활성 · 물리공격 ×1.5",
+    "shopStage": null,
+    "price": 950,
+    "sell": 285
+  },
+  {
+    "id": "choice-specs",
+    "apiItemId": null,
+    "nameKo": "구애안경",
+    "category": "heldPermanent",
+    "rarity": "ultra",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "boostStats",
+      "stats": [
+        "C"
+      ],
+      "multiplier": 1.5,
+      "single": true
+    },
+    "icon": "sprites/itemicons/choice-specs.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest",
+      "cemetery"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "description": "첫 타입만 활성 · 특수공격 ×1.5",
+    "shopStage": null,
+    "price": 950,
+    "sell": 285
+  },
+  {
+    "id": "choice-scarf",
+    "apiItemId": null,
+    "nameKo": "구애스카프",
+    "category": "heldPermanent",
+    "rarity": "ultra",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "boostStats",
+      "stats": [
+        "S"
+      ],
+      "multiplier": 1.5,
+      "single": true
+    },
+    "icon": "sprites/itemicons/choice-scarf.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "lake",
+      "dojo"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "description": "첫 타입만 활성 · 스피드 ×1.5",
+    "shopStage": null,
+    "price": 950,
+    "sell": 285
+  },
+  {
+    "id": "assault-vest",
+    "apiItemId": null,
+    "nameKo": "돌격조끼",
+    "category": "heldPermanent",
+    "rarity": "ultra",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "boostStats",
+      "stats": [
+        "D"
+      ],
+      "multiplier": 1.5,
+      "single": true
+    },
+    "icon": "SurvivalIsland-v1/assets/items/assault-vest.webp",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "coast",
+      "laboratory"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "description": "첫 타입만 활성 · 특수방어 ×1.5",
+    "shopStage": null,
+    "price": 950,
+    "sell": 285
+  },
+  {
+    "id": "expert-belt",
+    "apiItemId": null,
+    "nameKo": "달인의띠",
+    "category": "heldPermanent",
+    "rarity": "ultra",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "expert-belt"
+    },
+    "icon": "sprites/itemicons/expert-belt.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "volcano",
+      "flower-field"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "description": "상성 1.5배 이상이면 피해 ×1.2",
+    "shopStage": null,
+    "price": 950,
+    "sell": 285
+  },
+  {
+    "id": "leftovers",
+    "apiItemId": null,
+    "nameKo": "먹다남은음식",
+    "category": "heldPermanent",
+    "rarity": "ultra",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "leftovers"
+    },
+    "icon": "sprites/itemicons/leftovers.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "mine",
+      "ruins"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "description": "15초마다 최대 HP의 1/16 회복",
+    "shopStage": null,
+    "price": 950,
+    "sell": 285
+  },
+  {
+    "id": "quick-claw",
+    "apiItemId": null,
+    "nameKo": "선제공격손톱",
+    "category": "heldPermanent",
+    "rarity": "ultra",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "quick-claw"
+    },
+    "icon": "sprites/itemicons/quick-claw.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "desert",
+      "plaza",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "description": "20% 확률로 우선 공격",
+    "shopStage": null,
+    "price": 950,
+    "sell": 285
+  },
+  {
+    "id": "scope-lens",
+    "apiItemId": null,
+    "nameKo": "초점렌즈",
+    "category": "heldPermanent",
+    "rarity": "ultra",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "battleEvent",
+    "effect": {
+      "kind": "scope-lens"
+    },
+    "icon": "sprites/itemicons/scope-lens.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "snowfield"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "description": "5% 확률로 급소 피해 ×1.5",
+    "shopStage": null,
+    "price": 950,
+    "sell": 285
+  },
+  {
+    "id": "nature-mint",
+    "apiItemId": null,
+    "nameKo": "성격 민트",
+    "category": "mint",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "nature"
+    },
+    "icon": "SurvivalIsland-v1/assets/items/modest-mint.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "lake",
+      "volcano",
+      "desert",
+      "power-plant",
+      "cemetery",
+      "laboratory",
+      "ruins",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 0,
+    "usePhase": "instant",
+    "description": "성격을 선택해 즉시 변경",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "attack-mint",
+    "apiItemId": null,
+    "nameKo": "공격 민트",
+    "category": "mint",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "attackMode"
+    },
+    "icon": "SurvivalIsland-v1/assets/items/adamant-mint.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest",
+      "coast",
+      "mine",
+      "snowfield",
+      "hospital",
+      "dojo",
+      "flower-field",
+      "plaza",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 0,
+    "usePhase": "instant",
+    "description": "물리형과 특수형 즉시 교환",
+    "shopStage": null,
+    "price": 240,
+    "sell": 72
+  },
+  {
+    "id": "revive",
+    "apiItemId": null,
+    "nameKo": "기력의조각",
+    "category": "medicine",
+    "rarity": "common",
+    "target": "faintedOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "revive",
+      "ratio": 0.5
+    },
+    "icon": "sprites/itemicons/revive.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": 5000,
+    "usePhase": "manualAction",
+    "description": "기절 회복 · HP 50%",
+    "shopStage": 4,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "max-revive",
+    "apiItemId": null,
+    "nameKo": "기력의덩어리",
+    "category": "medicine",
+    "rarity": "common",
+    "target": "faintedOwnedPokemon",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "revive",
+      "ratio": 1
+    },
+    "icon": "sprites/itemicons/max-revive.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": 7000,
+    "usePhase": "manualAction",
+    "description": "기절 회복 · HP 100%",
+    "shopStage": 6,
+    "price": 700,
+    "sell": 210
+  },
+  {
+    "id": "fly-ticket",
+    "apiItemId": null,
+    "nameKo": "공중날기 티켓",
+    "category": "utility",
+    "rarity": "rare",
+    "target": "region",
+    "consumed": true,
+    "held": false,
+    "trigger": "manual",
+    "effect": {
+      "kind": "fly"
+    },
+    "icon": "sprites/itemicons/fly-ticket.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "forest",
+      "lake",
+      "coast",
+      "volcano",
+      "mine",
+      "desert",
+      "snowfield",
+      "power-plant",
+      "hospital",
+      "cemetery",
+      "dojo",
+      "laboratory",
+      "flower-field",
+      "ruins",
+      "plaza",
+      "temple",
+      "swamp",
+      "hideout",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": 4000,
+    "usePhase": "manualAction",
+    "description": "원하는 안전 지역으로 공중날기 이동 (4초 · 착지 소음)",
+    "shopStage": 2,
+    "price": 220,
+    "sell": 66
+  },
+  {
+    "id": "pretty-wing",
+    "apiItemId": null,
+    "nameKo": "고운깃털",
+    "category": "treasure",
+    "rarity": "common",
+    "target": "none",
+    "consumed": false,
+    "held": false,
+    "trigger": null,
+    "effect": {
+      "kind": "sellOnly"
+    },
+    "icon": "sprites/itemicons/pretty-wing.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "forest",
+      "lake",
+      "coast",
+      "volcano",
+      "mine",
+      "desert",
+      "snowfield",
+      "power-plant",
+      "hospital",
+      "cemetery",
+      "dojo",
+      "laboratory",
+      "flower-field",
+      "ruins",
+      "plaza",
+      "temple",
+      "swamp",
+      "hideout",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "sellOnly",
+    "description": "상점에 팔아 코인을 얻는 환금 아이템 (+60 P)",
+    "shopStage": null,
+    "price": 150,
+    "sell": 60
+  },
+  {
+    "id": "pearl",
+    "apiItemId": null,
+    "nameKo": "진주",
+    "category": "treasure",
+    "rarity": "common",
+    "target": "none",
+    "consumed": false,
+    "held": false,
+    "trigger": null,
+    "effect": {
+      "kind": "sellOnly"
+    },
+    "icon": "sprites/itemicons/pearl.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "forest",
+      "lake",
+      "coast",
+      "volcano",
+      "mine",
+      "desert",
+      "snowfield",
+      "power-plant",
+      "hospital",
+      "cemetery",
+      "dojo",
+      "laboratory",
+      "flower-field",
+      "ruins",
+      "plaza",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "sellOnly",
+    "description": "상점에 팔아 코인을 얻는 환금 아이템 (+100 P)",
+    "shopStage": null,
+    "price": 250,
+    "sell": 100
+  },
+  {
+    "id": "big-pearl",
+    "apiItemId": null,
+    "nameKo": "큰진주",
+    "category": "treasure",
+    "rarity": "rare",
+    "target": "none",
+    "consumed": false,
+    "held": false,
+    "trigger": null,
+    "effect": {
+      "kind": "sellOnly"
+    },
+    "icon": "sprites/itemicons/big-pearl.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "forest",
+      "lake",
+      "coast",
+      "volcano",
+      "mine",
+      "desert",
+      "snowfield",
+      "power-plant",
+      "hospital",
+      "cemetery",
+      "dojo",
+      "laboratory",
+      "flower-field",
+      "ruins",
+      "plaza",
+      "swamp",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "sellOnly",
+    "description": "상점에 팔아 코인을 얻는 환금 아이템 (+200 P)",
+    "shopStage": null,
+    "price": 500,
+    "sell": 200
+  },
+  {
+    "id": "nugget",
+    "apiItemId": null,
+    "nameKo": "금구슬",
+    "category": "treasure",
+    "rarity": "rare",
+    "target": "none",
+    "consumed": false,
+    "held": false,
+    "trigger": null,
+    "effect": {
+      "kind": "sellOnly"
+    },
+    "icon": "sprites/itemicons/nugget.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "forest",
+      "lake",
+      "coast",
+      "volcano",
+      "mine",
+      "desert",
+      "snowfield",
+      "power-plant",
+      "hospital",
+      "cemetery",
+      "dojo",
+      "laboratory",
+      "flower-field",
+      "ruins",
+      "plaza",
+      "temple",
+      "hideout",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "sellOnly",
+    "description": "상점에 팔아 코인을 얻는 환금 아이템 (+250 P)",
+    "shopStage": null,
+    "price": 625,
+    "sell": 250
+  },
+  {
+    "id": "venusaurite",
+    "apiItemId": 698,
+    "nameKo": "이상해꽃나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "venusaur-mega",
+      "baseId": "venusaur"
+    },
+    "icon": "sprites/itemicons/venusaurite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest",
+      "flower-field"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "charizardite-x",
+    "apiItemId": 699,
+    "nameKo": "리자몽나이트X",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "charizard-mega-x",
+      "baseId": "charizard"
+    },
+    "icon": "sprites/itemicons/charizardite-x.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "volcano"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "charizardite-y",
+    "apiItemId": 717,
+    "nameKo": "리자몽나이트Y",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "charizard-mega-y",
+      "baseId": "charizard"
+    },
+    "icon": "sprites/itemicons/charizardite-y.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "volcano"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "blastoisinite",
+    "apiItemId": 700,
+    "nameKo": "거북왕나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "blastoise-mega",
+      "baseId": "blastoise"
+    },
+    "icon": "sprites/itemicons/blastoisinite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "lake",
+      "coast",
+      "snowfield",
+      "swamp",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "alakazite",
+    "apiItemId": 718,
+    "nameKo": "후딘나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "alakazam-mega",
+      "baseId": "alakazam"
+    },
+    "icon": "sprites/itemicons/alakazite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "laboratory",
+      "ruins",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "gengarite",
+    "apiItemId": 695,
+    "nameKo": "팬텀나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "gengar-mega",
+      "baseId": "gengar"
+    },
+    "icon": "sprites/itemicons/gengarite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "cemetery"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "kangaskhanite",
+    "apiItemId": 714,
+    "nameKo": "캥카나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "kangaskhan-mega",
+      "baseId": "kangaskhan"
+    },
+    "icon": "sprites/itemicons/kangaskhanite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "hospital",
+      "dojo",
+      "plaza"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "pinsirite",
+    "apiItemId": 710,
+    "nameKo": "쁘사이저나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "pinsir-mega",
+      "baseId": "pinsir"
+    },
+    "icon": "sprites/itemicons/pinsirite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "gyaradosite",
+    "apiItemId": 715,
+    "nameKo": "갸라도스나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "gyarados-mega",
+      "baseId": "gyarados"
+    },
+    "icon": "sprites/itemicons/gyaradosite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "lake",
+      "coast",
+      "snowfield",
+      "swamp",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "aerodactylite",
+    "apiItemId": 711,
+    "nameKo": "프테라나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "aerodactyl-mega",
+      "baseId": "aerodactyl"
+    },
+    "icon": "sprites/itemicons/aerodactylite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "mine",
+      "ruins"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "mewtwonite-x",
+    "apiItemId": 701,
+    "nameKo": "뮤츠나이트X",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "mewtwo-mega-x",
+      "baseId": "mewtwo"
+    },
+    "icon": "sprites/itemicons/mewtwonite-x.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "laboratory",
+      "ruins",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "mewtwonite-y",
+    "apiItemId": 702,
+    "nameKo": "뮤츠나이트Y",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "mewtwo-mega-y",
+      "baseId": "mewtwo"
+    },
+    "icon": "sprites/itemicons/mewtwonite-y.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "laboratory",
+      "ruins",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "ampharosite",
+    "apiItemId": 697,
+    "nameKo": "전룡나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "ampharos-mega",
+      "baseId": "ampharos"
+    },
+    "icon": "sprites/itemicons/ampharosite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "power-plant",
+      "laboratory",
+      "hideout"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "scizorite",
+    "apiItemId": 709,
+    "nameKo": "핫삼나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "scizor-mega",
+      "baseId": "scizor"
+    },
+    "icon": "sprites/itemicons/scizorite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "heracronite",
+    "apiItemId": 719,
+    "nameKo": "헤라크로스나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "heracross-mega",
+      "baseId": "heracross"
+    },
+    "icon": "sprites/itemicons/heracronite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "houndoominite",
+    "apiItemId": 705,
+    "nameKo": "헬가나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "houndoom-mega",
+      "baseId": "houndoom"
+    },
+    "icon": "sprites/itemicons/houndoominite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "desert",
+      "cemetery",
+      "hideout"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "tyranitarite",
+    "apiItemId": 708,
+    "nameKo": "마기라스나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "tyranitar-mega",
+      "baseId": "tyranitar"
+    },
+    "icon": "sprites/itemicons/tyranitarite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "mine",
+      "ruins"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "blazikenite",
+    "apiItemId": 703,
+    "nameKo": "번치코나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "blaziken-mega",
+      "baseId": "blaziken"
+    },
+    "icon": "sprites/itemicons/blazikenite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "volcano"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "gardevoirite",
+    "apiItemId": 696,
+    "nameKo": "가디안나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "gardevoir-mega",
+      "baseId": "gardevoir"
+    },
+    "icon": "sprites/itemicons/gardevoirite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "laboratory",
+      "ruins",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "mawilite",
+    "apiItemId": 720,
+    "nameKo": "입치트나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "mawile-mega",
+      "baseId": "mawile"
+    },
+    "icon": "sprites/itemicons/mawilite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "mine",
+      "power-plant",
+      "hideout"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "aggronite",
+    "apiItemId": 706,
+    "nameKo": "보스로라나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "aggron-mega",
+      "baseId": "aggron"
+    },
+    "icon": "sprites/itemicons/aggronite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "mine",
+      "power-plant",
+      "hideout",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "medichamite",
+    "apiItemId": 704,
+    "nameKo": "요가램나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "medicham-mega",
+      "baseId": "medicham"
+    },
+    "icon": "sprites/itemicons/medichamite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "dojo"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "manectite",
+    "apiItemId": 721,
+    "nameKo": "썬더볼트나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "manectric-mega",
+      "baseId": "manectric"
+    },
+    "icon": "sprites/itemicons/manectite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "power-plant",
+      "laboratory",
+      "hideout"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "banettite",
+    "apiItemId": 707,
+    "nameKo": "다크펫나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "banette-mega",
+      "baseId": "banette"
+    },
+    "icon": "sprites/itemicons/banettite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "cemetery"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "absolite",
+    "apiItemId": 716,
+    "nameKo": "앱솔나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "absol-mega",
+      "baseId": "absol"
+    },
+    "icon": "sprites/itemicons/absolite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "desert",
+      "cemetery",
+      "hideout"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "garchompite",
+    "apiItemId": 722,
+    "nameKo": "한카리아스나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "garchomp-mega",
+      "baseId": "garchomp"
+    },
+    "icon": "sprites/itemicons/garchompite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "volcano",
+      "ruins",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "lucarionite",
+    "apiItemId": 712,
+    "nameKo": "루카리오나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "lucario-mega",
+      "baseId": "lucario"
+    },
+    "icon": "sprites/itemicons/lucarionite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "dojo"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "abomasite",
+    "apiItemId": 713,
+    "nameKo": "눈설왕나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "abomasnow-mega",
+      "baseId": "abomasnow"
+    },
+    "icon": "sprites/itemicons/abomasite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest",
+      "flower-field"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "latiasite",
+    "apiItemId": 760,
+    "nameKo": "라티아스나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "latias-mega",
+      "baseId": "latias"
+    },
+    "icon": "sprites/itemicons/latiasite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "volcano",
+      "ruins",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "latiosite",
+    "apiItemId": 761,
+    "nameKo": "라티오스나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "latios-mega",
+      "baseId": "latios"
+    },
+    "icon": "sprites/itemicons/latiosite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "volcano",
+      "ruins",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "swampertite",
+    "apiItemId": 793,
+    "nameKo": "대짱이나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "swampert-mega",
+      "baseId": "swampert"
+    },
+    "icon": "sprites/itemicons/swampertite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "lake",
+      "coast",
+      "snowfield",
+      "swamp",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "sceptilite",
+    "apiItemId": 794,
+    "nameKo": "나무킹나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "sceptile-mega",
+      "baseId": "sceptile"
+    },
+    "icon": "sprites/itemicons/sceptilite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest",
+      "flower-field"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "sablenite",
+    "apiItemId": 795,
+    "nameKo": "깜까미나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "sableye-mega",
+      "baseId": "sableye"
+    },
+    "icon": "sprites/itemicons/sablenite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "desert",
+      "cemetery",
+      "hideout"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "altarianite",
+    "apiItemId": 796,
+    "nameKo": "파비코리나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "altaria-mega",
+      "baseId": "altaria"
+    },
+    "icon": "sprites/itemicons/altarianite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "hospital",
+      "dojo",
+      "plaza",
+      "volcano",
+      "ruins",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "galladite",
+    "apiItemId": 797,
+    "nameKo": "엘레이드나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "gallade-mega",
+      "baseId": "gallade"
+    },
+    "icon": "sprites/itemicons/galladite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "laboratory",
+      "ruins",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "audinite",
+    "apiItemId": 798,
+    "nameKo": "다부니나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "audino-mega",
+      "baseId": "audino"
+    },
+    "icon": "sprites/itemicons/audinite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "hospital",
+      "dojo",
+      "plaza"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "sharpedonite",
+    "apiItemId": 800,
+    "nameKo": "샤크니아나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "sharpedo-mega",
+      "baseId": "sharpedo"
+    },
+    "icon": "sprites/itemicons/sharpedonite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "lake",
+      "coast",
+      "snowfield",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "slowbronite",
+    "apiItemId": 801,
+    "nameKo": "야도란나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "slowbro-mega",
+      "baseId": "slowbro"
+    },
+    "icon": "sprites/itemicons/slowbronite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "lake",
+      "coast",
+      "snowfield",
+      "swamp",
+      "harbor",
+      "ruins",
+      "laboratory",
+      "temple",
+      "hospital"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "steelixite",
+    "apiItemId": 802,
+    "nameKo": "강철톤나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "steelix-mega",
+      "baseId": "steelix"
+    },
+    "icon": "sprites/itemicons/steelixite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "mine",
+      "ruins",
+      "power-plant",
+      "hideout",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "pidgeotite",
+    "apiItemId": 803,
+    "nameKo": "피죤투나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "pidgeot-mega",
+      "baseId": "pidgeot"
+    },
+    "icon": "sprites/itemicons/pidgeotite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "hospital",
+      "dojo",
+      "plaza"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "glalitite",
+    "apiItemId": 804,
+    "nameKo": "얼음귀신나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "glalie-mega",
+      "baseId": "glalie"
+    },
+    "icon": "sprites/itemicons/glalitite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "snowfield"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "diancite",
+    "apiItemId": 805,
+    "nameKo": "디안시나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "diancie-mega",
+      "baseId": "diancie"
+    },
+    "icon": "sprites/itemicons/diancite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "mine",
+      "ruins",
+      "flower-field",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "metagrossite",
+    "apiItemId": 799,
+    "nameKo": "메타그로스나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "metagross-mega",
+      "baseId": "metagross"
+    },
+    "icon": "sprites/itemicons/metagrossite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "mine",
+      "power-plant",
+      "hideout",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "rayquazite",
+    "apiItemId": null,
+    "nameKo": "화룡점정석",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "rayquaza-mega",
+      "baseId": "rayquaza"
+    },
+    "icon": "sprites/itemicons/rayquazite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "volcano",
+      "ruins",
+      "temple",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "cameruptite",
+    "apiItemId": 808,
+    "nameKo": "폭타나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "camerupt-mega",
+      "baseId": "camerupt"
+    },
+    "icon": "sprites/itemicons/cameruptite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "volcano"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "lopunnite",
+    "apiItemId": 809,
+    "nameKo": "이어롭나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "lopunny-mega",
+      "baseId": "lopunny"
+    },
+    "icon": "sprites/itemicons/lopunnite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "hospital",
+      "dojo",
+      "plaza"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "salamencite",
+    "apiItemId": 810,
+    "nameKo": "보만다나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "salamence-mega",
+      "baseId": "salamence"
+    },
+    "icon": "sprites/itemicons/salamencite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "volcano",
+      "ruins",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "beedrillite",
+    "apiItemId": 811,
+    "nameKo": "독침붕나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "beedrill-mega",
+      "baseId": "beedrill"
+    },
+    "icon": "sprites/itemicons/beedrillite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "clefablite",
+    "apiItemId": 2233,
+    "nameKo": "픽시나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "clefable-mega",
+      "baseId": "clefable"
+    },
+    "icon": "sprites/itemicons/clefablite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "lake",
+      "flower-field",
+      "plaza",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "victreebelite",
+    "apiItemId": 2234,
+    "nameKo": "우츠보트나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "victreebel-mega",
+      "baseId": "victreebel"
+    },
+    "icon": "sprites/itemicons/victreebelite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest",
+      "flower-field"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "starminite",
+    "apiItemId": 2235,
+    "nameKo": "아쿠스타나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "starmie-mega",
+      "baseId": "starmie"
+    },
+    "icon": "sprites/itemicons/starminite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "lake",
+      "coast",
+      "snowfield",
+      "swamp",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "dragoninite",
+    "apiItemId": 2236,
+    "nameKo": "망나뇽나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "dragonite-mega",
+      "baseId": "dragonite"
+    },
+    "icon": "sprites/itemicons/dragoninite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "volcano",
+      "ruins",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "meganiumite",
+    "apiItemId": 2237,
+    "nameKo": "메가니움나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "meganium-mega",
+      "baseId": "meganium"
+    },
+    "icon": "sprites/itemicons/meganiumite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest",
+      "flower-field"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "feraligite",
+    "apiItemId": 2238,
+    "nameKo": "장크로다일나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "feraligatr-mega",
+      "baseId": "feraligatr"
+    },
+    "icon": "sprites/itemicons/feraligite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "lake",
+      "coast",
+      "snowfield",
+      "swamp",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "skarmorite",
+    "apiItemId": 2239,
+    "nameKo": "무장조나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "skarmory-mega",
+      "baseId": "skarmory"
+    },
+    "icon": "sprites/itemicons/skarmorite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "mine",
+      "power-plant",
+      "hideout",
+      "harbor"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "froslassite",
+    "apiItemId": 2240,
+    "nameKo": "눈여아나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "froslass-mega",
+      "baseId": "froslass"
+    },
+    "icon": "sprites/itemicons/froslassite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "snowfield"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "emboarite",
+    "apiItemId": 2243,
+    "nameKo": "염무왕나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "emboar-mega",
+      "baseId": "emboar"
+    },
+    "icon": "sprites/itemicons/emboarite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "volcano"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "excadrite",
+    "apiItemId": 2244,
+    "nameKo": "몰드류나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "excadrill-mega",
+      "baseId": "excadrill"
+    },
+    "icon": "sprites/itemicons/excadrite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "desert"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "chandelurite",
+    "apiItemId": 2248,
+    "nameKo": "샹델라나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "chandelure-mega",
+      "baseId": "chandelure"
+    },
+    "icon": "sprites/itemicons/chandelurite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "cemetery"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "chesnaughtite",
+    "apiItemId": 2249,
+    "nameKo": "브리가론나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "chesnaught-mega",
+      "baseId": "chesnaught"
+    },
+    "icon": "sprites/itemicons/chesnaughtite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "forest",
+      "flower-field"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "delphoxite",
+    "apiItemId": 2250,
+    "nameKo": "마폭시나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "delphox-mega",
+      "baseId": "delphox"
+    },
+    "icon": "sprites/itemicons/delphoxite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "volcano"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "greninjite",
+    "apiItemId": 2251,
+    "nameKo": "개굴닌자나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "greninja-mega",
+      "baseId": "greninja"
+    },
+    "icon": "sprites/itemicons/greninjite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "snowfield",
+      "lake",
+      "swamp",
+      "harbor",
+      "coast"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "floettite",
+    "apiItemId": 2253,
+    "nameKo": "플라엣테나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "floette-mega",
+      "baseId": "floette"
+    },
+    "icon": "sprites/itemicons/floettite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "lake",
+      "flower-field",
+      "temple",
+      "plaza"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "hawluchanite",
+    "apiItemId": 2257,
+    "nameKo": "루차불나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "hawlucha-mega",
+      "baseId": "hawlucha"
+    },
+    "icon": "sprites/itemicons/hawluchanite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "dojo"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "drampanite",
+    "apiItemId": 2259,
+    "nameKo": "할비롱나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "drampa-mega",
+      "baseId": "drampa"
+    },
+    "icon": "sprites/itemicons/drampanite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "meadow",
+      "hospital"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "chimechite",
+    "apiItemId": 2264,
+    "nameKo": "치렁나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "chimecho-mega",
+      "baseId": "chimecho"
+    },
+    "icon": "sprites/itemicons/chimechite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "laboratory",
+      "ruins",
+      "temple"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "golurkite",
+    "apiItemId": 2269,
+    "nameKo": "골루그나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "golurk-mega",
+      "baseId": "golurk"
+    },
+    "icon": "sprites/itemicons/golurkite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "desert",
+      "swamp"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "crabominite",
+    "apiItemId": 2271,
+    "nameKo": "모단단게나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "crabominable-mega",
+      "baseId": "crabominable"
+    },
+    "icon": "sprites/itemicons/crabominite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "dojo"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "scovillainite",
+    "apiItemId": 2274,
+    "nameKo": "스코빌런나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "scovillain-mega",
+      "baseId": "scovillain"
+    },
+    "icon": "sprites/itemicons/scovillainite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "flower-field",
+      "forest"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "glimmoranite",
+    "apiItemId": 2277,
+    "nameKo": "킬라플로르나이트",
+    "category": "megaStone",
+    "rarity": "rare",
+    "target": "livingOwnedPokemon",
+    "consumed": false,
+    "held": true,
+    "trigger": "passive",
+    "effect": {
+      "kind": "megaEvolve",
+      "megaId": "glimmora-mega",
+      "baseId": "glimmora"
+    },
+    "icon": "sprites/itemicons/glimmoranite.png",
+    "iconFallback": null,
+    "dropRegionIds": [
+      "ruins",
+      "mine"
+    ],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "held",
+    "shopStage": null,
+    "price": 400,
+    "sell": 120
+  },
+  {
+    "id": "badge-normal",
+    "apiItemId": null,
+    "nameKo": "노말 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "normal",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-normal.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-fighting",
+    "apiItemId": null,
+    "nameKo": "격투 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "fighting",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-fighting.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-flying",
+    "apiItemId": null,
+    "nameKo": "비행 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "flying",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-flying.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-poison",
+    "apiItemId": null,
+    "nameKo": "독 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "poison",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-poison.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-ground",
+    "apiItemId": null,
+    "nameKo": "땅 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "ground",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-ground.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-rock",
+    "apiItemId": null,
+    "nameKo": "바위 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "rock",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-rock.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-bug",
+    "apiItemId": null,
+    "nameKo": "벌레 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "bug",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-bug.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-ghost",
+    "apiItemId": null,
+    "nameKo": "고스트 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "ghost",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-ghost.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-steel",
+    "apiItemId": null,
+    "nameKo": "강철 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "steel",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-steel.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-fire",
+    "apiItemId": null,
+    "nameKo": "불꽃 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "fire",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-fire.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-water",
+    "apiItemId": null,
+    "nameKo": "물 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "water",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-water.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-grass",
+    "apiItemId": null,
+    "nameKo": "풀 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "grass",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-grass.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-electric",
+    "apiItemId": null,
+    "nameKo": "전기 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "electric",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-electric.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-psychic",
+    "apiItemId": null,
+    "nameKo": "에스퍼 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "psychic",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-psychic.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-ice",
+    "apiItemId": null,
+    "nameKo": "얼음 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "ice",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-ice.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-dragon",
+    "apiItemId": null,
+    "nameKo": "드래곤 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "dragon",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-dragon.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-dark",
+    "apiItemId": null,
+    "nameKo": "악 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "dark",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-dark.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  },
+  {
+    "id": "badge-fairy",
+    "apiItemId": null,
+    "nameKo": "페어리 배지",
+    "category": "badge",
+    "rarity": "apex",
+    "target": "self",
+    "consumed": false,
+    "held": false,
+    "trigger": "passive",
+    "effect": {
+      "kind": "typeBadge",
+      "type": "fairy",
+      "powerBonus": 5
+    },
+    "icon": "sprites/itemicons/badge-fairy.png",
+    "iconFallback": null,
+    "dropRegionIds": [],
+    "wildSpecies": [],
+    "manualUseMs": null,
+    "usePhase": "passive",
+    "shopStage": null,
+    "price": 0,
+    "sell": 0
+  }
+]
