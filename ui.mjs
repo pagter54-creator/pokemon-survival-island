@@ -3,6 +3,36 @@ import {animateMove,mapPins,weatherIcons,rear,backMon,narrate,film,stepFile,cueD
 import {loadContent} from './SurvivalIsland-v1/load-content.mjs?v=100'
 import {Match,heroProfiles,heroGroups,stats,living,count,statusNames} from './engine.mjs?v=100'
 const $=s=>document.querySelector(s),root=$('main')
+let gameScale=1
+const gameWidth=()=>window.innerWidth/gameScale,gameHeight=()=>window.innerHeight/gameScale
+function logicalBox(box){
+ if(!box||gameScale===1)return box
+ return Object.fromEntries(['left','right','top','bottom','width','height'].map(k=>[k,box[k]/gameScale]))
+}
+function sizeIsland(){
+ const html=document.documentElement
+ if(!html?.style||!window.matchMedia)return
+ const w=window.innerWidth,h=window.innerHeight
+ const mobile=Math.min(w,h)<=600&&(w<=960||window.matchMedia('(pointer:coarse)').matches)
+ const portrait=mobile&&w<=h
+ html.classList.toggle('is-portrait',portrait)
+ html.classList.toggle('is-landscape',mobile&&!portrait)
+ const css=getComputedStyle(html),inset=side=>parseFloat(css.getPropertyValue('--safe-'+side))||0
+ const dx=inset('left')+inset('right'),dy=inset('top')+inset('bottom')
+ gameScale=mobile&&!portrait?Math.min((w-dx)/1366,(h-dy)/768):1
+ html.style.setProperty('--island-scale',String(gameScale))
+ html.style.setProperty('--offset-x',((w-dx-1366*gameScale)/2+inset('left'))/gameScale+'px')
+ html.style.setProperty('--offset-y',((h-dy-768*gameScale)/2+inset('top'))/gameScale+'px')
+ document.body.inert=portrait
+}
+if(typeof window!=='undefined'&&window.matchMedia){
+ sizeIsland()
+ window.addEventListener('resize',sizeIsland)
+ window.visualViewport?.addEventListener('resize',sizeIsland)
+ for(const event of ['keydown','keyup','click','pointerdown','touchstart'])window.addEventListener(event,e=>{
+  if(document.documentElement.classList.contains('is-portrait')){e.preventDefault();e.stopImmediatePropagation()}
+ },{capture:true,passive:false})
+}
 const d=await loadContent()
 const SOLO_ONLY=true;const decodeMatch=()=>null;const createCloudTransport=()=>({request:async()=>({status:403,body:{}}),modeFor:()=>'solo',isHosting:()=>false})
 const cloudTransport=SOLO_ONLY?{request:async()=>({status:403,body:{error:'솔로 전용 웹 버전입니다'}}),modeFor:()=>'solo',isHosting:()=>false}:createCloudTransport(d)
@@ -27,7 +57,23 @@ function saveSoundPrefs(){
 loadSoundPrefs()
 const effVol=k=>mute?0:Math.max(0,Math.min(1,soundVol.master*(soundVol[k]??1)))
 let hovered=null,shop=false,book=null,landing=null,place=null,pop=null,musicState='',movie,walkKey,stepIndex=0,g,p,avatar=0,starter=0,mode='physical',level='normal',nickname='멘맨',paused=false,speed=1,sel,item,ball,target,previous,hold
-let factionOpen=false,narrExpanded=false,narrAtBottom=true,narrScrollTop=0,hoverTimer=null,dragging=false,captureSwapUid=null,toastSeq=0,toastTimer=null,bagMode='bag',sellCart={},mapZoomOpen=false,tutMin=false
+let factionOpen=false,narrExpanded=false,narrAtBottom=true,narrScrollTop=0,hoverTimer=null,dragging=false,captureSwapUid=null,nOfferId=null,nGiveUid=null,toastSeq=0,toastTimer=null,bagMode='bag',sellCart={},mapZoomOpen=false,tutMin=false,teachUi=null,abilityUi=null,battleInfoOpen=false,calloutQueue=[],calloutSeq=0,calloutTimer=null,lastSidePageTick=0
+const RANK_ORDER=[['atk','공'],['def','방'],['spa','특공'],['spd','특방'],['spe','스피드'],['acc','명중'],['eva','회피']]
+const SIDE_PER_PAGE=5
+const abilityNameKo=id=>d.battle2AbilitiesById?.get(id)?.nameKo||d.fieldAbilitiesById.get(id)?.nameKo||'특성 없음'
+const abilityShortDesc=id=>d.battle2AbilitiesById?.get(id)?.summaryKo||(d.fieldAbilitiesById?.get(id)?.supportedBySpec?abilityBrief(d.fieldAbilitiesById.get(id)):'전투 특성')
+const isStageNpcEvent=ev=>!!(ev&&['moveTutor','abilityNpc','nurseJoy','sycamore','steven','hexManiac','ansha','briney','lana','caraliss','canari','cheryl','ballguy','erika','kiawe','brycen','janine','nNpc','elm','cynthia'].includes(ev.kind)&&!ev.accepted)
+const moveClassIcon=cls=>{
+ if(cls==='physical')return '<svg class="mv-cls-ic cls-physical" viewBox="0 0 18 18" width="15" height="15" role="img" aria-label="물리" title="물리"><title>물리</title><polygon points="9,1 11.4,5.6 16.5,4.2 13.6,8.6 17,12.5 11.9,12.2 11,17 8.4,13 3.5,15.2 5.4,10.3 1,7.5 6.2,6.4" fill="#ea580c" stroke="#7c2d12" stroke-width="1"/><polygon points="9,4.2 10.4,7.2 13.4,7 11.2,9.2 12.1,12.2 9,10.7 6,12.2 6.8,9.2 4.6,7 7.6,7.2" fill="#fde047"/></svg>'
+ if(cls==='special')return '<svg class="mv-cls-ic cls-special" viewBox="0 0 18 18" width="15" height="15" role="img" aria-label="특수" title="특수"><title>특수</title><ellipse cx="9" cy="9" rx="7.6" ry="5.6" fill="#4f46e5" stroke="#1e1b4b" stroke-width="1.1"/><ellipse cx="9" cy="9" rx="4.7" ry="3.2" fill="none" stroke="#e0e7ff" stroke-width="1.3"/><circle cx="9" cy="9" r="1.4" fill="#ffffff"/></svg>'
+ return '<svg class="mv-cls-ic cls-status" viewBox="0 0 18 18" width="15" height="15" role="img" aria-label="변화" title="변화"><title>변화</title><circle cx="9" cy="9" r="7.2" fill="#f1f5f9" stroke="#334155" stroke-width="1.2"/><path d="M9,1.8 A7.2,7.2 0 0,1 9,16.2 A3.6,3.6 0 0,1 9,9 A3.6,3.6 0 0,0 9,1.8 Z" fill="#64748b"/><circle cx="9" cy="5.4" r="1.3" fill="#64748b"/><circle cx="9" cy="12.6" r="1.3" fill="#f1f5f9"/></svg>'
+}
+const moveMetaCompact=(mv,includePp=true)=>{
+ const pwr=mv.damageClass==='status'?null:(mv.powerMode==='standard'?g.effectiveMovePower(mv):mv.power)
+ const acc=mv.accuracy===null?'필중':'명중 '+mv.accuracy
+ return [pwr?'위력 '+pwr:null,acc,includePp&&mv.pp!=null?'PP '+mv.pp:null].filter(Boolean).join(' · ')
+}
+const moveEffectText=mv=>mv?.effectSummaryKo||'-'
 const setBagMode=m=>{bagMode=m;shop=m!=='bag';if(m!=='sell')sellCart={}}
 const globalToasts=[]
 let narrCacheGame=null,narrMatcher=null,narrPlayerSig=''
@@ -102,7 +148,7 @@ const img=(url,c='',back='',uid=null)=>`<img class="${c}" alt="" src="${url}" da
 document.addEventListener('error',e=>{let a=e.target;if(a.dataset?.alt){a.src=a.dataset.alt;a.dataset.alt=''}},true)
 const art=(s,uid,c='')=>img(s.assets.frontAnimated||s.assets.front,'sprite'+(c?' '+c:''),s.assets.front,uid)
 const btn=(a,label,on=false,disabled=false,c='')=>`<button data-a="${a}" class="${c} ${on?'on':''}" ${disabled==='soft'?'aria-disabled="true"':disabled?'disabled':''}>${label}</button>`
-const audio=key=>{const v=effVol('move');let src=({selectConfirm:'SE/select.m4a',menu:'SE/menu_open.m4a',error:'SE/error.m4a',heal:'SE/restore.m4a',throw:'SE/pb_throw.m4a',catch:'SE/pb_catch.m4a',release:'SE/pb_rel.m4a',bounce:'SE/pb_bounce_1.m4a',flee:'SE/flee.m4a',legend:'SE/legend.m4a',ready:'SE/upgrade.m4a',loot:'SE/item_pickup.m4a',buy:'SE/buy.m4a',dial:'SE/select.m4a',evolve:'SE/upgrade.m4a',status_burn:'SE/status_burn.m4a',status_poison:'SE/status_poison.m4a',status_paralyze:'SE/status_paralyze.m4a',status_freeze:'SE/status_freeze.m4a',status_sleep:'SE/status_sleep.m4a',status_confuse:'SE/status_confuse.m4a',status_trap:'SE/status_trap.m4a',status_flinch:'SE/status_trap.m4a'})[key]||d.presentation.soundEffects[key]?.path;if(src&&v>0&&typeof Audio!=='undefined'){let a=new Audio(src);a.volume=(key==='loot'?.68:.54)*v;a.play().catch(()=>{})}}
+const audio=key=>{const v=effVol('move');let src=({selectConfirm:'SE/select.m4a',menu:'SE/menu_open.m4a',error:'SE/error.m4a',heal:'SE/restore.m4a',throw:'SE/pb_throw.m4a',catch:'SE/pb_catch.m4a',release:'SE/pb_rel.m4a',bounce:'SE/pb_bounce_1.m4a',flee:'SE/flee.m4a',legend:'SE/legend.m4a',ready:'SE/upgrade.m4a',loot:'SE/item_pickup.m4a',buy:'SE/buy.m4a',dial:'SE/select.m4a',evolve:'SE/upgrade.m4a',ability:'SE/shing.m4a',itemTrigger:'SE/sparkle.m4a',fieldSkill:'SE/shine.m4a',stat_up:'SE/sparkle.m4a',stat_down:'SE/charge.m4a',status_burn:'SE/status_burn.m4a',status_poison:'SE/status_poison.m4a',status_paralyze:'SE/status_paralyze.m4a',status_freeze:'SE/status_freeze.m4a',status_sleep:'SE/status_sleep.m4a',status_confuse:'SE/status_confuse.m4a',status_trap:'SE/status_trap.m4a',status_flinch:'SE/status_trap.m4a'})[key]||d.presentation.soundEffects[key]?.path;if(src&&v>0&&typeof Audio!=='undefined'){let a=new Audio(src);a.volume=(key==='loot'?.68:.54)*v;a.play().catch(()=>{})}}
 const time=n=>[Math.floor(n/60000),Math.floor(n/1000)%60].map(x=>String(x).padStart(2,'0')).join(':')
 const types=s=>s.types.map(t=>`<i class="${t}">${d.typesById.get(t).nameKo}</i>`).join('')
 const it=id=>d.itemsById.get(id),mon=id=>d.pokemonById.get(id)||d.megasById?.get(id)||d.gmaxById?.get(id)
@@ -154,21 +200,21 @@ let room=null,roomError='',roomPending=false,roomTimer=null,remoteGame=null,copi
 const TUTORIAL_TOPICS=['탐색','아이템 사용','도구 건네주기','아이템 판매','아이템 구매','이동','날씨 시스템','전투 규칙 이해','야생 포켓몬 전투','포획','악의 조직 전투','플레이어 조우','관장전','전설 이벤트']
 const TUTORIAL_SCENARIO=[
  {id:'intro',topic:'개요',panel:'stage',title:'튜토리얼에 오신 것을 환영합니다!',body:'서바이벌 아일랜드는 8명의 트레이너가 섬을 누비며 성장하고 최종 우승자를 가리는 실시간 포켓몬 서바이벌 게임입니다. 지금부터 14가지 핵심 시스템을 하나씩 직접 조작하며 배워봅시다. (조작 전까지 시간은 일시정지됩니다)',prompt:'아래 [튜토리얼 시작 ▶] 버튼을 눌러 첫 번째 실습을 시작하세요.',selector:'[data-a="tut-continue"]',cta:'튜토리얼 시작 ▶'},
- {id:'search',topic:'탐색',panel:'action',title:'1. 지역 탐색 (Search)',body:'평소 게임에서는 가만히 있어도 4초마다 자동 탐색하며, 야생 포켓몬 조우·도구 파밍·지역 이벤트·트레이너 조우가 발생합니다. 먼저 직접 지역을 탐색해 아이템을 찾아봅시다.',prompt:'하단 중앙의 강조된 [🔍 탐색 시작하기] 버튼을 누르세요.',selector:'[data-a="tut-search"]'},
- {id:'use-item',topic:'아이템 사용',panel:'bag',title:'2. 아이템 사용',body:'방금 탐색 중 야생의 기습을 살짝 받아 HP가 줄었고, 상처약과 진주·기합의띠를 얻었습니다! 우측 가방에서 회복약이나 사탕 등 소모품을 클릭하면 사용/장착/판매 메뉴가 열립니다.',prompt:()=>!pop?'우측 가방에서 [상처약]을 클릭하세요.':!pop.mode?'열린 메뉴에서 [사용한다] 버튼을 클릭하세요.':'회복할 선출 포켓몬을 클릭하세요.',selector:()=>!pop?'[data-a="item:potion"]':!pop.mode?'[data-a="manual"]':'[data-a="recipient:'+p.team[0].uid+'"]'},
- {id:'give-item',topic:'도구 건네주기',panel:'bag',title:'3. 도구 건네주기 (장착)',body:'지닐 수 있는 도구(기합의띠, 먹다남은음식, 구애 시리즈 등)는 포켓몬에게 건네주어 장착할 수 있습니다. 가방에서 [건네준다]를 누르거나, 포켓몬 카드 위로 드래그해도 즉시 장착됩니다.',prompt:()=>!pop?'우측 가방에서 [기합의띠]를 클릭하세요.':!pop.mode?'열린 메뉴에서 [건네준다] 버튼을 클릭하세요.':'기합의띠를 장착할 선출 포켓몬을 클릭하세요.',selector:()=>!pop?'[data-a="item:focus-sash"]':!pop.mode?'[data-a="give"]':'[data-a="recipient:'+p.team[0].uid+'"]'},
+ {id:'search',topic:'탐색',panel:'action',title:'1. 지역 탐색 (Search)',body:'기본 자동 탐색은 4초에 스태미너 8을 씁니다. 날씨와 선두 특성에 따라 달라집니다. 대기 포켓몬도 클릭하면 필드 기술을 쓸 수 있어요. 휴식으로 회복하고 전투 중에는 스태미너가 고정됩니다. 탐색하면, 야생 포켓몬 조우·도구 파밍·지역 이벤트·트레이너 조우가 발생합니다. 먼저 직접 지역을 탐색해 아이템을 찾아봅시다.',prompt:'하단 중앙의 강조된 [🔍 탐색 시작하기] 버튼을 누르세요.',selector:'[data-a="tut-search"]'},
+ {id:'use-item',topic:'아이템 사용',panel:'bag',title:'2. 아이템 사용',body:'방금 탐색 중 야생의 기습을 살짝 받아 HP가 줄었고, 상처약과 진주·기합의띠를 얻었습니다! 우측 가방에서 회복약이나 사탕 등 소모품을 클릭하면 사용/장착/판매 메뉴가 열립니다.',prompt:()=>!pop?'우측 가방에서 [상처약]을 클릭하세요.':!pop.mode?'열린 메뉴에서 [사용한다] 버튼을 클릭하세요.':'회복할 포켓몬을 클릭하세요.',selector:()=>!pop?'[data-a="item:potion"]':!pop.mode?'[data-a="manual"]':'[data-a="recipient:'+p.team[0].uid+'"]'},
+ {id:'give-item',topic:'도구 건네주기',panel:'bag',title:'3. 도구 건네주기 (장착)',body:'지닐 수 있는 도구(기합의띠, 먹다남은음식, 구애 시리즈 등)는 포켓몬에게 건네주어 장착할 수 있습니다. 가방에서 [건네준다]를 누르거나, 포켓몬 카드 위로 드래그해도 즉시 장착됩니다.',prompt:()=>!pop?'우측 가방에서 [기합의띠]를 클릭하세요.':!pop.mode?'열린 메뉴에서 [건네준다] 버튼을 클릭하세요.':'기합의띠를 장착할 포켓몬을 클릭하세요.',selector:()=>!pop?'[data-a="item:focus-sash"]':!pop.mode?'[data-a="give"]':'[data-a="recipient:'+p.team[0].uid+'"]'},
  {id:'sell-item',topic:'아이템 판매',panel:'bag',title:'4. 아이템 판매 & 환금',body:'진주·큰진주·금구슬 같은 환금 도구나 남는 도구는 [판매] 모드에서 클릭해 예약한 뒤 확정 판매하여 코인(P)을 벌 수 있습니다.',prompt:()=>bagMode!=='sell'?'가방 상단의 [판매] 버튼을 누르세요.':!sellCart.pearl?'판매 목록에서 [진주]를 클릭해 예약하거나 [환금 일괄 판매]를 누르세요.':'[판매 확정] 버튼을 눌러 진주를 판매하세요.',selector:()=>bagMode!=='sell'?'[data-a="bag-mode:sell"]':!sellCart.pearl?'[data-a="sell-add:pearl"],[data-a="sell-treasures"]':'[data-a="sell-confirm"]'},
  {id:'buy-item',topic:'아이템 구매',panel:'bag',title:'5. 아이템 구매',body:'진주를 팔아 100 P가 모였습니다! 상점에서는 지역과 단계(1~5단계)에 따라 몬스터볼·회복약·장비·특수 도구를 구입할 수 있습니다.',prompt:'상점 아래 [구매] 목록에서 [몬스터볼]을 구매해 보세요.',selector:'[data-a="buy:poke-ball"]'},
  {id:'move',topic:'이동',panel:'map',title:'6. 섬 지도 & 지역 이동',body:'서바이벌 아일랜드는 20개 지역으로 이루어져 있습니다. 주황색은 곧 폐쇄될 지역, 어두운 색은 금지구역입니다. 현재 위치와 연결된 밝은 색 지역을 눌러 이동할 수 있습니다.',prompt:()=>{const dest=g.zones[tut.moveTargetIdx];return '우측 섬 지도에서 밝은 색 인접 지역 ['+(dest?.nameKo||'인접 지역')+']을 클릭해 이동하세요.'},selector:()=>'[data-a="move:'+tut.moveTargetIdx+'"]'},
  {id:'weather',topic:'날씨 시스템',panel:'stage',title:'7. 날씨 & 필드 시스템',body:'지금 지역에 비(🌧️)가 내리고 있습니다! 지도 아이콘과 화면 연출로 날씨를 확인할 수 있습니다. [쾌청] 불꽃 1.2× / [비] 물 1.2× / [모래바람] 바위 특방↑ / [싸라기눈] 얼음 방어↑ / [눈보라] 매 턴 피해 효과가 적용되며, 각 지역 고유 필드 보정도 존재합니다.',prompt:'상단 화면과 지도의 🌧️ 비 표시를 확인한 뒤 [확인하고 다음 ▶]을 누르세요.',selector:'[data-a="tut-continue"]',cta:'확인하고 다음 ▶'},
- {id:'battle-rules',topic:'전투 규칙 이해',panel:'stage',title:'8. 전투 규칙 이해',body:'이 게임은 포켓몬당 4기술을 고르지 않습니다! 각 포켓몬의 물리/특수 성향과 현재 타입(단일/복합 50:50 분할 타격), 상단 중앙의 실시간 위력, [주는/받는 상성 배율]로 자동 공격합니다. 교전 중엔 10초 안에 선출 3마리 중 1마리를 확정하거나 몬스터볼·도망을 고릅니다.',prompt:'이브이 카드의 주는/받는 배율과 선출 카드를 살핀 뒤 [전투 해보기 ▶]를 누르세요.',selector:'[data-a="tut-continue"]',cta:'전투 해보기 ▶'},
- {id:'wild-battle',topic:'야생 포켓몬 전투',panel:'action',title:'9. 야생 포켓몬 전투',body:'선출 포켓몬(앞 3마리)을 클릭해 고른 뒤 [선출 확정]을 누르면 공격이 시작됩니다! 상대보다 스피드가 빠르면 선공하며, 기술에 따라 전용기 또는 다채로운 공용 기술이 발동합니다.',prompt:'하단 중앙의 [선출 확정] 버튼을 눌러 이브이를 공격하세요.',selector:'[data-a="confirm"]'},
+ {id:'battle-rules',topic:'전투 규칙 이해',panel:'stage',title:'8. 전투 규칙 이해',body:'이 게임은 포켓몬당 4기술을 고르지 않습니다! 각 포켓몬의 물리/특수 성향과 현재 타입(단일/복합 50:50 분할 타격), 상단 중앙의 실시간 위력, [주는/받는 상성 배율]로 자동 공격합니다. 교전 중에는 선두가 최초로 출전하고 10초 안에 공격·교체·도구·도주를 선택합니다. 야생전은 몬스터볼도 사용할 수 있습니다.',prompt:'이브이 카드의 주는/받는 배율과 파티 카드를 살핀 뒤 [전투 해보기 ▶]를 누르세요.',selector:'[data-a="tut-continue"]',cta:'전투 해보기 ▶'},
+ {id:'wild-battle',topic:'야생 포켓몬 전투',panel:'action',title:'9. 야생 포켓몬 전투',body:'현재 출전 중인 포켓몬은 [공격]을 누르면 공격합니다. 다른 포켓몬을 선택하고 [교체]를 누르면 출전 포켓몬이 바뀝니다. 상대보다 스피드가 빠르면 선공하며, 기술에 따라 전용기 또는 다채로운 공용 기술이 발동합니다.',prompt:'하단 중앙의 [공격] 버튼을 눌러 이브이를 공격하세요.',selector:'[data-a="confirm"]'},
  {id:'capture',topic:'포획',panel:'bag',title:'10. 포켓몬 포획',body:'상대 체력을 깎아 놓으니 포획 확률(가방 아이콘 옆 %)이 크게 올랐습니다! 야생전에서는 가방의 몬스터볼을 누르면 즉시 볼을 던져 동료로 영입할 수 있습니다. (6마리가 꽉 차면 교체 확인 팝업이 뜹니다)',prompt:'우측 가방에서 [몬스터볼]을 클릭해 이브이를 포획하세요!',selector:'[data-a="item:poke-ball"],[data-a="item:great-ball"],[data-a="item:ultra-ball"]'},
  {id:'villain',topic:'악의 조직 전투',panel:'stage',title:'11. 악의 조직 조우 및 토벌',body:'매 판 특정 악의 조직(로켓단 등)이 등장하며 조무래기→간부→보스가 지역을 배회합니다. 악의 조직과는 1:1 트레이너 룰로 싸우며, [도망간다]로 회피할 수도 있습니다.',prompt:'하단의 [공격] 버튼을 눌러 로켓단 조무래기를 쓰러뜨리세요.',selector:'[data-a="attack"]'},
- {id:'pvp',topic:'플레이어 조우',panel:'stage',title:'12. 다른 트레이너 (PvP) 조우',body:'같은 지역을 탐색하다 보면 다른 플레이어(또는 AI)와 마주칩니다. 야생전과 달리 도망/포획은 불가하며 1회 교전 후 서로 짧은 교전 보호 시간(5초)을 얻습니다.',prompt:'[선출 확정]을 눌러 라이벌 트레이너와 1회 교전을 겨루세요.',selector:'[data-a="confirm"]'},
+ {id:'pvp',topic:'플레이어 조우',panel:'stage',title:'12. 다른 트레이너 (PvP) 조우',body:'같은 지역을 탐색하다 보면 다른 플레이어(또는 AI)와 마주칩니다. 포획할 수 없는 트레이너전에서는 공격·교체·도구·도주 중 한 행동을 선택합니다. 교전이 끝나면 서로 5초간 교전 보호를 얻습니다.',prompt:'[공격]을 눌러 라이벌 트레이너와 한 턴을 겨루세요.',selector:'[data-a="confirm"]'},
  {id:'gym-start',topic:'관장전',panel:'action',title:'13. 체육관 관장 도전',body:'중반 이후 각 지역에 체육관 4곳이 열립니다. [관장 도전]은 6마리 풀파티 1:1 룰로 진행되며, 최초 격파 시 220 P와 해당 타입 위력 +5 배지(1인 1개 한정)를 획득합니다.',prompt:'하단 중앙의 [🏅 노말 관장 도전 · 관장 청목] 버튼을 누르세요.',selector:'[data-a="gym-challenge"]'},
- {id:'gym-battle',topic:'관장전',panel:'action',title:'14. 관장전 & 최종 결전 1:1 룰',body:'관장전과 최후의 결전은 6마리 전체 파티를 쓰며 [공격 / 교체 / 도구 사용] 중 하나를 선택해 턴제로 겨룹니다. 선출 1마리가 상대를 공격하거나 교체·회복으로 승리를 노리세요!',prompt:'하단의 [공격] 버튼을 눌러 관장 청목을 격파하세요! (상대가 남으면 한 번 더 공격)',selector:'[data-a="attack"]'},
- {id:'legendary',topic:'전설 이벤트',panel:'action',title:'15. 전설의 포켓몬 이벤트',body:'경기 중 붉은 테두리 지역에 강력한 전설/환상 포켓몬이 출현합니다! 하이퍼볼로 포획해 전력으로 삼거나, 쓰러뜨려 막대한 경험치·특수 보상을 챙길 수 있습니다.',prompt:()=>!p.fight?.wild?'하단의 [✦ 전설의 포켓몬 조우하기] 버튼을 누르세요.':'가방의 [하이퍼볼]을 던져 포획하거나 [선출 확정]으로 쓰러뜨리세요!',selector:()=>!p.fight?.wild?'[data-a="tut-legend"]':'[data-a="item:ultra-ball"],[data-a="confirm"]'},
+ {id:'gym-battle',topic:'관장전',panel:'action',title:'14. 관장전 & 최종 결전 1:1 룰',body:'관장전과 최후의 결전은 6마리 전체 파티를 쓰며 [공격 / 교체 / 도구 사용] 중 하나를 선택해 턴제로 겨룹니다. 출전 포켓몬이 상대를 공격하거나 교체·회복으로 승리를 노리세요!',prompt:'하단의 [공격] 버튼을 눌러 관장 청목을 격파하세요! (상대가 남으면 한 번 더 공격)',selector:'[data-a="attack"]'},
+ {id:'legendary',topic:'전설 이벤트',panel:'action',title:'15. 전설의 포켓몬 이벤트',body:'경기 중 붉은 테두리 지역에 강력한 전설/환상 포켓몬이 출현합니다! 하이퍼볼로 포획해 전력으로 삼거나, 쓰러뜨려 막대한 경험치·특수 보상을 챙길 수 있습니다.',prompt:()=>!p.fight?.wild?'하단의 [✦ 전설의 포켓몬 조우하기] 버튼을 누르세요.':'가방의 [하이퍼볼]을 던져 포획하거나 [공격]으로 쓰러뜨리세요!',selector:()=>!p.fight?.wild?'[data-a="tut-legend"]':'[data-a="item:ultra-ball"],[data-a="confirm"]'},
  {id:'complete',topic:'완료',panel:'stage',title:'튜토리얼 완료!',body:'수고하셨습니다! 모든 핵심 시스템을 마스터했습니다. 이제 자유롭게 솔로 모드나 멀티플레이에서 우승과 전당등록에 도전해 보세요!',prompt:'중앙 완료 창에서 다음 행동을 선택하세요.',selector:'[data-a="tut-finish-play"]'}
 ]
 const dropSig=r=>r?.drop?[Math.max(0,Math.ceil(r.drop.remainingMs/1000)),r.drop.selected,r.drop.confirmed,r.drop.confirmedCount,r.drop.totalHumans].join('/'):''
@@ -232,6 +278,7 @@ function prepareTutorialStep(){
   tut.boughtCount=0
   tut.waiting=true
  }else if(s.id==='move'){
+  p.stamina2=Math.max(p.stamina2,g.g.stamina.walkCost*2)
   setBagMode('bag')
   const nid=p.region.neighborIds.find(id=>!g.zone.get(id).closed)||p.region.neighborIds[0]
   tut.moveTargetIdx=Math.max(0,g.zones.findIndex(z=>z.id===nid))
@@ -268,10 +315,13 @@ function prepareTutorialStep(){
   for(const m of p.team){m.hp=m.max;m.status={}}
   const rival=g.players.find(u=>u!==p&&!u.out)
   if(rival){
-   rival.region=p.region;rival.rest=0;rival.fight=null;rival.busy=null
+   if(rival.fight)g.endFight(rival.fight)
+   g.cancelAction(rival)
+   rival.region=p.region;rival.rest=0
    rival.team=[g.create(g.options[1],11,{held:null})]
    rival.team[0].max=Math.min(rival.team[0].max,35);rival.team[0].hp=rival.team[0].max
-   p.rest=0;p.fight=null;p.busy=null;p.hidden=0
+   if(p.fight)g.endFight(p.fight)
+   g.cancelAction(p);p.rest=0;p.hidden=0
    g.encounter(p,rival)
   }
   tut.waiting=true
@@ -313,7 +363,7 @@ function checkTutorialAdvance(){
  else if(s.id==='wild-battle'&&(p.fight?.sequence>tut.wildSeqStart||!p.fight))advance=true
  else if(s.id==='capture'&&!p.fight)advance=true
  else if(s.id==='villain'&&!p.fight)advance=true
- else if(s.id==='pvp'&&!p.fight)advance=true
+ else if(s.id==='pvp'&&(!p.fight||p.fight.sequence>0)){if(p.fight)g.endFight(p.fight);advance=true}
  else if(s.id==='gym-start'&&p.fight?.league)advance=true
  else if(s.id==='gym-battle'&&!p.fight&&p.badgeType)advance=true
  else if(s.id==='legendary'&&tut.legEncountered&&!p.fight)advance=true
@@ -338,13 +388,13 @@ function tutorialAllows(a,id){
  if(s.id==='sell-item')return bagMode!=='sell'?(a==='bag-mode'&&id==='sell'||a==='shop'):((a==='sell-add'&&id==='pearl')||a==='sell-confirm'||a==='sell-treasures'||(a==='sell'&&id==='pearl'))
  if(s.id==='buy-item')return a==='buy'&&(id==='poke-ball'||id==='potion')
  if(s.id==='move')return a==='move'&&+id===tut.moveTargetIdx
- if(s.id==='wild-battle')return a==='confirm'||a==='pick'
+ if(s.id==='wild-battle')return a==='mv'||a==='confirm'||a==='pick'
  if(s.id==='capture')return (a==='item'||a==='qball')&&it(id)?.category==='ball'
- if(s.id==='villain')return ['attack','switch','pick','item','manual','recipient','nature'].includes(a)
- if(s.id==='pvp')return a==='confirm'||a==='pick'
+ if(s.id==='villain')return ['mv','attack','switch','pick','item','manual','recipient','nature'].includes(a)
+ if(s.id==='pvp')return a==='mv'||a==='confirm'||a==='pick'
  if(s.id==='gym-start')return a==='gym-challenge'
- if(s.id==='gym-battle')return ['attack','switch','pick','item','manual','recipient','nature'].includes(a)
- if(s.id==='legendary')return !p.fight?.wild?(a==='tut-legend'):(((a==='item'||a==='qball')&&it(id)?.category==='ball')||a==='confirm'||a==='pick')
+ if(s.id==='gym-battle')return ['mv','attack','switch','pick','item','manual','recipient','nature'].includes(a)
+ if(s.id==='legendary')return !p.fight?.wild?(a==='tut-legend'):(((a==='item'||a==='qball')&&it(id)?.category==='ball')||a==='mv'||a==='confirm'||a==='pick')
  return true
 }
 function positionTutorialCard(){
@@ -352,7 +402,7 @@ function positionTutorialCard(){
  if(!card||!card.style||typeof window==='undefined')return
  const s=currentTutSpec()
  if(!s)return
- const vw=window.innerWidth||1280,vh=window.innerHeight||720
+ const vw=gameWidth()||1280,vh=gameHeight()||720
  if(vw<=900){
   card.style.left='';card.style.top='';card.style.right='';card.style.bottom='';card.style.transform=''
   return
@@ -360,12 +410,12 @@ function positionTutorialCard(){
  const cw=card.offsetWidth||350,ch=card.offsetHeight||210
  const targetSel=tutorialStepTarget()
  const targetEl=(targetSel&&root.querySelector?.(targetSel))||root.querySelector?.('#'+s.panel)
- const tr=targetEl?.getBoundingClientRect?.()
+ const tr=logicalBox(targetEl?.getBoundingClientRect?.())
  if(!tr||tr.width<=0||tr.height<=0){
   card.style.left='16px';card.style.bottom='16px';card.style.top='';card.style.right='';card.style.transform=''
   return
  }
- const stageEl=$('#stage'),sr=stageEl?.getBoundingClientRect?.()
+ const stageEl=$('#stage'),sr=logicalBox(stageEl?.getBoundingClientRect?.())
  const pad=14,gap=14
  const clamp=(x,y)=>[Math.max(pad,Math.min(vw-cw-pad,x)),Math.max(54,Math.min(vh-ch-pad,y))]
  const candidates=[
@@ -418,13 +468,13 @@ function tutorialCompleteModal(){
  <div class="row">${btn('home','메인 로비로')}${btn('tut-finish-play','실전 솔로 모드 시작 ▶',false,false,'gold')}</div></section></div>`
 }
 const LAN_CODES=[
- {code:'LAN-H01',side:'호스트',title:'Play.html 직접 실행 상태로 LAN 방 생성',cause:'Play.html 파일을 직접 열어 방 만들기를 눌렀거나, 호스트 IP:포트가 비어 있습니다.',hostTip:'호스트는 반드시 Play.cmd를 실행해 로컬 서버를 켠 뒤 뜨는 창에서 방을 만들어야 합니다.',guestTip:'게스트는 호스트에게 받은 IPv4:포트를 입력해 참가합니다.'},
+ {code:'LAN-H01',side:'호스트',title:'Play.html 직접 실행 상태로 LAN 방 생성',cause:'Play.html 파일을 직접 열어 방 만들기를 눌렀거나, 호스트 IP:포트가 비어 있습니다.',hostTip:'호스트는 반드시 SurvivalIsland.exe(또는 Play.cmd)를 실행해 로컬 서버를 켠 뒤 방을 만들어야 합니다.',guestTip:'게스트는 SurvivalIsland.exe(또는 Play.html/Play.cmd)에서 호스트에게 받은 IPv4:포트를 입력해 참가합니다.'},
  {code:'LAN-H02',side:'호스트',title:'외부 LAN IPv4 주소 미감지',cause:'PC에 공유기(Wi-Fi/유선 랜) 또는 가상 LAN(Radmin VPN·하마치 등) IPv4 주소가 잡히지 않았습니다.',hostTip:'네트워크 연결(공유기 또는 VPN)을 확인한 뒤 방을 다시 열거나 Play.cmd 검은 창의 LAN 주소를 확인하세요.',guestTip:'호스트가 공유기/VPN에 연결된 뒤 새 IPv4 주소를 다시 받아 입력하세요.'},
- {code:'LAN-H03',side:'호스트',title:'로컬 서버 중단 또는 포트(8137) 충돌',cause:'Play.cmd 창을 닫았거나, 다른 창/프로그램이 이미 8137 포트를 사용 중입니다.',hostTip:'Play.cmd 검은 창을 닫지 말고 유지하세요. 포트 충돌 오류 시 기존 Play.cmd를 닫거나 set SURVIVAL_PORT=8138 후 실행하세요.',guestTip:'호스트가 Play.cmd 서버를 다시 켠 뒤 재시도하세요.'},
+ {code:'LAN-H03',side:'호스트',title:'로컬 서버 중단 또는 포트(8137) 충돌',cause:'게임 창/Play.cmd를 닫았거나, 다른 창/프로그램이 이미 8137 포트를 사용 중입니다.',hostTip:'게임 창(또는 Play.cmd)을 닫지 말고 유지하세요. 포트 충돌 오류 시 기존 실행 창을 닫거나 set SURVIVAL_PORT=8138 후 실행하세요.',guestTip:'호스트가 SurvivalIsland.exe(또는 Play.cmd)를 다시 켠 뒤 재시도하세요.'},
  {code:'LAN-H04',side:'호스트·공통',title:'참가자 연결 끊김 (15초 무응답)',cause:'참가자의 인터넷/Wi-Fi가 끊겼거나 절전·백그라운드로 응답이 15초 이상 중단됐습니다.',hostTip:'호스트 방화벽이나 공유기 안정성을 확인하고, 대기 중 끊긴 자리는 새로 재접속하거나 강퇴할 수 있습니다.',guestTip:'네트워크 연결을 확인하고 같은 호스트 주소와 방 코드로 다시 참가하세요.'},
  {code:'LAN-G01',side:'게스트',title:'호스트 주소 미입력',cause:'LAN 참가/생성 시 호스트 IPv4:포트 입력칸이 비어 있습니다.',hostTip:'준비 방 상단의 [주소 복사] 버튼으로 IPv4:포트를 복사해 게스트에게 전달하세요.',guestTip:'전달받은 주소(예: 192.168.0.10:8137)를 입력한 뒤 참가를 누르세요.'},
  {code:'LAN-G02',side:'게스트',title:'호스트 주소 형식 오류',cause:'주소에 공백·한글·오타가 있거나 포트 번호(1~65535) 형식이 올바르지 않습니다.',hostTip:'포트 포함 전체 주소(예: 192.168.0.10:8137)를 정확히 복사해 전달하세요.',guestTip:'http:// 없이 192.168.0.10:8137처럼 공백 없이 입력하세요.'},
- {code:'LAN-G03',side:'게스트',title:'호스트 서버 연결 거부 또는 도달 불가',cause:'호스트 방화벽 차단, Play.cmd 미실행, 다른 네트워크 대역, 또는 127.0.0.1 입력 오류입니다.',hostTip:'Play.cmd 실행 유지 + Windows 방화벽에서 node.exe(또는 TCP 8137) 허용 + 127.0.0.1이 아닌 192.168.x.x/VPN 주소를 전달하세요. IP가 여러 개면 다른 주소도 시도하세요.',guestTip:'호스트와 같은 Wi-Fi/공유기 또는 같은 가상 LAN(Radmin VPN 등)에 연결됐는지 확인하고, 호스트 주소를 다시 확인하세요.'},
+ {code:'LAN-G03',side:'게스트',title:'호스트 서버 연결 거부 또는 도달 불가',cause:'호스트 방화벽 차단, SurvivalIsland.exe/Play.cmd 미실행, 다른 네트워크 대역, 또는 127.0.0.1 입력 오류입니다.',hostTip:'SurvivalIsland.exe 실행 유지 + Windows 방화벽에서 node.exe(또는 TCP 8137) 허용 + 127.0.0.1이 아닌 192.168.x.x/VPN 주소를 전달하세요. IP가 여러 개면 다른 주소도 시도하세요.',guestTip:'호스트와 같은 Wi-Fi/공유기 또는 같은 가상 LAN(Radmin VPN 등)에 연결됐는지 확인하고, 호스트 주소를 다시 확인하세요.'},
  {code:'LAN-G04',side:'게스트',title:'호스트 응답 시간 초과 (10초)',cause:'방화벽이 패킷을 조용히 차단하거나 공유기 AP 격리(게스트 Wi-Fi 격리)가 켜져 있습니다.',hostTip:'Windows 보안 → 방화벽에서 개인/공용 네트워크 node.exe 허용 및 공유기 AP 격리 해제를 확인하세요.',guestTip:'공용/게스트 Wi-Fi 대신 같은 내부망 또는 VPN을 사용하거나 Supabase 간편 멀티를 이용하세요.'},
  {code:'LAN-G05',side:'게스트',title:'HTTPS 페이지에서 HTTP LAN 접속 차단',cause:'HTTPS 웹 주소에서 열린 창은 브라우저 보안 정책상 로컬 HTTP LAN 서버에 직접 연결할 수 없습니다.',hostTip:'게스트에게 배포 폴더 안의 Play.html 또는 Play.cmd를 직접 실행하도록 안내하세요.',guestTip:'배포 폴더의 Play.html을 직접 열거나 Play.cmd로 실행해 접속하세요.'},
  {code:'LAN-G06',side:'게스트',title:'잘못된 포트 또는 다른 프로그램 응답',cause:'입력한 주소/포트(8137 등)에서 서바이벌 아일랜드 서버가 아닌 다른 프로그램이 응답하고 있습니다.',hostTip:'Play.cmd 콘솔에 표시된 실제 포트 번호(기본 8137, 변경 시 SURVIVAL_PORT)를 확인해 알려주세요.',guestTip:'호스트가 알려준 정확한 IP와 포트 번호를 다시 입력하세요.'},
@@ -518,8 +568,8 @@ function openLanHelp(focus=''){
  '<div class="lan-help-body">'+
  (activeCode?'<div class="lan-active-banner">현재 감지된 오류 코드: <b>'+esc(activeCode)+'</b> — 아래 강조된 항목을 먼저 확인해 주세요.</div>':'')+
  '<section class="lan-guide-block"><h3>1. 빠른 연결 절차</h3><div class="lan-steps-grid">'+
- '<div><h4>호스트 (방 만드는 사람)</h4><ol><li>게임 폴더의 <b>Play.cmd</b>를 실행해 로컬 서버 창을 엽니다. (경기 종료 전까지 닫지 마세요)</li><li>브라우저 창 하단에서 방식을 <b>LAN (IPv4:포트)</b>으로 두고 <b>방 만들기</b>를 누릅니다.</li><li>상단의 <b>방 코드 [복사]</b>와 <b>[주소 복사]</b> 버튼으로 코드·<code>IPv4:포트</code>를 친구에게 전달합니다.</li></ol></div>'+
- '<div><h4>게스트 (참가하는 사람)</h4><ol><li>배포 폴더의 <b>Play.html</b>(또는 Play.cmd)을 엽니다.</li><li>멀티플레이 방식을 <b>LAN (IPv4:포트)</b>으로 선택하고, 받은 <b>IPv4:포트</b>와 <b>방 코드</b>를 입력합니다.</li><li><b>참가</b>를 누릅니다. <code>127.0.0.1</code>이나 <code>localhost</code>는 본인 PC 전용 주소이므로 입력하지 마세요.</li></ol></div>'+
+ '<div><h4>호스트 (방 만드는 사람)</h4><ol><li>게임 폴더의 <b>SurvivalIsland.exe</b>(또는 Play.cmd)를 실행합니다. (경기 종료 전까지 창을 닫지 마세요)</li><li>게임 하단 멀티플레이에서 방식을 <b>LAN (IPv4:포트)</b>으로 두고 <b>방 만들기</b>를 누릅니다.</li><li>상단의 <b>방 코드 [복사]</b>와 <b>[주소 복사]</b> 버튼으로 코드·<code>IPv4:포트</code>를 친구에게 전달합니다.</li></ol></div>'+
+ '<div><h4>게스트 (참가하는 사람)</h4><ol><li>배포 폴더의 <b>SurvivalIsland.exe</b>(또는 Play.html / Play.cmd)를 실행합니다.</li><li>멀티플레이 방식을 <b>LAN (IPv4:포트)</b>으로 선택하고, 받은 <b>IPv4:포트</b>와 <b>방 코드</b>를 입력합니다.</li><li><b>참가</b>를 누릅니다. <code>127.0.0.1</code>이나 <code>localhost</code>는 본인 PC 전용 주소이므로 입력하지 마세요.</li></ol></div>'+
  '</div></section>'+
  '<section class="lan-guide-block"><h3>2. 방화벽 · 네트워크 핵심 점검</h3><ul class="lan-checklist">'+
  '<li><b>Windows 방화벽</b>: 호스트 PC에서 처음 실행 시 <code>node.exe</code> 네트워크 허용 팝업이 뜨면 <b>개인/공용 모두 허용</b>해야 합니다. 막혔다면 Windows Defender 방화벽에서 <b>TCP 8137</b> 인바운드 허용을 추가하세요.</li>'+
@@ -544,7 +594,7 @@ function openLanHelp(focus=''){
  dialog.onclose=()=>{dialog.remove?.();if(helpDialog===dialog)helpDialog=null}
  dialog.showModal?.()
 }
-const currentTurn=()=>[p?.fight?.start,p?.fight?.sequence,g?.round].join('/')
+const currentTurn=()=>[p?.fight?.id??p?.fight?.start,p?.fight?.sequence,g?.round].join('/')
 const activeChoice=()=>p?.choice||(pendingChoice&&pendingChoice.turn===currentTurn()?pendingChoice.choice:null)
 function viewedPlayer(){
  if(!p||!p.out||!room||g.done)return p
@@ -625,7 +675,7 @@ function roomLandingMenu(){
  return '<div class="shade"><section class="landing"><div class="drop-head"><h2>시작 지역 선택</h2><span class="drop-timer'+(sec<=3?' warn':'')+'">'+sec+'초</span></div>'+
  '<div class="drop-bar"><div style="width:'+pct+'%"></div></div>'+
  '<p class="drop-hint">'+(drop.confirmed?'다른 참가자를 기다리고 있어요. 모두 확정하거나 시간이 끝나면 시작됩니다.':'10초 안에 출발 지점을 고르세요. 고르지 않으면 빈 지역에 무작위 배치됩니다. ('+drop.confirmedCount+'/'+drop.totalHumans+' 확정)')+'</p>'+
- '<div class="atlas">'+mapPins(g,null,!!drop.confirmed,picked||true)+'</div>'+
+ '<div class="atlas">'+mapPins(g,null,!!drop.confirmed,picked||true)+'</div>'+landingTypes(picked)+
  '<div class="row">'+btn('room-drop-confirm',btnLabel,!!drop.confirmed,!!drop.confirmed,'gold')+'</div></section></div>'
 }
 function starterPanelHtml(forRoom,locked){
@@ -636,7 +686,9 @@ function starterPanelHtml(forRoom,locked){
   const pk=mon(g.options[optIdx])
   return btn(actPrefix+optIdx,`<span class="starter-stage">${art(pk)}</span><strong class="starter-name">${esc(hudName(pk))}</strong><div class="starter-types">${types(pk)}</div>`,starter===optIdx,locked,'candidate c'+slot)
  }).join('')
- const modeHtml=`<div class="row partner-mode-row">${btn(modePrefix+'physical','물리　공격 '+v.A,mode==='physical',locked)}${btn(modePrefix+'special','특수　특공 '+v.C,mode==='special',locked)}</div>`
+ const lsEntry=d.battle2LearnsetsByFormId?.get(s.id)
+ const startMoves=(lsEntry?.levelUp||[]).filter(([,lv])=>lv<=10).slice(-2).map(([mid])=>d.battle2MovesById?.get(mid)).filter(Boolean)
+ const movesPreviewHtml=`<div class="starter-moves-preview">${startMoves.length?startMoves.map(mv=>`<span class="mv-chip t-${mv.type}">${esc(mv.nameKo)}${moveClassIcon(mv.damageClass)}${mv.power?`<small>${g.effectiveMovePower(mv,0)}</small>`:''}</span>`).join(''):'<span class="mv-chip t-normal">발버둥</span>'}</div>`
  const bottomAction=forRoom
   ?`<div class="row room-action-row">${btn('room-ready',locked?'준비 취소':'준비 완료',locked,!!room.drop)}${room.seat===0?btn('room-start','경기 시작　▶',false,!!room.drop||!room.players.filter(Boolean).every(x=>x.ready),'gold'):''}</div><p class="room-status" role="status">${esc(roomError)}</p>`
   :`<div class="lobby-items-strip"><b>시작 도구</b>${Object.entries(d.rules.match.starter.items).map(([id,n])=>`<span class="starter-item-chip">${img(it(id).icon)}${it(id).nameKo} ×${n}</span>`).join('')}</div>${btn('start','투입 지역 선택　▶',false,false,'gold lobby-deploy-btn')}`
@@ -644,8 +696,8 @@ function starterPanelHtml(forRoom,locked){
  <div class="partner-detail-row">
   <div class="partner-radar-box">${statsRadar({stat:s.baseStats},90)}<div class="radar-cap"><b>${esc(hudName(s))}</b> · 종족값 합계 ${s.bst}</div></div>
   <div class="partner-controls">
-   <h3>03　공격 방식 <small>Lv.10 성격 적용 전</small></h3>
-   ${modeHtml}
+   <h3>03　초기 기술 <small>Lv.10 합류 자력기 2개</small></h3>
+   ${movesPreviewHtml}
    ${bottomAction}
   </div>
  </div>`
@@ -713,6 +765,7 @@ function roomScreen(){
 }
 async function roomRequest(op,extra={}){
  if(SOLO_ONLY)return
+ extra={protocol:'field-v2',...extra}
  if(roomPending){
   if(op==='poll')return
   const code=room?.code
@@ -743,10 +796,11 @@ async function roomRequest(op,extra={}){
    try{next=await res.json()}catch{throw lanErr('LAN-G06','지정한 주소에 다른 프로그램이 실행 중이거나 서버 응답이 올바르지 않아.',res.status)}
    if(!res.ok)throw lanErr(next.code||'LAN-R05',next.error||'요청을 처리하지 못했어.',res.status)
   }
+  if(next.protocol!=='field-v2')throw lanErr('LAN-R06','서버와 방 규격이 다릅니다. field-v2 호스트가 필요합니다.')
   if(op==='leave'){saveSession(null);hostAddresses=[];hostInfoState='idle';roomDropPick='';lastDropSec='';return}
   const wasStarted=!!room?.started
   const redraw=!room||JSON.stringify(room.players)!==JSON.stringify(next.players)||room.level!==next.level||JSON.stringify(room.hostAlerts||[])!==JSON.stringify(next.hostAlerts||[])||dropSig(room)!==dropSig(next)||roomError
-  next.origin=origin;next.cloud=cloud
+  fieldCommandSeq=Math.max(fieldCommandSeq,next.fieldCommandSeq||0);next.origin=origin;next.cloud=cloud
   const snapshot=next.match
   delete next.match
   room=next;roomError=''
@@ -785,7 +839,7 @@ function acceptMatch(snapshot){
  const selectedId=sel?.uid,targetId=target?.i,recipientId=pop?.target?.uid
  if(!remoteGame){
   remoteGame=new Match(d)
-  for(const method of ['action','order','swapParty','trade','sellTreasures','consume','equip','use','choose','resolveRegionEvent','challengeGym','challengeElite','attackRaid','chooseLeague','startChampion'])
+  for(const method of ['action','order','swapParty','trade','sellTreasures','consume','equip','use','choose','resolveRegionEvent','challengeGym','challengeElite','attackRaid','chooseLeague','startChampion','setRest','resume','fieldSkill','emerge','eatHeld'])
    remoteGame[method]=(_player,...args)=>sendPlay(method,args)
  }
  const queued=remoteGame.scenes,queuedSounds=remoteGame.sounds||[]
@@ -802,26 +856,27 @@ function acceptMatch(snapshot){
  g.scenes=[...queued,...g.scenes]
  g.sounds=[...queuedSounds,...(g.sounds||[])]
  if(!p.out&&(p.fight||g.round)&&!activeChoice()){
-  const deadline=p.fight?.deadline||(g.round&&g.time>=(g.finalOpens??0)?g.deadline:0)
+  const deadline=p.fight&&g.time>=(p.fight.opens||0)?p.fight.deadline:(g.round&&g.time>=(g.finalOpens??0)?g.deadline:0)
   const leftSec=deadline?Math.ceil((deadline-g.time)/1000):0
   if(leftSec>=1&&leftSec<=3){
    const tag=[p.fight?.start,p.fight?.sequence,g.round,leftSec].join('/')
    if(tag!==lastCountdown){lastCountdown=tag;audio('turnCountdown')}
   }
  }
+ if(movie)advanceMovie(true)
  if(!movie&&(!p.out||viewedPlayer()!==p))footsteps()
  draw()
 }
-let playQueue=Promise.resolve()
+let playQueue=Promise.resolve(),fieldCommandSeq=0
 function sendPlay(method,args){
  if(!room)return false
  clearTimeout(roomTimer)
  const turn=currentTurn()
- const choice=c=>({kind:c.kind,id:c.id,m:c.m?.uid,replace:c.replace?.uid,target:c.target?.i,nature:d.natures.indexOf(c.nature)})
+ const choice=c=>({kind:c.kind,id:c.id,m:c.m?.uid,replace:c.replace?.uid,target:c.target?.i,nature:d.natures.indexOf(c.nature),battleId:p.fight?.id,sequence:p.fight?.sequence,actorUid:g.activeMon(p)?.uid})
  const ref=x=>x?.uid??x?.id??x
  const payload=(method==='choose'||method==='final'||method==='chooseLeague')?[choice(args[0])]:
-  method==='use'?[ref(args[0]),args[1],d.natures.indexOf(args[2])]:args.map(ref)
- const code=room.code
+  method==='use'?[ref(args[0]),args[1],d.natures.indexOf(args[2])]:method==='swapParty'?[args[0],args[1],p.team[args[0]]?.uid,p.team[args[1]]?.uid??null]:args.map(ref)
+ const code=room.code,matchId=g.matchId,commandId=++fieldCommandSeq
  let tag=0
  if(method==='choose'||method==='final'||method==='chooseLeague'){
   tag=++choiceSeq
@@ -831,7 +886,7 @@ function sendPlay(method,args){
  playQueue=playQueue.then(async()=>{
   try{
    while(room?.code===code&&roomPending)await new Promise(resolve=>setTimeout(resolve,25))
-   if(room?.code===code)await roomRequest('play',{method,args:payload,turn})
+   if(room?.code===code)await roomRequest('play',{method,args:payload,turn,protocol:'field-v2',matchId,commandId})
   }finally{
    if(tag&&pendingChoice?.tag===tag){pendingChoice=null;if(p&&!movie)draw()}
   }
@@ -840,7 +895,8 @@ function sendPlay(method,args){
 }
 function finalChoice(choice){
  if(p?.fight?.league)return room?sendPlay('chooseLeague',[choice]):g.chooseLeague(p,choice)
- if(g.time<(g.finalOpens??0))return
+ if(p?.fight){if(g.time<(p.fight.opens||0))return;return g.choose(p,choice)}
+ if(g.time<(g.finalOpens??0)||g.time>=g.deadline||activeChoice())return
  if(room)sendPlay('final',[choice])
  else p.choice=choice
 }
@@ -870,12 +926,12 @@ function lobby(){
  ${SOLO_ONLY?'':`<section class="lan-join"><div class="lan-join-head"><h2>멀티플레이</h2>${btn('lan-help','?',false,false,'help-btn'+(roomError.includes('[LAN-')?' has-alert':''))}</div><select id="room-transport" aria-label="연결 방식"><option value="cloud" ${roomTransport==='cloud'?'selected':''}>Supabase (코드 간편)</option><option value="lan" ${roomTransport==='lan'?'selected':''}>LAN (IPv4:포트)</option></select>${roomTransport==='lan'?`<input id="room-host" placeholder="호스트 IP:포트 (예: 192.168.0.10:8137)" value="${esc(roomHostInput)}" autocomplete="off">`:''}<input id="room-code" maxlength="8" placeholder="방 코드" autocomplete="off">${btn("room-create","방 만들기")}${btn("room-join","참가")}<small role="status">${esc(roomError)}</small></section>`}
  <footer class="lobby-legal"><div class="legal-lines"><strong>비영리 팬게임 · 상업적 이용 금지</strong><span>© Pokémon / Nintendo / Creatures Inc. / GAME FREAK inc. 비공식 팬 프로젝트 · 리소스 출처: <a href="https://github.com/pagefaultgames/pokerogue-assets" target="_blank" rel="noopener noreferrer">PokéRogue Assets</a> (CC BY-NC-SA 4.0 / CC0) · <a href="https://play.pokemonshowdown.com/sprites/gen5/" target="_blank" rel="noopener noreferrer">Pokémon Showdown / Smogon</a> · PokéAPI · Galmuri (OFL 1.1)</span></div>${btn('credits','출처 · 권리 고지',false,false,'legal-btn')}</footer>${landing?landingMenu():''}`
 }
-function reset(){watchSeat=null;lastCountdown='';pendingChoice=null;hovered=null;setBagMode('bag');book=null;helpDialog?.close?.();helpDialog=null;copiedKey='';clearTimeout(copiedTimer);roomDropPick='';lastDropSec='';tut=null;dotFlashes.clear();statusAlert=null;clearTimeout(dotFlashTimer);clearTimeout(statusAlertTimer);clearTimeout(hoverTimer);clearTimeout(toastTimer);globalToasts.length=0;factionOpen=false;narrExpanded=false;narrAtBottom=true;narrScrollTop=0;dragging=false;captureSwapUid=null;mapZoomOpen=false;tutMin=false;resultTab='summary';resultLogFilter='all';resultLogAsc=false;hofReplayKey=0;landing=null;place=pop=null;musicState='';music('',0);movie=null;walkKey='';g=new Match(d);p=null;paused=false;speed=1;starter=0;syncStarterToAvatar();previous=null;lobby()}
+function reset(){shiftMode=null;meterPinned=false;watchSeat=null;lastCountdown='';pendingChoice=null;hovered=null;setBagMode('bag');book=null;helpDialog?.close?.();helpDialog=null;copiedKey='';clearTimeout(copiedTimer);roomDropPick='';lastDropSec='';tut=null;dotFlashes.clear();statusAlert=null;clearTimeout(dotFlashTimer);clearTimeout(statusAlertTimer);clearTimeout(hoverTimer);clearTimeout(toastTimer);globalToasts.length=0;factionOpen=false;narrExpanded=false;narrAtBottom=true;narrScrollTop=0;dragging=false;captureSwapUid=null;mapZoomOpen=false;tutMin=false;resultTab='summary';resultLogFilter='all';resultLogAsc=false;hofReplayKey=0;landing=null;place=pop=null;musicState='';music('',0);movie=null;walkKey='';g=new Match(d);p=null;paused=false;speed=1;starter=0;syncStarterToAvatar();previous=null;lobby()}
 function mapZoomModal(view,locked){
- return `<div class="shade"><section class="landing map-zoom-modal"><div class="mz-head"><h2>🗺 서바이벌 아일랜드 전체 지도</h2>${btn('map-zoom-close','✕ 닫기',false,false,'copy-btn')}</div><div class="mz-legend"><span><i class="lg-cur"></i>현재 위치</span><span><i class="lg-road"></i>이동 가능</span><span><i class="lg-warn"></i>폐쇄 임박</span><span><i class="lg-shut"></i>금지구역</span><span>⚡레이드 · 🏅체육관 · ★사천왕 · ☠악의조직 · ✦메가스팟 · ◆전설</span></div><div class="atlas atlas-zoom">${mapPins(g,view,locked)}</div></section></div>`
+ return `<div class="shade"><section class="landing map-zoom-modal"><div class="mz-head"><h2>🗺 서바이벌 아일랜드 전체 지도</h2>${btn('map-zoom-close','✕ 닫기',false,false,'copy-btn')}</div><div class="mz-legend"><span><i class="lg-cur"></i>현재 위치</span><span>점선 · 수로/지름길　♪ 소음　가스 · 특성 억제</span><span><i class="lg-road"></i>이동 가능</span><span><i class="lg-warn"></i>폐쇄 임박</span><span><i class="lg-shut"></i>금지구역</span><span>⚡레이드 · 🏅체육관 · ★사천왕 · ☠악의조직 · ✦메가스팟 · ◆전설</span></div><div class="atlas atlas-zoom">${mapPins(g,view,locked)}</div></section></div>`
 }
 function landingMenu(){
- return '<div class="shade"><section class="landing"><h2>시작 지역 선택</h2><div class="atlas">'+mapPins(g,null,false,landing)+'</div><div class="row">'+btn('landing-cancel','돌아가기')+btn('deploy',g.zone.get(landing).nameKo+'에 투입',false,false,'gold')+'</div></section></div>'
+ return '<div class="shade"><section class="landing"><h2>시작 지역 선택</h2><div class="atlas">'+mapPins(g,null,false,landing)+'</div>'+landingTypes(landing)+'<div class="row">'+btn('landing-cancel','돌아가기')+btn('deploy',g.zone.get(landing).nameKo+'에 투입',false,false,'gold')+'</div></section></div>'
 }
 const statusColors={poison:'#8b37ce',freeze:'#48b8ef',burn:'#f07428',paralysis:'#e5b900',confusion:'#e7509d',sleep:'#7779d1',drowsy:'#7779d1',trap:'#875739'}
 function statusRim(m){
@@ -885,15 +941,47 @@ function statusRim(m){
  return '<span class="status-rim" title="'+entries.map(key=>statusNames[key]).join(', ')+'" style="--rim:'+ (entries.length===1?statusColors[entries[0]]:'conic-gradient('+gradient+')')+'"></span>'
 }
 const climate={normal:'일반',sun:'쾌청',rain:'비',sand:'모래바람',snow:'눈',blizzard:'눈보라',grassy:'그래스',electric:'일렉트릭',psychic:'사이코',misty:'미스트'}
-const verbs={give:'건네기',search:'탐색',track:'추적',stealth:'은신',move:'이동',useItem:'도구 사용',switch:'교체',attack:'공격',item:'도구'}
+const verbs={give:'건네기',search:'탐색',track:'추적',stealth:'은신',move:'이동',useItem:'도구 사용',switch:'교체',attack:'공격',item:'도구',leadSwap:'선두 교체',eatHeld:'열매 먹기',fieldSkill:'필드 기술',flee:'도주',ball:'포획'}
+const genderMark=m=>m.gender==='male'?' ♂':m.gender==='female'?' ♀':''
 const secs=n=>Math.max(0,Math.ceil((n-g.time)/1000))+'초'
 function mult(a,b,incoming){
  const x=g.matchup(a,b),sym=g.g.visibility.typePreview.bands.find(t=>t.eighths.includes(x*8))?.symbol||'·'
  return `<span class="${x===1?'':(x>1)!==incoming?'good':'bad'}">${incoming?'피':'공'} ${sym} ×${x}</span>`
 }
+function effSym(v){return v>=4?'◎':v>=2?'◎':v===0?'×':v<1?'△':'○'}
+function moveLockReason(m,mv){
+ if(!m||!mv)return ''
+ const held=g.effectiveHeld?g.effectiveHeld(m):m.held
+ const bt=m.battleTemp||{}
+ if(['choice-band','choice-specs','choice-scarf'].includes(held)&&bt.choiceLockedMoveId&&mv.id!==bt.choiceLockedMoveId)return '구애'
+ if(bt.tauntTurns>0&&mv.damageClass==='status')return '도발'
+ if(held==='assault-vest'&&mv.damageClass==='status')return '조끼'
+ if(bt.disabledMoveId&&bt.disableTurns>0&&mv.id===bt.disabledMoveId)return '봉인'
+ if(bt.encoreTurns>0&&bt.encoreMoveId&&mv.id!==bt.encoreMoveId)return '앵콜'
+ if(bt.torment&&bt.lastUsedMoveId&&mv.id===bt.lastUsedMoveId)return '트집'
+ return ''
+}
+function moveButtonsHtml(m,foe,disabledAll=false){
+ if(!m)return ''
+ const usable=g.usableMoveSlots(m)
+ if(!usable.length){
+  return btn('mv:struggle',`<span class="mv-top"><span class="mv-name-wrap"><b>발버둥</b>${moveClassIcon('physical')}</span><span class="mv-pp">∞</span></span><span class="mv-meta">위력 50 · 필중</span>`,false,disabledAll||!m.hp,'mv-btn t-normal')
+ }
+ return (m.moves||[]).map((slotObj,i)=>{
+  const mv=g.getMove(slotObj.id)
+  const isStatus=mv.damageClass==='status'
+  const v=(!isStatus&&foe)?g.moveEffectiveness(mv,foe):null
+  const effBadge=(v!==null&&mv.type!=='typeless')?`<span class="mv-eff">${effSym(v)}</span>`:''
+  const meta=moveMetaCompact(mv,false)
+  const lock=(slotObj.pp||0)>0&&!usable.includes(i)?moveLockReason(m,mv):''
+  const lockBadge=lock?`<span class="mv-lock">${lock}</span>`:''
+  const dis=disabledAll||!m.hp||(slotObj.pp||0)<=0||!usable.includes(i)
+  return btn('mv:'+i,`<span class="mv-top"><span class="mv-name-wrap"><b>${esc(mv.nameKo)}</b>${moveClassIcon(mv.damageClass)}</span>${lockBadge}${effBadge}<span class="mv-pp">${slotObj.pp}/${slotObj.maxPp}</span></span><span class="mv-meta">${meta}</span>`,false,dis,'mv-btn t-'+mv.type+(lock?' is-locked':''))
+ }).join('')
+}
 function card(m,enemy=false,q){
  const view=viewedPlayer(),spectating=view!==p
- const live=m.hp/m.max,active=g.round?view.team[0]:(spectating?(view.team.slice(0,3).find(x=>x.hp)||view.team[0]):sel)
+ const live=m.hp/m.max,active=g.round?view.team[0]:view.fight?g.activeMon(view):view.team[0]
  const st=primaryStatus(m),nowMs=Date.now(),fl=dotFlashes.get(m.uid),hasFlash=!!(fl&&fl.until>nowMs)
  const stBadges=m.hp?Object.keys(m.status).filter(k=>statusColors[k]).map(k=>`<span class="st-pill st-pill-${k}">${statusNames[k]}</span>`).join(''):''
  const megaBadge=m.megaForm?'<span class="mega-badge">MEGA</span>':''
@@ -902,23 +990,28 @@ function card(m,enemy=false,q){
  const spriteCls=[st?'st-'+st:'',teraClass(m)].filter(Boolean).join(' ')
  const idx=enemy?-1:view.team.indexOf(m)
  const chosen=spectating?view.choice:activeChoice()
- const disabled=spectating||(enemy?!g.round:!!chosen&&!g.round&&!view.fight?.league||!!(view.fight&&!view.fight.league)&&(!m.hp||view.team.indexOf(m)>2))
+ const disabled=spectating||(enemy?!g.round:!!chosen&&!!view.fight&&!view.fight.league)
  const fullName=m.spec.displayNameKo||m.spec.nameKo
  const short=hudName(m.spec,!!m.megaForm)
  if(enemy){
   const teraTag=m.teraType?`<span class="tera-badge t-${m.teraType}">✦테라</span>`:''
   const stOverlay=stBadges||dotBadge?`<div class="enemy-status-overlay">${stBadges}${dotBadge}</div>`:''
-  const label=`<div class="enemy-head">${q?'<div class="enemy-owner"><b>'+esc(q.name)+'</b></div>':''}<div class="enemy-title" title="${esc(fullName)}">${megaBadge}<span class="enemy-mon-name">${esc(short)}</span><small class="enemy-lv">Lv.${m.level}</small></div><div class="enemy-types">${types({types:g.activeTypes(m)})}${teraTag}<small class="enemy-style">${m.physical?'물리':'특수'}</small></div></div><div class="enemy-art">${art(m.spec,m.uid,spriteCls)}${stOverlay}</div><div class="hp"><div style="width:${live*100}%;background:${live>.5?'#36c99a':live>.2?'#ffbb40':'#f66'}"></div></div>${active?'<div class="match">'+mult(active,m,false)+mult(m,active,true)+'</div>':''}`
+  const enemyRanks=m.hp?rankChipsHtml(m,'enemy-ranks'):''
+  const label=`<div class="enemy-head">${q?'<div class="enemy-owner"><b>'+esc(q.name)+'</b></div>':''}<div class="enemy-title" title="${esc(fullName)}">${megaBadge}<span class="enemy-mon-name">${esc(short)}${genderMark(m)}</span><small class="enemy-lv">Lv.${m.level}</small></div><div class="enemy-types">${types({types:g.activeTypes(m)})}${teraTag}</div>${enemyRanks}</div><div class="enemy-art">${art(m.spec,m.uid,spriteCls)}${stOverlay}</div><div class="hp"><div style="width:${live*100}%;background:${live>.5?'#36c99a':live>.2?'#ffbb40':'#f66'}"></div></div>`
   return btn('enemy:'+q?.i,label,!!q&&target===q,disabled,'card enemy'+(m.hp?'':' faint')+(m.megaForm?' is-mega':'')+(m.teraType?' has-tera tera-card-'+m.teraType:'')+(hasFlash?' dot-flash-'+fl.status:''))
  }
  const canUnequip=!spectating&&!view.fight&&!g.round&&(!view.busy||view.busy.kind==='search')
  const reviveMeta=!m.hp&&!g.round&&er&&g.time<=er.untilMs&&m.faintedAt!=null?'<span class="revive-cd">소생 '+Math.max(1,Math.ceil((m.faintedAt+er.delayMs-g.time)/1000))+'초</span>':'기절'
- const heldOverlay=m.held?`<span class="held-chip${canUnequip?' can-unequip':''}" data-unequip="${m.uid}" title="${esc(it(m.held).nameKo)}${canUnequip?' (클릭하여 해제)':''}">${img(it(m.held).icon,'held-icon')}</span>`:''
- let label=`${statusRim(m)}<span class="slot-num">${idx+1}</span>${heldOverlay}<div class="card-name-row" title="${esc(fullName)}">${megaBadge}<span class="card-mon-name">${esc(short)}</span><small class="card-lv">Lv.${m.level}</small></div><div class="card-mid-row">${img(m.spec.assets.partyIcon,'icon'+(spriteCls?' '+spriteCls:''),m.spec.assets.front,m.uid)}<div class="card-info-col"><div class="card-type-row">${types({types:g.activeTypes(m)})}</div><span class="card-style-tag${m.teraType?' is-tera':''}">${m.physical?'물리':'특수'}${m.teraType?' · ✦테라':''}</span></div></div><div class="hp"><div style="width:${live*100}%;background:${live>.5?'#36c99a':live>.2?'#ffbb40':'#f66'}"></div></div><div class="xpbar" title="경험치 ${m.xp} / ${g.nextLevelXp(m)}"><div style="width:${m.level>=(g.g?.levelCurve?.cap||100)?100:Math.min(100,m.xp/g.nextLevelXp(m)*100)}%"></div></div><small class="card-meta">${m.hp?'<span class="hp-txt">'+m.hp+'/'+m.max+'</span>'+stBadges+dotBadge:reviveMeta}</small>`
- const html=btn('pick:'+m.uid,label,!spectating&&sel===m,disabled,'card '+(m.hp?'':' faint')+(m.megaForm?' is-mega':'')+(m.teraType?' has-tera tera-card-'+m.teraType:'')+(st?' has-st-'+st:'')+(hasFlash?' dot-flash-'+fl.status:''))
- return spectating||view.fight||g.round?html.replace('<button','<button data-slot="'+idx+'"'):html.replace('<button','<button draggable="true" data-slot="'+idx+'"')
+ const heldOverlay=m.held?`<span class="held-chip${canUnequip?' can-unequip':''}${m.heldConsumedInBattle?' held-consumed':''}" data-unequip="${m.uid}" title="${esc(it(m.held).nameKo)}${m.heldConsumedInBattle?' (전투 중 소비됨 · 종료 후 복구)':''}${!it(m.held).held?' (운반 전용)':''}${canUnequip?' (클릭하여 해제)':''}">${img(it(m.held).icon,'held-icon')}</span>`:''
+ const moveSum=(m.moves||[]).map(s=>g.getMove(s.id)?.nameKo).filter(Boolean).join(' / ')||'발버둥'
+ const recallBadge=m.pendingMoveRecall?'<span class="recall-badge" title="기술 떠올림 가능">✦ 떠올림</span>':''
+ let label=`${statusRim(m)}<span class="slot-num">${idx+1}</span>${heldOverlay}<div class="card-name-row" title="${esc(fullName)}">${megaBadge}${recallBadge}<span class="card-mon-name">${esc(short)}</span><small class="card-lv">Lv.${m.level}</small></div><div class="card-mid-row">${img(m.spec.assets.partyIcon,'icon'+(spriteCls?' '+spriteCls:''),m.spec.assets.front,m.uid)}<div class="card-info-col"><div class="card-type-row">${types({types:g.activeTypes(m)})}</div><span class="card-style-tag${m.teraType?' is-tera':''}" title="${esc(moveSum)}">${m.teraType?'✦테라 · ':''}${esc(moveSum)}</span></div></div><div class="hp"><div style="width:${live*100}%;background:${live>.5?'#36c99a':live>.2?'#ffbb40':'#f66'}"></div></div><div class="xpbar" title="경험치 ${m.xp} / ${g.nextLevelXp(m)}"><div style="width:${m.level>=(g.g?.levelCurve?.cap||100)?100:Math.min(100,m.xp/g.nextLevelXp(m)*100)}%"></div></div><small class="card-meta">${m.hp?'<span class="hp-txt">'+m.hp+'/'+m.max+'</span>'+stBadges+dotBadge:reviveMeta}</small>`
+ label+='<small class="field-card-tag">'+(idx===0&&m.abilityId&&g.gas(view.region)&&m.abilityId!=='neutralizing-gas'?'<strong>억제 </strong>':'')+esc(abilityNameKo(m.abilityId))+(m.fieldSkillId?' · '+esc(d.fieldSkillsById.get(m.fieldSkillId)?.nameKo||''):'')+'</small>'
+ label=label.replace('</span><small class="card-lv">','</span><small class="gender-mark">'+genderMark(m)+'</small><small class="card-lv">')
+ const html=btn('pick:'+m.uid,(shiftMode&&canShift(shiftMode,idx)?'<span class="shift-sign">교체</span>':'')+label,!spectating&&sel===m,disabled,'card '+(shiftMode&&canShift(shiftMode,idx)?'shift-target ':'')+(m===active?'is-active-mon ':'')+(m.hp?'':' faint')+(m.megaForm?' is-mega':'')+(m.teraType?' has-tera tera-card-'+m.teraType:'')+(st?' has-st-'+st:'')+(hasFlash?' dot-flash-'+fl.status:''))
+ return shiftMode||spectating||view.fight||g.round?html.replace('<button','<button data-slot="'+idx+'"'):html.replace('<button','<button draggable="true" data-slot="'+idx+'"')
 }
-function slots(list,n){return list.map(m=>card(m)).join('')+'<div class="empty">＋</div>'.repeat(Math.max(0,n-list.length))}
+function slots(list,n,offset=0){return list.map(m=>card(m)).join('')+Array.from({length:Math.max(0,n-list.length)},(_,i)=>'<div class="empty" data-slot="'+(offset+list.length+i)+'">＋</div>').join('')}
 function patchChildren(current,next){
  const incoming=[...next.childNodes]
  for(let i=0;i<incoming.length;i++){
@@ -942,6 +1035,9 @@ function put(id,s){
  const el=$('#'+id)
  if(!el)return
  if(el._html===s||id==='top'&&el.contains?.(document.activeElement)&&document.activeElement?.type==='range')return
+ const focusKey=['action','modal'].includes(id)&&el.contains?.(document.activeElement)?document.activeElement?.dataset?.a:null
+ const scrollList=id==='modal'?el.querySelector?.('.field-targets'):id==='bag'?el.querySelector?.('.bag-scroll-area'):null
+ const listTop=scrollList?.scrollTop
  const nl=id==='stage'?el.querySelector?.('.narrate-list'):null
  const prevTop=nl?nl.scrollTop:narrScrollTop
  const wasBottom=nl?(nl.scrollHeight-nl.clientHeight-nl.scrollTop<=14):narrAtBottom
@@ -951,6 +1047,8 @@ function put(id,s){
   patchChildren(el,template.content)
  }else el.innerHTML=s
  el._html=s
+ if(focusKey)Array.from(el.querySelectorAll?.('button[data-a]')||[]).find(b=>b.dataset.a===focusKey&&!b.disabled)?.focus({preventScroll:true})
+ if(listTop!=null){const list=id==='modal'?el.querySelector?.('.field-targets'):el.querySelector?.('.bag-scroll-area');if(list)list.scrollTop=listTop}
  if(id==='stage'){
   const updated=el.querySelector?.('.narrate-list')
   if(updated){
@@ -959,7 +1057,66 @@ function put(id,s){
   }
  }
 }
-function statsRadar(m,minCap=180){
+let shiftMode=null,meterPinned=false
+function shiftSnapshot(m){
+ return {owner:p.i,from:p.team.indexOf(m),ids:p.team.map(x=>x.uid)}
+}
+function canShift(mode,to){
+ if(!mode||!p||book||helpDialog||mode.owner!==p.i||p.out||viewedPlayer()!==p||movie||paused||g.done||g.round||p.fight||p.regionEvent||g.inPresentation(p)||g.buried(p)||p.busy&&p.busy.kind!=='search'||pop||mapZoomOpen)return false
+ const {from,ids}=mode,team=p.team
+ if(team.length!==ids.length||team.some((x,i)=>x.uid!==ids[i])||from===to||to<0||to>=6||!team[from]||!team[to]||team[from].status.trap||team[to].status.trap)return false
+ return from!==0&&to!==0||!g.finalPending&&!!team[from===0?to:from].hp
+}
+function shiftButton(m){
+ const mode=shiftSnapshot(m),ok=p.team.some((_,i)=>canShift(mode,i))
+ return btn('party-shift','포켓몬 이동',false,!ok)+(ok?(mode.from===0||canShift(mode,0)?'<small>선두 교체 2초</small>':''):'<small>교체 가능한 대상 없음</small>')
+}
+function effortShape(m,axes,point){
+ const max=g.d.rules.growth?.effortValues?.maxPerStat||252
+ const points=axes.map(([k],i)=>point(i,72*Math.min(1,Math.max(0,(m.ev?.[k]||0)/max))))
+ return '<polygon class="ev-shape" points="'+points.join(' ')+'"/>'
+}
+function abilityBrief(a){
+ if(a.fieldEffectIds.includes('pickup-search'))return '빈칸에 도구 획득 · 탐색 10%, 출전 후 50%'
+ return [...new Set([...a.fieldEffectIds,...a.battleEffectIds].map(fieldEffectLabel))].join(' · ')||'적용 효과 없음'
+}
+function inspectionAbility(m){
+ const a=d.fieldAbilitiesById.get(m.abilityId)
+ const b2=d.battle2AbilitiesById?.get(m.abilityId)
+ if(!a&&!b2)return '특성 없음'
+ const suppressed=p.team[0]===m&&!p.fight&&!g.round&&g.gas(p.region)&&m.abilityId!=='neutralizing-gas'
+ return '<b>'+esc(a?.nameKo||b2?.nameKo)+'</b>'+(!m.hp?' · 기절':suppressed?' · 필드 억제':'')+'<span class="effect-brief">'+esc(a?abilityBrief(a):(b2?.isMegaOnly?'메가진화 전용 특성':'전투 특성'))+'</span>'
+}
+const meterMarkup='<span class="meter-wrap"><button type="button" data-a="stamina-info" aria-describedby="meter-tip" class="mini-meter"><span>스태미너</span><span id="meter-num"></span><span class="meter-track"><i id="meter-fill"></i></span></button><span popover="manual" role="tooltip" id="meter-tip"></span></span>'
+function meterValue(){return Math.floor((p.stamina2??(g.maxStamina2?g.maxStamina2(p):g.g.stamina.max*2))/2)}
+function meterText(){
+ const a=p.busy,cost=k=>Math.floor(g.actionCost(k,g.tutorialScripted?null:p))
+ const wait=n=>(g.staminaWait(p,n)/1000).toFixed(1)+'초'
+ const maxSt=g.maxStamina?g.maxStamina(p):g.g.stamina.max
+ const after=a?.cost?Math.max(0,Math.floor((g.availableStamina(p)+g.actionCharge(a)-g.actionCharge(a,true))/2)):null
+ return ['탐색 '+cost('search')+' · 이동 '+cost('move')+' · 은신 '+cost('stealth'),after==null?'':'행동 후 예상 '+after,p.fight||g.round||g.inPresentation(p)?'전투 중 고정':'휴식 시 탐색까지 '+wait(cost('search'))+' · 완충까지 '+wait(maxSt)].filter(Boolean).join('\n')
+}
+function updateMeter(close=false){
+ const el=root.querySelector?.('.mini-meter'),tip=root.querySelector?.('#meter-tip')
+ if(!el?.querySelector||!tip||!p)return
+ const max=g.maxStamina?g.maxStamina(p):g.g.stamina.max,value=meterValue()
+ el.querySelector('#meter-num').textContent=value+' / '+Math.floor(max)
+ el.querySelector('i').style.width=Math.min(100,value/max*100)+'%'
+ tip.textContent=meterText()
+ const show=()=>{
+  if(!tip.isConnected||!tip.showPopover)return
+  if(!tip.matches(':popover-open'))tip.showPopover()
+  const b=logicalBox(el.getBoundingClientRect())
+  tip.style.left=Math.max(6,Math.min(b.left,gameWidth()-tip.offsetWidth-6))+'px'
+  tip.style.top=Math.max(6,b.top>=tip.offsetHeight+6?b.top-tip.offsetHeight-4:b.bottom+4)+'px'
+ }
+ const hide=()=>{if(!meterPinned)tip.hidePopover?.()}
+ el.onmouseenter=el.onfocus=show
+ el.onmouseleave=el.onblur=hide
+ if(close)hide()
+ else if(meterPinned)show()
+}
+function statsRadar(m,minCap=180,effort=false){
  const axes=[['H','HP',110,20],['A','공격',185,68],['B','방어',185,150],['S','스피드',110,205],['D','특수방어',35,150],['C','특수공격',35,68]]
  const point=(i,r)=>[110+Math.sin(i*Math.PI/3)*r,113-Math.cos(i*Math.PI/3)*r].map(n=>n.toFixed(2)).join(',')
  const cap=Math.max(minCap,Math.ceil(Math.max(...Object.values(m.stat))/30)*30)
@@ -967,19 +1124,151 @@ function statsRadar(m,minCap=180){
  return `<svg class="radar" viewBox="0 0 220 225" role="img" aria-label="${axes.map(([k,name])=>name+' '+m.stat[k]).join(', ')}">
  ${polygons}${axes.map((_,i)=>`<path class="radar-grid" d="M110,113 L${point(i,72)}"/>`).join('')}
  <polygon class="radar-value" points="${axes.map(([k],i)=>point(i,72*m.stat[k]/cap)).join(' ')}"/>
+ ${effort?effortShape(m,axes,point):''}
  ${axes.map(([k,name,x,y])=>{const mod=m.nature?.modifiers[k]??1;return `<text x="${x}" y="${y}" class="${mod>1?'raised':mod<1?'lowered':''}">${name} ${mod>1?'▲':mod<1?'▼':''}<tspan x="${x}" dy="15">${k==='H'&&m.hp!=null?m.hp+'/'+m.max:m.stat[k]}</tspan></text>`}).join('')}</svg>`
+}
+function collectSideEffects(side){
+ if(!side)return []
+ const out=[]
+ if(side.walls?.reflect>0)out.push({label:'리플렉터',val:side.walls.reflect+'턴',cls:'is-wall'})
+ if(side.walls?.lightScreen>0)out.push({label:'빛의장막',val:side.walls.lightScreen+'턴',cls:'is-wall'})
+ if(side.walls?.auroraVeil>0)out.push({label:'오로라베일',val:side.walls.auroraVeil+'턴',cls:'is-wall'})
+ if(side.tailwind>0)out.push({label:'순풍',val:side.tailwind+'턴',cls:'is-wind'})
+ if(side.safeguard>0)out.push({label:'신비의부적',val:side.safeguard+'턴',cls:''})
+ if(side.mist>0)out.push({label:'흰안개',val:side.mist+'턴',cls:''})
+ if(side.luckyChant>0)out.push({label:'행운의주문',val:side.luckyChant+'턴',cls:''})
+ const hz=side.hazards
+ if(hz?.stealthRock)out.push({label:'스텔스록',val:'ON',cls:'is-hz'})
+ if(hz?.spikes>0)out.push({label:'압정',val:'×'+hz.spikes,cls:'is-hz'})
+ if(hz?.toxicSpikes>0)out.push({label:'독압정',val:'×'+hz.toxicSpikes,cls:'is-hz'})
+ if(hz?.stickyWeb)out.push({label:'끈적네트',val:'ON',cls:'is-hz'})
+ return out
+}
+function sideColHtml(side,cls){
+ const list=collectSideEffects(side)
+ if(!list.length)return ''
+ const pages=Math.ceil(list.length/SIDE_PER_PAGE)
+ const page=pages>1?Math.floor(Date.now()/5000)%pages:0
+ const slice=list.slice(page*SIDE_PER_PAGE,(page+1)*SIDE_PER_PAGE)
+ const items=slice.map(x=>`<div class="side-pill ${x.cls}"><span>${esc(x.label)}</span><b>${esc(x.val)}</b></div>`).join('')
+ const pageInd=pages>1?`<div class="side-page-ind">${page+1}/${pages}</div>`:''
+ return `<div class="battle-side-col ${cls}">${items}${pageInd}</div>`
+}
+function rankChipsHtml(m,cls){
+ const stages=m?.battleTemp?.stages
+ if(!stages)return ''
+ const chips=RANK_ORDER.filter(([k])=>stages[k]).map(([k,lbl])=>{
+  const v=stages[k]
+  return `<span class="rank-chip ${v>0?'is-up':'is-dn'}">${lbl} <b>${v>0?'+':''}${v}</b></span>`
+ })
+ return chips.length?`<div class="${cls}">${chips.join('')}</div>`:''
+}
+function tempEffectsSummary(m){
+ const bt=m?.battleTemp
+ if(!bt)return []
+ const out=[]
+ if(bt.tauntTurns>0)out.push(`도발 (${bt.tauntTurns}턴)`)
+ if(bt.disableTurns>0)out.push(`사슬묶기 (${bt.disableTurns}턴)`)
+ if(bt.encoreTurns>0)out.push(`앵콜 (${bt.encoreTurns}턴)`)
+ if(bt.torment)out.push('트집')
+ if(bt.embargoTurns>0)out.push(`도구봉인 (${bt.embargoTurns}턴)`)
+ if(bt.healBlockTurns>0)out.push(`회복봉인 (${bt.healBlockTurns}턴)`)
+ if(bt.perishCount!=null)out.push(`멸망의노래 (${bt.perishCount}턴)`)
+ if(bt.destinyBond)out.push('길동무')
+ if(bt.flashFire)out.push('타오르는불꽃 활성')
+ return out
+}
+function battleInfoModalHtml(view,f,q,r){
+ const battle=r?g.finalBattle:f
+ const z=view.region
+ const oppParty=f?.villain||f?.league
+ const allyMon=r?view.team[0]:g.activeMon(view)||view.team[0]
+ const foeMon=q?g.activeMon(q):oppParty?(living(oppParty)[0]||oppParty.team[0]):f?.wild||null
+ const allySide=battle?.sides?.['p:'+view.i]
+ const foeSideKey=q?'p:'+q.i:'foe'
+ const foeSide=battle?.sides?.[foeSideKey]
+ const renderSideList=side=>{
+  const list=collectSideEffects(side)
+  return list.length?list.map(x=>`<span class="bi-tag ${x.cls}">${esc(x.label)} <b>${esc(x.val)}</b></span>`).join(''):'<small class="bi-none">없음</small>'
+ }
+ const renderMonDetail=m=>{
+  if(!m)return '<small class="bi-none">정보 없음</small>'
+  const stages=m.battleTemp?.stages||{}
+  const rankRows=RANK_ORDER.map(([k,lbl])=>{
+   const v=stages[k]||0
+   return `<div class="bi-rank${v>0?' is-up':v<0?' is-dn':''}"><span>${lbl}</span><b>${v>0?'+':''}${v}</b></div>`
+  }).join('')
+  const temps=tempEffectsSummary(m)
+  const tempHtml=temps.length?`<div class="bi-temps">${temps.map(t=>`<span class="bi-tag is-lock">${esc(t)}</span>`).join('')}</div>`:'<small class="bi-none">추가 상태 없음</small>'
+  return `<div class="bi-mon-head"><b>${esc(hudName(m.spec))}</b><small>Lv.${m.level}</small></div><div class="bi-rank-grid">${rankRows}</div><div class="bi-sub">개별 상태</div>${tempHtml}`
+ }
+ const wText=z.weather!=='normal'?`${weatherIcons[z.weather]?.[0]||''} ${weatherIcons[z.weather]?.[1]||climate[z.weather]}${z.weatherOverride?.endsAt>g.time?' ('+secs(z.weatherOverride.endsAt)+')':''}`:'보통'
+ const fText=z.field!=='normal'?`${climate[z.field]}필드${z.fieldOverride?.endsAt>g.time?' ('+secs(z.fieldOverride.endsAt)+')':''}`:'일반'
+ const trText=battle?.trickRoomTurns>0?`트릭룸 (${battle.trickRoomTurns}턴)`:'없음'
+ return `<div class="shade" data-a="battle-info-close"><section class="battle-info-modal"><h2><span>📋 배틀 상세 정보</span>${btn('battle-info-close','닫기',false,false,'bi-close')}</h2><div class="bi-global"><span>날씨: <b>${esc(wText)}</b></span><span>필드: <b>${esc(fText)}</b></span><span>룸: <b>${esc(trText)}</b></span></div><div class="bi-grid"><div class="bi-col"><h3>아군 진영</h3><div class="bi-tags">${renderSideList(allySide)}</div><h3>아군 포켓몬</h3>${renderMonDetail(allyMon)}</div><div class="bi-col"><h3>상대 진영</h3><div class="bi-tags">${renderSideList(foeSide)}</div><h3>상대 포켓몬</h3>${renderMonDetail(foeMon)}</div></div></section></div>`
+}
+function spriteCallouts(){
+ const cues=g.scenes.filter(c=>c.kind==='callout')
+ if(!cues.length)return
+ g.scenes=g.scenes.filter(c=>c.kind!=='callout')
+ const viewId=viewedPlayer()?.i,nowMs=Date.now()
+ let added=false
+ for(const c of cues){
+  if(c.audience&&!c.audience.includes(viewId))continue
+  calloutQueue.push({...c,id:++calloutSeq,until:nowMs+1300})
+  audio(c.sfx||(c.category==='item'?'itemTrigger':c.category==='skill'?'fieldSkill':'ability'))
+  added=true
+ }
+ if(calloutQueue.length>4)calloutQueue=calloutQueue.slice(-4)
+ if(added){
+  clearTimeout(calloutTimer)
+  calloutTimer=setTimeout(()=>{const t=Date.now();calloutQueue=calloutQueue.filter(x=>x.until>t);if(p&&!movie)draw()},1350)
+ }
+}
+function calloutLayerHtml(view){
+ const nowMs=Date.now()
+ calloutQueue=calloutQueue.filter(x=>x.until>nowMs)
+ if(!calloutQueue.length)return ''
+ const near=[],far=[]
+ for(const c of calloutQueue){
+  const isNear=c.scope==='field'||c.seat===view.i
+  ;(isNear?near:far).push(c)
+ }
+ const render=c=>`<div class="callout-banner cat-${esc(c.category||'ability')}${c.icon?'':' no-icon'}">${c.icon?img(c.icon,'callout-icon'):''}<div class="callout-text"><small>${esc(c.monName)}의</small><b>${esc(c.label)}</b></div></div>`
+ const hasFieldAura=calloutQueue.some(c=>c.scope==='field')
+ return `<div class="callout-layer${hasFieldAura?' has-field-aura':''}">${near.length?`<div class="callout-stack is-near">${near.map(render).join('')}</div>`:''}${far.length?`<div class="callout-stack is-far">${far.map(render).join('')}</div>`:''}</div>`
+}
+function stageSharedBarHtml(z,f,r,view){
+ if(!f&&!r)return ''
+ const pills=[]
+ if(battleInfoOpen){
+  if(z.weather&&z.weather!=='normal'){
+   const wLeft=z.weatherOverride?.endsAt>g.time?' '+secs(z.weatherOverride.endsAt):''
+   pills.push(`<span class="bshared-pill is-weather">${weatherIcons[z.weather]?.[0]||''} ${weatherIcons[z.weather]?.[1]||climate[z.weather]}${wLeft}</span>`)
+  }
+  if(z.field&&z.field!=='normal'){
+   const fLeft=z.fieldOverride?.endsAt>g.time?' '+secs(z.fieldOverride.endsAt):''
+   pills.push(`<span class="bshared-pill is-field">${climate[z.field]}필드${fLeft}</span>`)
+  }
+  if(z.room==='trick-room'){
+   const rLeft=z.roomOverride?.endsAt>g.time?' '+secs(z.roomOverride.endsAt):''
+   pills.push(`<span class="bshared-pill is-room">트릭룸${rLeft}</span>`)
+  }
+ }
+ return `<div class="battle-shared-bar"><div class="bshared-pills">${pills.join('')}</div>${btn('battle-info',battleInfoOpen?'📋 정보 접기':'📋 배틀 정보',battleInfoOpen,false,'battle-info-btn')}</div>`
 }
 function draw(){
  if(!movie&&!g.scenes.some(c=>c.kind==='hit'||c.kind==='throw'))syncMusic()
  const view=viewedPlayer(),spectating=view!==p
- const z=view.region,f=view.fight,r=g.round,a=view.busy,locked=spectating||!!(a&&a.kind!=='search'||f||r||view.regionEvent),stamp=[view.i,f?.start,f?.sequence,r,g.done].join('/')
+ const z=view.region,f=view.fight,r=g.round,a=view.busy,presenting=g.inPresentation(view),locked=spectating||presenting||!!(a&&a.kind!=='search'||f||r||view.regionEvent),stamp=[view.i,f?.start,f?.sequence,r,g.done].join('/')
+ if(shiftMode&&(spectating||!p.team.some((_,i)=>canShift(shiftMode,i))))shiftMode=null
  if(stamp!==previous){
   hovered=null
   place=pop=null
+  if(!f&&!r){battleInfoOpen=false;calloutQueue=calloutQueue.filter(c=>c.scope==='field')}
   narrAtBottom=true
   previous=stamp
-  const front=p.team.slice(0,3).filter(m=>m.hp)
-  sel=f?.wild&&front.includes(f.lastLead)?f.lastLead:front[0]||p.team[0]
+  sel=g.activeMon(p)||p.team[0]
   target=item=ball=null
  }
  if(p.out){place=pop=null;mapZoomOpen=false;setBagMode('bag');factionOpen=false}
@@ -1010,18 +1299,30 @@ function draw(){
  const fBadge=g.faction?'<div class="faction-wrap">'+btn('faction-toggle','⚑ '+esc(g.faction.nameKo)+' ▾',factionOpen,false,'faction-pill')+(factionOpen?factionPopoverHtml():'')+'</div>':''
  const bItem=view.badgeType&&it('badge-'+view.badgeType)
  const bPill=bItem?'<span class="badge-pill">'+img(bItem.icon)+d.typesById.get(view.badgeType).nameKo+' (+5)</span>':''
- put('top',`<div class="top-metrics"><span class="top-chip top-clock">${time(g.time)}</span><span class="top-chip">${g.stage}단계 · 위력 <b>${f?.basePower??g.finalPower??g.basePower()}</b></span><span class="top-chip">생존 <b>${g.alive.length}/8</b></span></div><div class="top-tags">${fBadge}${bPill}</div><div class="top-tools">${tut&&!room&&!g.done?btn('tut-skip','튜토리얼 나가기'):''}${inGameSound()}${room?btn('room-leave','나가기'):btn('speed',speed+'×',false,!!f||!!r,'top-icon-btn')+btn('pause',paused?'▶':'Ⅱ',paused,false,'top-icon-btn')}</div>`)
+ const dnBuff=g.activeDonut?.(view)
+ const dnPill=dnBuff?'<span class="donut-pill dn-'+esc(dnBuff.kind)+'" title="'+esc(dnBuff.desc)+'">🍩 '+esc(dnBuff.nameKo)+' '+secs(dnBuff.endsAt)+'</span>':''
+ const scBuff=g.activeScent?.(view)
+ const scPill=scBuff?'<span class="scent-pill sc-'+esc(scBuff.kind)+'" title="'+esc(scBuff.desc)+'">🌸 '+esc(scBuff.nameKo)+' '+secs(scBuff.endsAt)+'</span>':''
+ const spHide=g.isSpecialHidden?.(view)
+ const stealthPill=spHide?'<span class="stealth-pill" title="트레이너 조우 대폭 감소 · 행동 소음 0 · 탐색/야생 조우로 미해제">🥷 특별 은신 '+secs(view.specialHidden)+'</span>':''
+ const eggPill=view.pendingEgg?'<span class="egg-pill" title="2분 뒤 희귀 등급 Lv.1 포켓몬 부화">🥚 희귀 알 '+secs(view.pendingEgg.hatchAt)+'</span>':''
+ const proList=view.cynthiaProphecy
+ const prophecyPill=proList?.length?'<span class="prophecy-pill" title="'+esc(proList.map(x=>`${x.nameKo} (${x.regionKo} · ${time(x.atMs)})`).join(' / '))+'">📜 예언: '+esc(proList.map(x=>`${x.nameKo}(${x.regionKo})`).join(' · '))+'</span>':''
+ put('top',`<div class="top-metrics"><span class="top-chip top-clock">${time(g.time)}</span><span class="top-chip">${g.stage}단계 · 위력 <b>${f?.basePower??g.finalPower??g.basePower()}</b></span><span class="top-chip">생존 <b>${g.alive.length}/8</b></span></div><div class="top-tags">${fBadge}${bPill}${dnPill}${scPill}${stealthPill}${eggPill}${prophecyPill}</div><div class="top-tools">${tut&&!room&&!g.done?btn('tut-skip','튜토리얼 나가기'):''}${inGameSound()}${room?btn('room-leave','나가기'):btn('speed',speed+'×',false,!!f||!!r,'top-icon-btn')+btn('pause',paused?'▶':'Ⅱ',paused,false,'top-icon-btn')}</div>`)
  const inspected=!dragging&&view.team.find(x=>x.uid===hovered)
- put('map',`<h2><span>섬 지도</span>${btn('map-zoom','🔍 확대',mapZoomOpen,false,'map-zoom-btn')}<small>${g.warning?'폐쇄 '+secs(g.warning.at):g.safe.length+'개 지역'}</small></h2><div class="atlas">${mapPins(g,view,locked)}</div><small class="${view.bound>g.time?'bound-warn':''}">${view.bound>g.time?'⛓ 구속 · 제한 '+secs(view.bound):'이동 2.4초 · 금지 여유 '+((view.closedBudget??0)/1000).toFixed(1)+'초'}</small>`)
+ put('map',`<h2><span>섬 지도</span>${btn('map-zoom','🔍 확대',mapZoomOpen,false,'map-zoom-btn')}<small>${g.warning?'폐쇄 '+secs(g.warning.at):g.safe.length+'개 지역'}</small></h2><div class="atlas">${mapPins(g,view,locked)}</div><small class="${view.bound>g.time?'bound-warn':''}">${view.bound>g.time?'⛓ 구속 · 제한 '+secs(view.bound)+' · 금지 여유 '+(view.closedBudget/1000).toFixed(1)+'초':'이동 '+g.fieldDuration(view,'move',g.g.actions.definitions.move.durationMs)/1000+'초 · 금지 여유 '+((view.closedBudget??0)/1000).toFixed(1)+'초'}</small>`)
  const q=f?.players.find(u=>u!==view),oppParty=f?.villain||f?.league
- const opponents=r?g.alive.filter(u=>u!==view).map(u=>card(u.team[0],true,u)).join(''):q?living(q).slice(0,3).map(m=>card(m,true)).join(''):oppParty?card(living(oppParty)[0]||oppParty.team[0],true):f?card(f.wild,true):''
+ const opponents=r?g.alive.filter(u=>u!==view).map(u=>card(u.team[0],true,u)).join(''):q?card(g.activeMon(q),true,q):oppParty?card(living(oppParty)[0]||oppParty.team[0],true):f?card(f.wild,true):''
  $('#stage').style.backgroundImage='url("'+z.battleBackground+'")'
  $('#stage').dataset??={}
  $('#stage').dataset.weather=!f&&!r?z.weather:'normal'
  const raidActive=!f&&!r&&g.isRaidZone?.(z)?g.gmaxRaid:null
  const raidBanner=raidActive?(()=>{const rm=raidActive.mon,myDmg=raidActive.damageByPlayer?.[view.i]||0,pct=Math.round(myDmg/Math.max(1,rm.max)*100);return `<div class="raid-hud">${art(rm.spec)}<div class="raid-info"><b><span>⚡ ${esc(hudName(rm.spec))} (거다이맥스 존)</span><span>HP ${rm.hp} / ${rm.max}</span></b><div class="raid-bar"><div style="width:${Math.max(0,Math.min(100,rm.hp/rm.max*100))}%"></div></div><small>내 기여도 ${pct}% (${myDmg} 딜) · 종료 ${secs(raidActive.expiry)}</small></div></div>`})():''
  const inspectOverlay=inspected?'<div class="stage-inspect">'+inspection(inspected)+'</div>':''
- if(!movie)put('stage',`<div class="scene"><b>${spectating?'<span class="live-badge">● LIVE</span> 관전 중 · '+esc(view.name)+' · ':''}${z.nameKo}</b>　${weatherIcons[z.weather]?.[0]||''} ${weatherIcons[z.weather]?.[1]||climate[z.weather]} · ${climate[z.field]}필드 <span>${r?'결전 '+r+'턴':oppParty?esc(oppParty.nameKo):q?esc(q.name)+' 출현':f?f.wild.event?'특수 조우':'야생 조우':raidActive?'거다이맥스 레이드':z.closed?(spectating?'금지구역':'즉시 탈출!'):z.warn?'폐쇄 임박':view.hidden>g.time?'은신 '+secs(view.hidden):g.time<30000?'교전 보호':'자유 행동'}</span></div>${stageView(z,f,q,r,a,opponents,view)}${stageAlerts}<div class="stage-raid">${raidBanner}</div><div class="stage-inspect-slot">${inspectOverlay}</div>`)
+ spriteCallouts()
+ const sharedBarHtml=stageSharedBarHtml(z,f,r,view)
+ const fieldTag=(z.field&&z.field!=='normal'?` · ${climate[z.field]}필드`:'')+(z.room==='trick-room'?' · 트릭룸':'')
+ if(!movie)put('stage',`<div class="scene"><b>${spectating?'<span class="live-badge">● LIVE</span> 관전 중 · '+esc(view.name)+' · ':''}${z.nameKo}</b>　${weatherIcons[z.weather]?.[0]||''} ${weatherIcons[z.weather]?.[1]||climate[z.weather]}${fieldTag} <span>${r?'결전 '+r+'턴':oppParty?esc(oppParty.nameKo):q?esc(q.name)+' 출현':f?f.wild.event?'특수 조우':'야생 조우':raidActive?'거다이맥스 레이드':z.closed?(spectating?'금지구역':'즉시 탈출!'):z.warn?'폐쇄 임박':g.isSpecialHidden?.(view)?'특별 은신 '+secs(view.specialHidden):view.hidden>g.time?'은신 '+secs(view.hidden):g.time<30000?'교전 보호':'자유 행동'}</span></div>${sharedBarHtml}${stageView(z,f,q,r,a,opponents,view)}${calloutLayerHtml(view)}${stageAlerts}<div class="stage-raid">${raidBanner}</div><div class="stage-inspect-slot">${inspectOverlay}</div>`)
  const chosen=spectating?view.choice:activeChoice()
  if(spectating){
   const specStatus=r?'결전 '+r+'턴'+(chosen?' · 예약됨 '+verbs[chosen.kind]:' · 선택 중'):f?(oppParty?esc(oppParty.nameKo)+'와(과) 대결 중':q?esc(q.name)+'와(과) 교전 중':'야생 교전 중'):a?verbs[a.kind]+(a.target?.nameKo?' '+a.target.nameKo:'')+' 중 '+((a.end-g.time)/1000).toFixed(1)+'초':z.closed?'금지구역 체류 '+((view.closedBudget??0)/1000).toFixed(1)+'초':view.rest>g.time?'교전 보호 '+secs(view.rest):'대기 중'
@@ -1050,28 +1351,80 @@ function draw(){
   const canRaid=!f&&!r&&g.isRaidZone?.(z)
   const raidCdLeft=Math.max(0,(p.raidCd||0)-g.time)
   const zoneActions=(canRaid?btn('raid-attack',raidCdLeft?'⚡ 공격 쿨타임 '+secs(p.raidCd):'⚡ 거다이맥스 공격',false,raidCdLeft>0,'gold'):'')+(gymSlot?(gymLocked?btn('gym-busy','🔒 '+esc(g.players[gymSlot.lockedBy]?.name||'상대')+' 도전 중',false,true):gymBlocked?btn('gym-owned','🏅 배지 보유 중 (도전 불가)',false,true):btn('gym-challenge','🏅 '+gymSlot.typeKo+' 관장 도전 · '+gymSlot.nameKo,false,false,'gold')):'')+(canElite?btn('elite-challenge','👑 사천왕 도전 · '+eliteHere.nameKo,false,false,'gold'):'')
+  const resting=p.restMode!=='none',cfg=g.g.stamina
+  const pair='<div class="field-pair">'+btn('stealth','은신 4초')+btn(resting?'resume':'rest',resting?'탐색 재개':'휴식',false,!!p.regionEvent||resting&&g.availableStamina(p)<2*g.actionCost('search',p))+'</div>'
   let commands
-  if(r){
-  commands=btn('attack','공격'+(target?' · '+esc(target.name):''),false,!target,'gold')+btn('switch','교체',false,(!sel.hp||sel===p.team[0])?true:p.team[0].status.trap?'soft':false)
+  if(presenting){
+  commands='전투 연출 중…'
+  }else if(r){
+  commands=moveButtonsHtml(p.team[0],target?.team?.[0],!target)+btn('switch','교체',false,(!sel.hp||sel===p.team[0])?true:!g.canLeave(p.team[0],p)?'soft':false)
   }else if(f?.league){
   const fleeLabel=f.league.role==='villain'?'도망간다':'항복'
-  commands=btn('attack','공격 · '+esc(hudName(p.team[0]?.spec)||''),false,!p.team[0]?.hp,'gold')+btn('switch','교체',false,(!sel.hp||sel===p.team[0])?true:p.team[0].status.trap?'soft':false)+btn('surrender',fleeLabel)
+  commands=moveButtonsHtml(p.team[0],f.league.team[0],!p.team[0]?.hp)+btn('switch','교체',false,(!sel.hp||sel===p.team[0])?true:p.team[0].status.trap?'soft':false)+btn('surrender',fleeLabel)
   }else if(f){
   const quickBalls=f.wild&&!f.wild.noCapture?Object.keys(p.bag).filter(id=>p.bag[id]>0&&it(id)?.category==='ball').map(id=>btn('qball:'+id,img(it(id).icon)+' '+Math.round(g.rate(f.wild,id,p)*100)+'% <small>×'+p.bag[id]+'</small>',false,false,'qball-btn')).join(''):''
-  commands=chosen?'상대의 선출을 기다리는 중…':btn('confirm','선출 확정',false,!sel.hp||p.team.indexOf(sel)>2,'gold')+quickBalls+(f.wild&&!f.wild.noFlee?btn('flee','도망간다'):'')
+  const active=g.activeMon(p)
+  const foe=f.wild||g.activeMon(f.players.find(x=>x!==p))
+  commands=chosen?'상대의 행동을 기다리는 중…':f.phase==='replace'?(active?.hp?'상대 교체 대기 중':btn('switch','교체 확정',false,!sel.hp,'gold')):moveButtonsHtml(active,foe,!active?.hp)+btn('switch','교체',false,!sel.hp||sel===active||!g.canLeave(active,p))+quickBalls+(!f.wild?.noFlee?btn('flee','도망간다',false,!g.canLeave(active,p,'flee')):'')
+  }else if(isStageNpcEvent(p.regionEvent)){
+  const ev=p.regionEvent
+  if(ev.kind==='sycamore'){
+   commands='<div class="field-pair">'+btn('revent-challenge','도전한다',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
+  }else if(ev.kind==='steven'){
+   commands=ev.hasStone&&ev.stoneId?'<div class="field-pair">'+btn('revent-steven-take',(it(ev.stoneId)?.nameKo||'진화의 돌')+' 받기',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>':'<div class="field-pair single">'+btn('revent-cancel','떠난다')+'</div>'
+  }else if(ev.kind==='hexManiac'){
+   const price=ev.price||100
+   commands='<div class="field-pair">'+btn('revent-hex-buy','튼튼밀크 구매 ('+price+' P)',false,p.coins<price,'gold')+btn('revent-cancel','떠난다')+'</div>'
+  }else if(ev.kind==='cheryl'){
+   commands='<div class="field-pair">'+btn('revent-cheryl-rest','부탁한다',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
+  }else if(ev.kind==='ballguy'){
+   commands='<div class="field-pair">'+btn('revent-ballguy-take','받는다',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
+  }else if(ev.kind==='erika'){
+   commands=ev.hasGrass?'<div class="field-pair">'+btn('revent-accept','향기 고르기',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>':'<div class="field-pair single">'+btn('revent-cancel','떠난다')+'</div>'
+  }else if(ev.kind==='kiawe'){
+   commands=ev.canDance?'<div class="field-pair">'+btn('revent-accept','열정의 춤 추기',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>':'<div class="field-pair single">'+btn('revent-cancel','떠난다')+'</div>'
+  }else if(ev.kind==='caraliss'){
+   commands='<div class="field-pair">'+btn('revent-accept','복원 맡기기',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
+  }else if(ev.kind==='canari'){
+   commands=ev.started?'<div class="field-pair">'+btn('revent-canari-answer:true','⭕',false,false,'gold ox-btn')+btn('revent-canari-answer:false','❌',false,false,'ox-btn')+'</div>':'<div class="field-pair">'+btn('revent-canari-start','퀴즈 도전!',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
+  }else if(ev.kind==='cynthia'){
+   commands=ev.deciphering?`<div class="cast">안농문자 해독 중 · ${Math.floor(ev.progress)}% (${(ev.elapsed/1000).toFixed(1)}초)<div class="hp"><div style="width:${Math.min(100,ev.progress)}%"></div></div></div>`+btn('revent-cancel','중간에 떠난다'):'<div class="field-pair">'+btn('revent-cynthia-start','안농문자 해독',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
+  }else if(ev.kind==='brycen'){
+   commands='<div class="field-pair">'+btn('revent-brycen-challenge','도전한다',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
+  }else if(ev.kind==='janine'){
+   const price=ev.price||150
+   commands='<div class="field-pair">'+btn('revent-janine-buy','특별 은신 ('+price+' P)',false,p.coins<price,'gold')+btn('revent-cancel','떠난다')+'</div>'
+  }else if(ev.kind==='nNpc'){
+   commands='<div class="field-pair">'+btn('revent-accept','교환한다',false,false,'gold')+btn('revent-n-refuse','거절한다 (배틀)')+'</div>'
+  }else if(ev.kind==='elm'){
+   commands='<div class="field-pair">'+btn('revent-elm-take','알을 받는다',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
+  }else{
+   commands='<div class="field-pair">'+btn('revent-accept','부탁한다',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
+  }
+  }else if(g.buried(p)){
+  commands=btn('emerge','지상으로 나오기 · '+secs(p.buriedUntil))
   }else if(a){
-  commands=`<div class="cast">${verbs[a.kind]} ${a.target?.nameKo||''} 중　${((a.end-g.time)/1000).toFixed(1)}초<div class="hp"><div style="width:${(g.time-a.start)/(a.end-a.start)*100}%"></div></div></div>`+(a.kind==='search'?btn('stealth','은신 4초')+zoneActions:'')
+  commands=`<div class="cast">${(a.kind==='fieldSkill'?d.fieldSkillsById.get(a.skillId)?.nameKo:verbs[a.kind])} ${a.target?.nameKo||a.target?.spec?.nameKo||g.zone.get(a.targetRegionId)?.nameKo||''} 중　${((a.end-g.time)/1000).toFixed(1)}초<div class="hp"><div style="width:${(g.time-a.start)/(a.end-a.start)*100}%"></div></div></div>`+(a.kind==='search'?pair+zoneActions:'')
   }else{
   const tutAct=tutSpec?.id==='search'?btn('tut-search','🔍 탐색 시작하기',false,false,'gold'):tutSpec?.id==='legendary'&&!tut.legEncountered?btn('tut-legend','✦ 전설의 포켓몬 조우하기',false,false,'gold'):''
-  commands=(tutAct?tutAct+' ':'')+btn('stealth','은신 4초')+zoneActions
+  commands=(tutAct?tutAct+' ':'')+pair+zoneActions
   }
-  put('action',`<div class="hint">${f||r?'<b>'+secs(f?.deadline||(g.time<g.finalOpens?g.finalOpens:g.deadline))+'</b>　':''}${r?chosen?'예약됨　'+verbs[chosen.kind]+' · '+esc(chosen.target?.name||hudName(chosen.m?.spec)||''):'상대를 선택하고 공격하거나 아래에서 교체·도구 선택':f?.league?esc(f.league.nameKo)+(f.league.role==='villain'?' · 1:1 트레이너전 (공격 · 교체 · 도구 · 도망)':' · 1:1 리그전 (공격 · 교체 · 도구 · 항복)'):f?(f.villain?'선출을 선택해 악의 조직과 교전':f.wild?.noCapture?'아래에서 선출 선택 (포획·도망 불가)':'선출 확정 또는 볼 즉시 투척'+(p.team.length===6?' (포획 후 교체 선택)':'')):z.closed?'남은 체류 시간을 확인하세요':(p.rest>g.time?'교전 보호 '+secs(p.rest):'자동 탐색 4초 · 이동·은신·도구로 즉시 전환')+((room?g.traceCount||0:p.traces.size)?'　재조우 ↑ '+p.traces.size:'')}</div><div class="row">${commands}</div>`)
+  const leaveReason=!presenting&&((r&&!g.canLeave(p.team[0],p))||(f&&!f.league&&f.phase!=='replace'&&!chosen&&(!g.canLeave(g.activeMon(p),p)||!g.canLeave(g.activeMon(p),p,'flee'))))?[...new Set([g.battleLeaveReason(p),...(!r?[g.battleLeaveReason(p,'flee')]:[])].filter(Boolean))].join(' '):''
+
+  const escapeMs=a?.kind==='move'&&!a.target?.closed?Math.max(0,a.end-g.time):g.staminaWait(p,cfg.walkCost)+g.fieldDuration(p,'move',g.g.actions.definitions.move.durationMs)
+  const noExit=z.closed&&!z.neighborIds.some(id=>!g.zone.get(id)?.closed)
+  const risk=z.closed&&!f&&!r&&(noExit||escapeMs>=p.closedBudget)
+  const npcWait=isStageNpcEvent(p.regionEvent)
+  const clock=!presenting&&(f||r)&&!(r&&g.time<g.finalOpens&&!f)?secs(f?.deadline??g.deadline):npcWait?secs(p.regionEvent.deadline):''
+  const signal=presenting?'전투 중 고정':npcWait?esc(p.regionEvent.title+(p.regionEvent.kind==='canari'&&p.regionEvent.started?' · Q'+(p.regionEvent.index+1)+'/3 ('+(p.regionEvent.questions?.[p.regionEvent.index]?.tier||'')+') · 정답 '+p.regionEvent.correct:'')):g.finalPending?(f?'최종 결전 준비 · 현재 교전 마무리':'최종 결전 준비 · 교전 종료 대기'):r&&g.time<g.finalOpens?'결전 준비':chosen?'선택 완료 · 대기 중':f?.phase==='replace'?'기절 · 교체 필요':f?.league?esc(f.league.nameKo):risk?(noExit?'직접 도보 출구 없음':'도보 대기·이동 중 체류 시간 소진 위험!'):shiftMode?'교체할 포켓몬 선택':resting&&!a?'휴식 중':''
+  put('action','<div class="hint action-status'+(risk?' stamina-risk':'')+'"><b>'+clock+'</b><span>'+signal+'</span>'+(leaveReason?'<small class="leave-reason">'+esc([!g.canLeave(g.activeMon(p),p)?'교체 제한':'',!r&&!g.canLeave(g.activeMon(p),p,'flee')?'도주 제한':'',leaveReason].filter(Boolean).join(' · '))+'</small>':'')+'</div><div class="row" role="group" aria-label="행동 · 스태미너 정보는 파티에서 확인">'+commands+'</div>')
  }
  const showFullParty=r||!!f?.league
  const remove=!spectating&&sel?.held&&!locked?btn('remove','해제 '+it(sel.held).nameKo,false,false,'unequip-btn'):''
- put('party',`<h2>${showFullParty?'전체 파티 (1~6)':'파티 · 선출 (1~3) / 박스 (4~6)'} <small>${esc(view.name)} · 포획 ${view.caught}</small>${remove}</h2><div class="party-dock${showFullParty?' is-final':''}"><div class="dock-group dock-lead"><span class="dock-label">선출</span><div class="slots">${slots(view.team.slice(0,3),3)}</div></div><div class="dock-group dock-box"><span class="dock-label">${showFullParty?'후발':'박스'}</span><div class="slots">${slots(view.team.slice(3,6),3)}</div></div></div>`)
+ put('party',`<h2>파티 <small>${esc(view.name)} · 포획 ${view.caught}</small>${remove}${spectating?'':meterMarkup}</h2><div class="party-dock${showFullParty?' is-final':''}"><div class="dock-group dock-lead"><span class="dock-label">${showFullParty?'출전':f?'1번':'선두'}</span><div class="slots">${slots(view.team.slice(0,1),1)}</div></div><div class="dock-group dock-box"><span class="dock-label">${f&&!showFullParty?'2~6번':'대기'}</span><div class="slots">${slots(view.team.slice(1,6),5,1)}</div></div></div>`)
+ if(!spectating)updateMeter()
  const bagObj=view.bag||{}
- const ids=Object.keys(bagObj).sort((a,b)=>Number(it(b).category==='ball')-Number(it(a).category==='ball'))
+ const ids=Object.keys(bagObj).filter(id=>!g.isStaminaDrink(id)||g.soloStage1()).sort((a,b)=>Number(it(b).category==='ball')-Number(it(a).category==='ball'))
  const tr=treasureSummary(bagObj)
  if(f||r||spectating)setBagMode('bag')
  for(const k of Object.keys(sellCart)){
@@ -1094,8 +1447,10 @@ function draw(){
   const bulkBtn=!f&&!r&&!spectating&&tr.n?btn('sell-treasures','💰 환금 일괄 판매 ('+tr.n+'개) +'+tr.sum+' P',false,!!a&&a.kind!=='search','bulk-sell-btn'):''
   put('bag',bagHeader+bulkBtn+`<div class="items bag-scroll-area">${ids.map(id=>{
   const b=it(id).category==='ball',isBadge=it(id).category==='badge',rate=f?.wild&&!f.wild.noCapture&&b?Math.round(g.rate(f.wild,id,view)*100)+'%':''
-  const disItem=spectating||isBadge||!!a&&a.kind!=='search'||((r||f?.league)?!!chosen:!!f&&(!rate||!!chosen))
-  const button=btn('item:'+id,img(it(id).icon)+'<div class="tile-meta"><span class="bag-name" title="'+esc(it(id).nameKo)+'">'+esc(it(id).nameKo)+'</span><small>'+rate+' ×'+bagObj[id]+'</small></div>',!spectating&&item===id,disItem,'bag-tile')
+  const drink=g.isStaminaDrink(id),maxSt2=g.maxStamina2?g.maxStamina2(view):200,drinkReason=drink?f||r?'전투 중 사용 불가':view.stamina2>=maxSt2?'스태미너 가득 참':!g.drinkAvailable(view,id)?'현재 사용 불가':'스태미너 +'+it(id).effect.amount+' · '+it(id).manualUseMs/1000+'초':''
+  const disItem=spectating||isBadge||drink&&!g.drinkAvailable(view,id)||!!a&&a.kind!=='search'||!!(f||r)&&(!!chosen||f?.phase==='replace'||b&&!rate||!b&&!view.team.some(m=>g.usable(view,m,id)))
+  const button=btn('item:'+id,img(it(id).icon)+'<div class="tile-meta"><span class="bag-name" title="'+esc(it(id).nameKo)+'">'+esc(it(id).nameKo)+'</span><small>'+(drink?(f||r?'전투 중 사용 불가':view.stamina2>=maxSt2?'스태미너 가득 참':'+'+it(id).effect.amount+' · '+it(id).manualUseMs/1000+'초')+' ×'+bagObj[id]:rate+' ×'+bagObj[id])+'</small></div>',!spectating&&item===id,disItem,'bag-tile')
+  if(drink)return button.replace('<button','<button title="'+esc(drinkReason)+'"')
   return spectating||isBadge?button:button.replace('<button','<button draggable="true" data-item="'+id+'"')
   }).join('')||'<p class="bag-empty">비어 있음</p>'}</div>`)
  }
@@ -1105,8 +1460,8 @@ function draw(){
   const nextScrollEl=bagEl.querySelector?.('.bag-scroll-area')
   if(nextScrollEl)nextScrollEl.scrollTop=(prevMode===bagMode?bagScrollTop:0)
  }
- if(!p.bag[item]||(f&&!f.league)||paused||(g.done&&!p.fight?.league))pop=null
- if(locked||paused||(g.done&&!p.fight?.league))place=null
+ if(!p.bag[item]||paused||(g.done&&!p.fight?.league))pop=null
+ if(locked||paused||g.finalPending||p.fight||g.round||p.regionEvent||place&&!p.team.some(m=>m.uid===place.uid&&(!place.skill||place.skill===m.fieldSkillId))||(g.done&&!p.fight?.league))place=null
  if(p.out&&!spectating){
   put('action',btn('home','로비로'))
   put('bag','<h2>탈락</h2>')
@@ -1117,7 +1472,8 @@ function draw(){
  if(tut&&!g.done&&checkTutorialAdvance())return draw()
  if(tut&&!g.done&&!p.busy&&!p.choice&&!tut.complete)tut.waiting=true
  if(room&&g.sounds?.length)g.sounds.splice(0).forEach(audio)
- put('modal',!spectating&&p.regionEvent?regionEventModal(p.regionEvent):place?placementPopup():pop?popup():mapZoomOpen?mapZoomModal(view,locked):g.done&&!p.fight?.league?resultModal():tut?.complete?tutorialCompleteModal():paused?`<div class="shade"><section><h1>일시정지</h1><p>${time(g.time)}　·　포획 ${p.caught}　·　생존 ${g.alive.length}명</p>${btn('pause','계속하기',true)+' '+btn('home','로비로')}</section></div>`:'')
+ if(p?.regionEvent?.kind!=='nNpc'){nOfferId=null;nGiveUid=null}
+ put('modal',!spectating&&teachUi?moveTeachModal():!spectating&&abilityUi?abilityChangeModal():!spectating&&p.regionEvent&&!isStageNpcEvent(p.regionEvent)?regionEventModal(p.regionEvent):place?placementPopup():pop?popup():mapZoomOpen?mapZoomModal(view,locked):g.done&&!p.fight?.league?resultModal():tut?.complete?tutorialCompleteModal():paused?`<div class="shade"><section><h1>일시정지</h1><p>${time(g.time)}　·　포획 ${p.caught}　·　생존 ${g.alive.length}명</p>${btn('pause','계속하기',true)+' '+btn('home','로비로')}</section></div>`:'')
  applyTutorialHighlights()
 }
 function trainerIdNumber(game,player){
@@ -1269,11 +1625,35 @@ function resultModal(){
   (room?(room.seat===0?btn('room-rematch','다시 하기',false,false,isWin&&g.championDone?'gold':''):'<span class="wait-host">방장이 재경기를 시작하면 대기실로 돌아갑니다</span>')+btn('home','방 나가기'):btn('home','로비로',false,false,isWin&&g.championDone?'gold':''))
  return `<div class="shade result-shade"><section class="result-shell ${modeClass}">${heroHtml}${tabsHtml}<div class="result-body">${bodyHtml}</div><footer class="result-foot"><span>${g.faction?esc(g.faction.nameKo)+'　·　':''}총 플레이 시간 ${time(g.time)}</span><div class="result-foot-actions">${actions}</div></footer></section></div>`
 }
+function regionNpcMeta(ev){
+ if(!ev)return null
+ if(ev.kind==='moveTutor')return {sprite:ev.npcSprite||'sprites/trainers/mustard-master.png',speaker:ev.npcName||'마스터드',quote:ev.quote||'“오호, 패기가 넘치는 트레이너로군! 자네 포켓몬의 잠재력을 끌어낼 비전 기술 하나를 전수해 주지.”'}
+ if(ev.kind==='abilityNpc')return {sprite:ev.npcSprite||'sprites/trainers/volo.png',speaker:ev.npcName||'월로',quote:ev.quote||'“고대의 신전에서 만나다니 기묘한 인연이군요. 원하신다면 포켓몬이 잠재운 본래의 특성을 깨워 드릴까요?”'}
+ if(ev.kind==='sycamore'||ev.kind==='sycamoreAdopt')return {sprite:ev.npcSprite||'sprites/trainers/sycamore.png',speaker:ev.npcName||'플라타느 박사',quote:ev.quote||'“봉주르! 메가진화의 신비를 시험해 볼 생각 없나? 내 메가진화 포켓몬과 승부해 이기면 메가스톤을 주지!”'}
+ if(ev.kind==='nurseJoy')return {sprite:ev.npcSprite||'sprites/trainers/nurse-joy.png',companion:ev.companionSprite||'sprites/gen5ani/audino.webp',companionFallback:ev.companionFallback||'sprites/gen5/audino.png',companionSize:'medium',speaker:ev.npcName||'간호순',quote:ev.quote||'“어머, 포켓몬들이 많이 지쳤네요! 낡은 회복장치지만 한 마리쯤은 치료해 드릴 수 있어요.”'}
+ if(ev.kind==='steven')return {sprite:ev.npcSprite||'sprites/trainers/steven.png',speaker:ev.npcName||'성호',quote:ev.quote||'“안녕? 이 광산에서 희귀한 돌을 찾고 있었거든.”'}
+ if(ev.kind==='hexManiac')return {sprite:ev.npcSprite||'sprites/trainers/hexmaniac-gen6.png',speaker:ev.npcName||'오컬트 마니아',quote:ev.quote||'“후후후… 갓 짜낸 신선한 튼튼밀크인데… 하나 사지 않을래?”'}
+ if(ev.kind==='ansha')return {sprite:ev.npcSprite||'sprites/trainers/ansha-cook.png',speaker:ev.npcName||'안샤',quote:ev.quote||'“안녕하세요! 저는 안샤예요. 나무열매 하나만 나눠 주시면 달콤하고 특별한 도넛을 구워 드릴게요!”'}
+ if(ev.kind==='briney')return {sprite:ev.npcSprite||'sprites/trainers/mrbriney.png',companion:ev.companionSprite||'sprites/gen5ani/wingull.gif',companionFallback:ev.companionFallback||'sprites/gen5/wingull.png',companionSize:'flying',speaker:ev.npcName||'하기 노인',quote:ev.quote||'“피코와 함께라면 바다 건너 어느 곳이든 금방이지! 어디로 태워다 줄까?”'}
+ if(ev.kind==='lana')return {sprite:ev.npcSprite||'sprites/trainers/lana.png',speaker:ev.npcName||'수련',quote:ev.quote||'“안녕, 호수가 참 잔잔하지? 나랑 같이 낚시하지 않을래? 미끼가 좋을수록 희귀한 물타입 포켓몬이 낚일 거야.”'}
+ if(ev.kind==='caraliss')return {sprite:ev.npcSprite||'sprites/trainers/caraliss.png',speaker:ev.npcName||'모젤란',quote:ev.quote||'“어머, 화석 복원 장치 개조가 대성공했지 뭐예요! 소모품 말고 진귀한 도구를 하나 맡겨 보시면 깜짝 놀랄 도구로 복원해 드릴게요!”'}
+ if(ev.kind==='canari')return {sprite:ev.npcSprite||'sprites/trainers/canari.png',speaker:ev.npcName||'카나리',quote:ev.quote||'“하~이! 전기 타입 스트리머 카나리야! 내 전기 포켓몬 O/X 퀴즈 3문제에 도전해 볼래?”'}
+ if(ev.kind==='cheryl')return {sprite:ev.npcSprite||'sprites/trainers/cheryl.png',companion:ev.companionSprite||'sprites/gen5ani/blissey.webp',companionFallback:ev.companionFallback||'sprites/gen5/blissey.png',companionSize:'large',speaker:ev.npcName||'모미',quote:ev.quote||'“어머, 다친 포켓몬이 있네요. 저희 해피너스가 잠깐 쉬어갈 수 있게 돌봐 드릴게요.”'}
+ if(ev.kind==='ballguy')return {sprite:ev.npcSprite||'sprites/trainers/ballguy.png',speaker:ev.npcName||'볼가이',quote:ev.quote||'“볼~가이! 열심히 모험하는 트레이너에게 이 특제 볼 세트를 선물할게볼!”'}
+ if(ev.kind==='elm')return {sprite:ev.npcSprite||'sprites/trainers/elm.png',companion:ev.companionSprite||'sprites/gen5/egg.png',companionFallback:ev.companionFallback||'sprites/itemicons/mystery-egg.png',companionSize:'small',speaker:ev.npcName||'공박사',quote:ev.quote||'“아, 마침 잘 왔네! 연구 중 발견한 귀한 알인데, 2분 정도 데리고 다니면 분명 멋진 포켓몬이 태어날 거야.”'}
+ if(ev.kind==='erika')return {sprite:ev.npcSprite||'sprites/trainers/erika.png',speaker:ev.npcName||'민화',quote:ev.quote||'“어머, 싱그러운 풀타입 포켓몬과 함께 계시군요. 꽃향기로 만든 향수 하나를 골라 보시겠어요?”'}
+ if(ev.kind==='kiawe')return {sprite:ev.npcSprite||'sprites/trainers/kiawe.png',speaker:ev.npcName||'키아웨',quote:ev.quote||'“화산의 열기가 느껴지시나요? 저와 함께 열정의 춤을 출 포켓몬을 골라 주세요!”'}
+ if(ev.kind==='cynthia')return {sprite:ev.npcSprite||'sprites/trainers/cynthia.png',speaker:ev.npcName||'난천',quote:ev.quote||'“이 고대 유적의 안농문자… 곧 이 섬에 나타날 전설의 포켓몬에 대한 기록이야. 함께 해독해 볼래?”'}
+ if(ev.kind==='brycen')return {sprite:ev.npcSprite||'sprites/trainers/brycen.png',speaker:ev.npcName||'담죽',quote:ev.quote||'“눈보라 속에서도 흔들리지 않는 마음을 지녔는가? 내 얼음 타입 포켓몬들과 겨뤄 보겠나.”'}
+ if(ev.kind==='janine')return {sprite:ev.npcSprite||'sprites/trainers/janine.png',speaker:ev.npcName||'도희',quote:ev.quote||'“후훗, 닌자의 비술이 필요하신가요? 150 P만 주시면 90초 동안 기척과 소음을 감춰 드릴게요.”'}
+ if(ev.kind==='nNpc')return {sprite:ev.npcSprite||'sprites/trainers/n.png',speaker:ev.npcName||'N',quote:ev.quote||'“여기 있는 세 친구는 내가 보호하던 소중한 포켓몬들이야. 네 동료 하나와 교환해 줄래? 거절한다면… 내 친구들과 함께 승부할게.”'}
+ return null
+}
 function regionEventModal(ev){
  const timerLeft=secs(ev.deadline)
  if(ev.kind==='nurseJoy'){
   return '<div class="shade"><section class="targets region-event-modal"><h2><span class="nurse-duo">'+img('sprites/trainers/nurse-joy.png','nurse-portrait')+img('sprites/gen5ani/audino.webp','audino-companion','sprites/gen5/audino.png')+'</span><span>'+esc(ev.title)+'</span><small class="revent-timer">'+timerLeft+'</small></h2><p class="revent-text">'+esc(ev.text)+'</p>'+
-   [0,3].map(i=>p.team.length>i?'<h3>'+(i?'박스':'선출')+'</h3><div>'+p.team.slice(i,i+3).map(m=>{
+   [0,1].map(i=>p.team.length>i?'<h3>'+(i?'대기':'선두')+'</h3><div>'+p.team.slice(i,i?6:1).map(m=>{
     const needs=!m.hp||m.hp<m.max||Object.keys(m.status).length
     const badge=!m.hp?'<span class="revent-badge revive">50% 부활</span>':needs?'<span class="revent-badge heal">완전 회복</span>':'<span class="revent-badge ok">상태 양호</span>'
     return btn('revent-pick:'+m.uid,art(m.spec)+hudName(m.spec)+'<br>Lv.'+m.level+' · HP '+m.hp+'/'+m.max+'<br>'+badge,false,!needs)
@@ -1281,25 +1661,112 @@ function regionEventModal(ev){
  }
  if(ev.kind==='labTerminal'){
   return '<div class="shade"><section class="targets region-event-modal"><h2><span>'+esc(ev.title)+'</span><small class="revent-timer">'+timerLeft+'</small></h2><p class="revent-text">'+esc(ev.text)+'</p>'+
-   '<div class="row revent-actions">'+btn('revent-xp','생존 파티 전원 +350 XP',false,false,'gold')+'</div>'+
-   [0,3].map(i=>p.team.length>i?'<h3>'+(i?'박스':'선출')+' · 성향 전환</h3><div>'+p.team.slice(i,i+3).map(m=>btn('revent-flip:'+m.uid,art(m.spec)+hudName(m.spec)+'<br>Lv.'+m.level+' · '+(m.physical?'물리 → 특수':'특수 → 물리'),false,!m.hp)).join('')+'</div>':'').join('')+'<div class="row">'+btn('revent-cancel','취소')+'</div></section></div>'
+   '<div class="row revent-actions">'+btn('revent-xp','생존 파티 전원 +350 XP',false,false,'gold')+btn('revent-cancel','취소')+'</div></section></div>'
+ }
+ if(ev.kind==='moveTutor'){
+  const npc=regionNpcMeta(ev)
+  return '<div class="shade"><section class="targets region-event-modal npc-encounter-modal"><h2>'+img(npc.sprite,'nurse-portrait')+'<span>'+esc(ev.title)+'</span><small class="revent-timer">'+timerLeft+'</small></h2>'+
+   '<blockquote class="npc-quote-box"><b>'+esc(npc.speaker)+'</b><p>'+esc(npc.quote)+'</p></blockquote>'+
+   '<p class="revent-text">'+esc(ev.text)+'</p>'+
+   '<div class="teach-target-grid">'+p.team.map(m=>btn('revent-tutor-pick:'+m.uid,art(m.spec)+hudName(m.spec)+'<br>Lv.'+m.level+' · 비자력 '+g.teachableMoves(m).length+'개',false,!m.hp||!g.teachableMoves(m).length)).join('')+'</div>'+
+   '<div class="row">'+btn('revent-cancel','사양한다')+'</div></section></div>'
+ }
+ if(ev.kind==='abilityNpc'){
+  const npc=regionNpcMeta(ev)
+  return '<div class="shade"><section class="targets region-event-modal npc-encounter-modal"><h2>'+img(npc.sprite,'nurse-portrait')+'<span>'+esc(ev.title)+'</span><small class="revent-timer">'+timerLeft+'</small></h2>'+
+   '<blockquote class="npc-quote-box"><b>'+esc(npc.speaker)+'</b><p>'+esc(npc.quote)+'</p></blockquote>'+
+   '<p class="revent-text">'+esc(ev.text)+'</p>'+
+   '<div class="teach-target-grid">'+p.team.map(m=>{
+    const avail=g.availableAbilities(m,false)
+    return btn('revent-ab-pick:'+m.uid,art(m.spec)+hudName(m.spec)+'<br>'+esc(abilityNameKo(m.abilityId))+(m.megaForm?' (메가 불가)':''),false,!m.hp||!!m.megaForm||avail.length<2)
+   }).join('')+'</div>'+
+   '<div class="row">'+btn('revent-cancel','사양한다')+'</div></section></div>'
  }
  if(ev.kind==='sycamore'){
   return '<div class="shade"><section class="targets region-event-modal"><h2>'+img('sprites/trainers/sycamore.png','nurse-portrait')+'<span>'+esc(ev.title)+'</span><small class="revent-timer">'+timerLeft+'</small></h2><p class="revent-text">'+esc(ev.text)+'</p>'+
    '<div class="row revent-actions">'+btn('revent-challenge','플라타느 박사에게 도전!',false,false,'gold')+btn('revent-cancel','사양한다')+'</div></section></div>'
  }
+ if(ev.kind==='ansha'){
+  const npc=regionNpcMeta(ev)
+  const items=g.anshaBerries(p)
+  return '<div class="shade"><section class="targets region-event-modal npc-encounter-modal"><h2>'+img(npc.sprite,'nurse-portrait')+'<span>'+esc(ev.title)+'</span><small class="revent-timer">'+timerLeft+'</small></h2>'+
+   '<blockquote class="npc-quote-box"><b>'+esc(npc.speaker)+'</b><p>'+esc(npc.quote)+'</p></blockquote>'+
+   '<p class="revent-text">도넛 재료로 건넬 나무열매를 선택하세요.</p>'+
+   '<div class="revent-item-grid">'+items.map(id=>{const t=it(id);return btn('revent-ansha-give:'+id,img(t.icon)+'<span>'+esc(t.nameKo)+'</span><small>×'+p.bag[id]+'</small>',false,false,'revent-item-btn')}).join('')+'</div>'+
+   '<div class="row">'+btn('revent-cancel','떠난다')+'</div></section></div>'
+ }
+ if(ev.kind==='kiawe'){
+  const npc=regionNpcMeta(ev)
+  const maxLv=Math.max(...p.team.map(m=>m.level))
+  return '<div class="shade"><section class="targets region-event-modal npc-encounter-modal"><h2>'+img(npc.sprite,'nurse-portrait')+'<span>'+esc(ev.title)+'</span><small class="revent-timer">'+timerLeft+'</small></h2>'+
+   '<blockquote class="npc-quote-box"><b>'+esc(npc.speaker)+'</b><p>'+esc(npc.quote)+'</p></blockquote>'+
+   '<p class="revent-text">열정의 춤을 출 포켓몬을 선택하세요. (대상 최대 HP 50% · 스태미너 50 소모 → Lv.'+maxLv+')</p>'+
+   '<div class="teach-target-grid">'+p.team.map(m=>btn('revent-kiawe-dance:'+m.uid,art(m.spec)+hudName(m.spec)+'<br>Lv.'+m.level+(m.level<maxLv?' → Lv.'+maxLv:' (최고 레벨)'),false,!m.hp||m.level>=maxLv)).join('')+'</div>'+
+   '<div class="row">'+btn('revent-cancel','떠난다')+'</div></section></div>'
+ }
+ if(ev.kind==='briney'){
+  const npc=regionNpcMeta(ev)
+  const dests=g.brineyTargets(p).map(id=>g.zone.get(id)).filter(Boolean)
+  return '<div class="shade"><section class="targets region-event-modal npc-encounter-modal"><h2>'+img(npc.sprite,'nurse-portrait')+'<span>'+esc(ev.title)+'</span><small class="revent-timer">'+timerLeft+'</small></h2>'+
+   '<blockquote class="npc-quote-box"><b>'+esc(npc.speaker)+'</b><p>'+esc(npc.quote)+'</p></blockquote>'+
+   '<p class="revent-text">이동할 해안 지역을 선택하세요. (1.5초 · 스태미너 0)</p>'+
+   '<div class="revent-zone-grid">'+dests.map(z=>btn('revent-briney-sail:'+z.id,'<b>'+esc(z.nameKo)+'</b><small>'+(z.warn?'폐쇄 임박':'열림')+'</small>',false,false,'revent-zone-btn')).join('')+'</div>'+
+   '<div class="row">'+btn('revent-cancel','떠난다')+'</div></section></div>'
+ }
+ if(ev.kind==='lana'){
+  const npc=regionNpcMeta(ev)
+  const items=g.baitItems(p)
+  return '<div class="shade"><section class="targets region-event-modal npc-encounter-modal"><h2>'+img(npc.sprite,'nurse-portrait')+'<span>'+esc(ev.title)+'</span><small class="revent-timer">'+timerLeft+'</small></h2>'+
+   '<blockquote class="npc-quote-box"><b>'+esc(npc.speaker)+'</b><p>'+esc(npc.quote)+'</p></blockquote>'+
+   '<p class="revent-text">미끼로 사용할 도구를 선택하세요. (가격이 높을수록 희귀 물타입 등장)</p>'+
+   '<div class="revent-item-grid">'+items.map(id=>{const t=it(id);return btn('revent-lana-fish:'+id,img(t.icon)+'<span>'+esc(t.nameKo)+'</span><small>'+(t.price||0)+' P · ×'+p.bag[id]+'</small>',false,false,'revent-item-btn')}).join('')+'</div>'+
+   '<div class="row">'+btn('revent-cancel','떠난다')+'</div></section></div>'
+ }
+ if(ev.kind==='caraliss'){
+  const npc=regionNpcMeta(ev)
+  const items=g.caralissItems(p)
+  return '<div class="shade"><section class="targets region-event-modal npc-encounter-modal"><h2>'+img(npc.sprite,'nurse-portrait')+'<span>'+esc(ev.title)+'</span><small class="revent-timer">'+timerLeft+'</small></h2>'+
+   '<blockquote class="npc-quote-box"><b>'+esc(npc.speaker)+'</b><p>'+esc(npc.quote)+'</p></blockquote>'+
+   '<p class="revent-text">복원 장치에 맡길 비소모성 도구를 선택하세요. (50% 동 가치 · 20% 고 가치 · 20% 저 가치 · 10% 소멸)</p>'+
+   '<div class="revent-item-grid">'+items.map(id=>{const t=it(id);return btn('revent-caraliss-put:'+id,img(t.icon)+'<span>'+esc(t.nameKo)+'</span><small>'+(t.price||0)+' P · ×'+p.bag[id]+'</small>',false,false,'revent-item-btn')}).join('')+'</div>'+
+   '<div class="row">'+btn('revent-cancel','떠난다')+'</div></section></div>'
+ }
+ if(ev.kind==='erika'){
+  const npc=regionNpcMeta(ev)
+  const scents=[
+   ['fragrant','향기로운 향기','5분간 야생 포켓몬 조우 확률 1.5배'],
+   ['passionate','정열적인 향기','5분간 트레이너 탐색·발견 확률 1.6배'],
+   ['gentle','부드러운 향기','5분간 야생 조우 0.5배 · 트레이너 발견 0.4배']
+  ]
+  return '<div class="shade"><section class="targets region-event-modal npc-encounter-modal"><h2>'+img(npc.sprite,'nurse-portrait')+'<span>'+esc(ev.title)+'</span><small class="revent-timer">'+timerLeft+'</small></h2>'+
+   '<blockquote class="npc-quote-box"><b>'+esc(npc.speaker)+'</b><p>'+esc(npc.quote)+'</p></blockquote>'+
+   '<div class="scent-list">'+scents.map(([k,nm,ds])=>btn('revent-erika-scent:'+k,'<b>'+nm+'</b><small>'+ds+'</small>',false,false,'scent-btn')).join('')+'</div>'+
+   '<div class="row">'+btn('revent-cancel','떠난다')+'</div></section></div>'
+ }
+ if(ev.kind==='nNpc'){
+  const npc=regionNpcMeta(ev)
+  const offers=(ev.offers||[]).map(id=>mon(id)).filter(Boolean)
+  const canTrade=!!(nOfferId&&nGiveUid!=null&&p.team.some(m=>m.uid===nGiveUid&&!(m.hp>0&&m.status?.trap)))
+  return '<div class="shade"><section class="targets region-event-modal npc-encounter-modal"><h2>'+img(npc.sprite,'nurse-portrait')+'<span>'+esc(ev.title)+'</span><small class="revent-timer">'+timerLeft+'</small></h2>'+
+   '<blockquote class="npc-quote-box"><b>'+esc(npc.speaker)+'</b><p>'+esc(npc.quote)+'</p></blockquote>'+
+   '<h3>N이 보호 중인 희귀 포켓몬 (Lv.'+(ev.offerLevel||10)+')</h3>'+
+   '<div class="n-trade-grid">'+offers.map(sp=>btn('revent-n-offer:'+sp.id,art(sp)+'<b>'+esc(hudName(sp))+'</b><div>'+types(sp)+'</div>',nOfferId===sp.id,false,'n-trade-card'+(nOfferId===sp.id?' is-picked':''))).join('')+'</div>'+
+   '<h3>교환할 내 포켓몬 선택</h3>'+
+   '<div class="teach-target-grid">'+p.team.map(m=>{const trapped=!!(m.hp>0&&m.status?.trap);return btn('revent-n-give:'+m.uid,art(m.spec)+hudName(m.spec)+'<br>Lv.'+m.level+(trapped?' (구속)':''),nGiveUid===m.uid,trapped)}).join('')+'</div>'+
+   '<div class="row revent-actions">'+btn('revent-n-trade','교환 확정',false,!canTrade,'gold')+btn('revent-n-refuse','거절한다 (배틀)')+'</div></section></div>'
+ }
  if(ev.kind==='sycamoreAdopt'&&ev.reward){
   const rMon=mon(ev.reward.baseId),rStone=it(ev.reward.stoneId)
   return '<div class="shade"><section class="targets region-event-modal"><h2>'+img('sprites/trainers/sycamore.png','nurse-portrait')+'<span>'+esc(ev.title)+'</span><small class="revent-timer">'+timerLeft+'</small></h2><p class="revent-text">'+esc(ev.text)+'</p>'+
    (rMon&&rStone?'<div class="revent-gift">'+art(rMon)+'<span><b>'+esc(hudName(rMon))+'</b> Lv.'+ev.reward.level+'</span><span>+ '+img(rStone.icon)+esc(rStone.nameKo)+'</span></div>':'')+
-   [0,3].map(i=>p.team.length>i?'<h3>'+(i?'박스':'선출')+' · 교체 대상 선택</h3><div>'+p.team.slice(i,i+3).map(m=>btn('revent-adopt:'+m.uid,art(m.spec)+hudName(m.spec)+'<br>Lv.'+m.level+' · HP '+m.hp+'/'+m.max,false,m.hp&&m.status?.trap)).join('')+'</div>':'').join('')+
+   [0,1].map(i=>p.team.length>i?'<h3>'+(i?'대기':'선두')+' · 교체 대상 선택</h3><div>'+p.team.slice(i,i?6:1).map(m=>btn('revent-adopt:'+m.uid,art(m.spec)+hudName(m.spec)+'<br>Lv.'+m.level+' · HP '+m.hp+'/'+m.max,false,m.hp&&m.status?.trap)).join('')+'</div>':'').join('')+
    '<div class="row">'+btn('revent-skip','포기하고 메가스톤만 받기')+'</div></section></div>'
  }
  if(ev.kind==='captureSwap'&&ev.captured){
   const cap=ev.captured,hasSpace=count(p)<24,pct=Math.max(0,Math.min(100,Math.round((ev.deadline-g.time)/100)))
   const picked=captureSwapUid!=null?p.team.find(m=>m.uid===captureSwapUid):null
   const teamCards=p.team.map((m,i)=>{
-   const trapped=!!(m.hp&&m.status?.trap),slotLbl=i<3?'선출 '+(i+1):'박스 '+(i-2),heldIt=m.held&&it(m.held)
+   const trapped=!!(m.hp&&m.status?.trap),slotLbl=i?'대기 '+i:'선두',heldIt=m.held&&it(m.held)
    return btn('revent-cap-pick:'+m.uid,
     `<div class="cap-card-top"><span>${slotLbl}</span><small>Lv.${m.level}</small></div>
     <div class="cap-card-mid">${img(m.spec.assets.partyIcon,'icon',m.spec.assets.front)}<div><b>${esc(hudName(m.spec,!!m.megaForm))}</b><small>${m.hp?m.hp+'/'+m.max:'기절'}</small></div></div>
@@ -1308,16 +1775,16 @@ function regionEventModal(ev){
   }).join('')
   const capTypes=types({types:g.activeTypes(cap)})
   return `<div class="shade"><section class="capture-swap-modal">
-   <div class="cap-head"><div><span class="cap-pill">✦ 포획 성공 (파티 6/6)</span><h2>${esc(ev.title)}</h2></div><span class="revent-timer">${timerLeft}</span></div>
+   <div class="cap-head"><div><span class="cap-pill">✦ 포획 성공 · 교체 확정 전 (파티 6/6)</span><h2>${esc(ev.title)}</h2></div><span class="revent-timer">${timerLeft}</span></div>
    <div class="drop-bar"><div style="width:${pct}%"></div></div>
-   <p class="revent-text">${esc(ev.text)} <small>(시간 초과 시 주력 보호를 위해 신규 포켓몬은 자동 방생됩니다)</small></p>
+   <p class="revent-text">${esc(ev.text)} ${ev.soloReward?' · 추가 보상 '+esc(it(ev.soloReward).nameKo):''} <small>(시간 초과 시 주력 보호를 위해 신규 포켓몬은 자동 방생됩니다)</small></p>
    <div class="cap-layout">
     <div class="cap-new">
      <span class="slot-badge in">신규 합류</span>
      ${art(cap.spec,cap.uid,teraClass(cap))}
      <strong>${cap.megaForm?'<span class="mega-badge">MEGA</span>':''}${esc(hudName(cap.spec,!!cap.megaForm))} <small>Lv.${cap.level}</small></strong>
      <div class="cap-new-types">${capTypes}${cap.teraType?`<span class="tera-badge t-${cap.teraType}">✦ ${esc(d.typesById.get(cap.teraType).nameKo)}</span>`:''}</div>
-     <small>${esc(cap.nature.nameKo)} · ${cap.physical?'물리':'특수'}</small>
+     <small>${esc(cap.nature.nameKo)} · ${esc((cap.moves||[]).map(s=>g.getMove(s.id)?.nameKo).filter(Boolean).join(' / ')||'발버둥')}</small>
      <div class="cap-stats"><span>H ${cap.max}</span><span>A ${cap.stat.A}</span><span>B ${cap.stat.B}</span><span>C ${cap.stat.C}</span><span>D ${cap.stat.D}</span><span>S ${cap.stat.S}</span></div>
     </div>
     <div class="cap-team">${teamCards}</div>
@@ -1329,21 +1796,137 @@ function regionEventModal(ev){
 }
 
 
+ function fieldEffectLabel(id){
+  return ({'pickup-search':'탐색 완료 시 10% 도구 획득','pickup-after-battle':'출전 후 전투 종료 시 50% 도구 획득','berry-regeneration':'소비 열매 재생','honey-search':'탐색 5% 꿀 획득','honey-after-battle':'야생 토벌 25% 꿀 획득','berry-stamina':'필드 열매 소비 시 스태미너 +10','berry-effect-boost':'열매 회복량 1.5배','wild-increase':'일반 야생 조우 증가','wild-decrease':'일반 야생 조우 감소','avoid-low-level':'낮은 레벨 야생 회피','high-level-wild':'고레벨 야생 우선','nature-match':'야생 성격 동기화','wild-held-boost':'야생 지닌 도구 확률 증가','lure-grass':'풀 유인','lure-electric':'전기 유인','lure-steel':'강철 유인','lure-water':'물 유인','lure-fire':'불꽃 유인','sand-avoidance':'모래바람 조우·소음 감소','snow-avoidance':'설경 조우·소음 감소','rain-mobility':'비 이동·탐색 가속','sun-mobility':'쾌청 탐색 가속','sand-mobility':'모래바람 탐색 가속','snow-mobility':'설경 이동 가속','sand-snow-adaptation':'모래·눈 페널티 면제','ignore-weather-penalties':'날씨 페널티 면제','rain-rest-heal':'비 휴식 HP 회복','snow-rest-heal':'설경 휴식 HP 회복','dry-skin-rest':'비 회복·쾌청 피로','weather-rain':'비 90초','weather-sun':'쾌청 90초','weather-sand':'모래바람 90초','weather-snow':'설경 90초','region-gas':'지역 특성 억제 60초','battle-ability-suppression':'전투 특성 억제','grounded-trap':'지상 상대 구속','steel-trap':'강철 상대 구속','shadow-trap':'상대 교체·도주 제한','wild-escape':'야생전 선제 도주','noise-duration':'소음 흔적 15초','stealth-detection':'은신 탐지','reveal-held-item':'상대 장비 통찰'})[id]||id
+ }
+
+function skillInfo(id){
+ const t=d.fieldSkillsById.get(id)
+ if(!t)return ''
+ const desc={fly:'열린 지역 어디든 이동',teleport:'두 칸 이내 열린 지역 이동',surf:'수로 또는 해안 둘레 4구간까지 이동','rock-climb':'절벽 지름길 이동','rock-smash':'바위 지름길 이동',dig:'잠복 중 탐색·이동 중단, 조우 차단 · 직접 해제 가능','sweet-scent':'일반 야생 탐색 가중치 2배 · 적용 시 소모',wish:'지연 회복 · 지역 변경·교전·기절·결전 준비 시 취소','healing-wish':'사용자 기절 · 경기당 한 번',synthesis:'날씨에 따라 회복량 변동','heal-pulse':'스태미너 회복','milk-drink':'HP를 써서 회복','soft-boiled':'HP를 써서 회복'}
+ return [desc[id],t.durationMs&&t.durationMs/1000+'초 지속',t.delayMs&&t.delayMs/1000+'초 후',t.restoreStamina&&'기본 +'+t.restoreStamina,t.hpCostFraction&&'최대 HP '+Math.round(t.hpCostFraction*100)+'% 소모',t.castMs?t.castMs/1000+'초 / 비용 '+Math.floor(t.staminaCost):'경로별 시간·비용',t.cooldownMs&&'재사용 '+t.cooldownMs/1000+'초',['fly','teleport'].includes(id)&&'비행·순간이동 공유'].filter(Boolean).join(' · ')
+}
+function fieldUiState(game,user,m,targetId){
+ const id=m?.fieldSkillId,t=game.d.fieldSkillsById.get(id),dest=game.zone.get(targetId)
+ const key=['fly','teleport'].includes(id)?'space-travel':t?.sharedCooldownGroup
+ const cooldownMs=Math.max(0,Math.max(m?.fieldCooldowns?.[id]||0,user.sharedSkillCooldowns?.[key]||0)-game.time)
+ const available=game.availableStamina(user)/2
+ const plan=t&&game.fieldSkillPlan(user,m,id,targetId||null)
+ const moving=t?.category==='mobility',route=moving&&dest?game.skillRoute(user,id,targetId):t
+ let reason=''
+ if(!plan){
+  if(!t||!user.team.includes(m)||!m.hp)reason='사용할 수 있는 포켓몬이 없습니다'
+  else if(user.fight||game.round||game.finalPending||game.inPresentation(user)||user.regionEvent||game.buried(user)||user.busy&&user.busy.kind!=='search')reason='현재 행동 중에는 사용할 수 없습니다'
+  else if(cooldownMs)reason='재사용까지 '+Math.ceil(cooldownMs/1000)+'초'
+  else if(moving&&dest?.closed)reason='폐쇄된 목적지입니다'
+  else if(moving&&user.bound>game.time&&!user.region.closed)reason='구속 중에는 이동할 수 없습니다'
+  else if(moving&&!dest)reason='목적지를 선택하세요'
+  else if(!route)reason='연결된 경로가 없습니다'
+  else if(available<route.staminaCost)reason='스태미너 '+(route.staminaCost-available<1?'<1':Math.floor(route.staminaCost-available))+' 부족'
+  else if(t.category==='stamina'&&user.stamina2>=(game.maxStamina2?game.maxStamina2(user):game.g.stamina.max*2))reason='이미 완충되었습니다'
+  else if(t.hpCostFraction&&m.hp<=Math.ceil(m.max*t.hpCostFraction))reason='HP가 부족합니다'
+  else if(id==='sweet-scent'&&user.lure)reason='이미 유인 중입니다'
+  else if(id==='healing-wish')reason=user.healingWishUsed?'이미 사용했습니다':'다른 생존 포켓몬이 필요합니다'
+  else reason='현재 사용 불가'
+ }
+ const gain=id==='wish'?0:t?.weatherRestore?.[user.region.weather]??t?.restoreStamina??0
+ const predictedStamina=plan?Math.min(game.maxStamina?game.maxStamina(user):game.g.stamina.max,available-plan.staminaCost+gain):null
+ const summary=plan?[dest?.nameKo,plan.castMs/1000+'초','비용 '+Math.floor(plan.staminaCost),'스태미너 '+Math.floor(available)+' → '+Math.floor(predictedStamina),t.hpCostFraction&&'HP −'+Math.ceil(m.max*t.hpCostFraction),id==='healing-wish'&&'사용하면 기절합니다',dest?.warn&&'폐쇄 임박',user.region.closed&&plan.castMs>=user.closedBudget&&'완료 전 탈락 위험'].filter(Boolean).join(' · '):reason
+ return {plan,reason,cooldownMs,predictedStamina,summary}
+}
+function moveTeachModal(){
+ const m=p.team.find(x=>x.uid===teachUi?.uid)
+ if(!m||!m.hp){teachUi=null;return ''}
+ const src=teachUi.source
+ const srcTitle=src==='recall'?'기술 떠올림 (자력기)':src==='omni-tm'?'만능 기술머신 (비자력기)':'격투 도장 · 기술 가르침 (비자력기)'
+ const ids=src==='recall'?g.recallableMoves(m):g.teachableMoves(m)
+ const allMoves=ids.map(id=>d.battle2MovesById?.get(id)).filter(Boolean)
+ const filter=teachUi.filter||'all'
+ const shown=filter==='all'?allMoves:allMoves.filter(mv=>mv.damageClass===filter)
+ if(teachUi.moveId&&!ids.includes(teachUi.moveId))teachUi.moveId=null
+ const curSlots=(m.moves||[]).map((s,i)=>{
+  const mv=g.getMove(s.id)
+  return btn('teach-slot:'+i,`<span class="mv-slot-head"><b>${esc(mv.nameKo)}</b>${moveClassIcon(mv.damageClass)}</span><small class="mv-slot-meta">${esc(moveMetaCompact(mv))}</small>`,teachUi.slot===i,false,'mv-btn t-'+mv.type)
+ }).join('')||(m.moves?.length===0?'<p class="revent-text">보유 기술 없음 (자동 추가)</p>':'')
+ const filters=[['all','전체'],['physical','물리'],['special','특수'],['status','변화']].map(([k,lbl])=>btn('teach-filter:'+k,lbl,filter===k)).join('')
+ const listHtml=shown.map(mv=>btn('teach-move:'+mv.id,`<span class="mv-chip t-${mv.type}">${esc(mv.nameKo)}${moveClassIcon(mv.damageClass)}</span><span class="teach-info"><b>${esc(moveMetaCompact(mv))}${mv.contact?' <span class="contact-pill">접촉</span>':''}</b><small>${esc(moveEffectText(mv))}</small></span>`,teachUi.moveId===mv.id,false,'teach-row')).join('')||'<p class="revent-text">조건에 맞는 기술이 없습니다.</p>'
+ const needsSlot=(m.moves?.length||0)>=2
+ const canConfirm=!!teachUi.moveId&&(!needsSlot||teachUi.slot===0||teachUi.slot===1)
+ return `<div class="shade"><section class="teach-modal">
+  <div class="cap-head"><h2>${esc(srcTitle)}</h2></div>
+  <div class="teach-layout">
+   <div class="teach-left">
+    ${art(m.spec,m.uid,teraClass(m))}
+    <strong>${esc(hudName(m.spec,!!m.megaForm))} <small>Lv.${m.level}</small></strong>
+    <div class="cap-new-types">${types({types:g.activeTypes(m)})}</div>
+    <small>특성 · ${esc(abilityNameKo(m.abilityId))}</small>
+    <h3>${needsSlot?'교체할 현재 기술 선택':'새 기술 추가'}</h3>
+    <div class="teach-cur-slots">${curSlots}</div>
+   </div>
+   <div class="teach-right">
+    <div class="row teach-filters">${filters}</div>
+    <div class="teach-move-list">${listHtml}</div>
+   </div>
+  </div>
+  <div class="row cap-actions">${btn('teach-cancel','취소')}${btn('teach-confirm','교체 확정',false,!canConfirm,'gold')}</div>
+ </section></div>`
+}
+function abilityChangeModal(){
+ const m=p.team.find(x=>x.uid===abilityUi?.uid)
+ if(!m||!m.hp||m.megaForm){abilityUi=null;return ''}
+ const isPatch=abilityUi.source==='patch'
+ const list=g.availableAbilities(m,isPatch)
+ const picked=abilityUi.abilityId&&list.find(a=>a.id===abilityUi.abilityId)
+ const canConfirm=!!picked&&picked.id!==m.abilityId
+ return `<div class="shade"><section class="ability-modal">
+  <div class="cap-head"><h2>${isPatch?'특성패치 · 특성 변경':'고대 신전 · 일반 특성 변경'}</h2></div>
+  <p class="revent-text">${esc(hudName(m.spec))} · 현재 특성: <b>${esc(abilityNameKo(m.abilityId))}</b> ${isPatch?'(일반·숨겨진 특성 선택 가능, 취소 시 미소비)':'(일반 특성만 선택 가능)'}</p>
+  <div class="teach-move-list">${list.map(a=>btn('ab-pick:'+a.id,`<span class="ab-row-name"><b>${esc(a.nameKo)}</b>${a.hidden?'<span class="hidden-ab-pill">숨특</span>':''}${a.id===m.abilityId?'<small class="ab-cur">(현재)</small>':''}</span><span class="ab-row-desc">${esc(abilityShortDesc(a.id))}</span>`,abilityUi.abilityId===a.id,false,'teach-row ability-row')).join('')}</div>
+  <div class="row cap-actions">${btn('ab-cancel','취소')}${btn('ab-confirm','변경 확정',false,!canConfirm,'gold')}</div>
+ </section></div>`
+}
+function abilityHint(m){
+ const a=d.fieldAbilitiesById.get(m.abilityId)
+ const b2=d.battle2AbilitiesById?.get(m.abilityId)
+ if(!a&&!b2)return '특성 없음'
+ const state=!m.hp?'기절':p.fight||g.round?(g.activeMon(p)?.uid===m.uid?'출전':'대기'):p.team[0]!==m?'대기':g.gas(p.region)&&m.abilityId!=='neutralizing-gas'?'필드 억제':a?.fieldEffectIds?.length?'선두 · 조건부':'전투 특성'
+ return [a?.nameKo||b2?.nameKo,state,...(a?.fieldEffectIds||[]).map(fieldEffectLabel),...(a?.battleEffectIds||[]).map(fieldEffectLabel),m.abilityId==='pickup'&&(m.held?'장착칸 사용 중':'빈 장착칸 · 반복 전투 제한'),m.harvestedBerry?'재생 열매 · 판매 불가':m.held&&!it(m.held)?.held?'운반 전용'+(count(p)>=24?' · 회수 공간 부족':''):''].filter(Boolean).join(' · ')
+}
+function landingTypes(id){
+ const z=g.zone.get(id)
+ return z?'<small class="route-note">'+esc(z.primaryTypes.map(k=>d.typesById.get(k)?.nameKo||k).join(' / '))+'</small>':''
+}
 function placementPopup(){
- return '<div class="dismiss"><div class="fly placement" style="right:'+place.right+'px;top:'+place.top+'px">'+[0,1,2].map(i=>btn('place:'+i,(i+1)+'번으로',false,p.team[i]?.status.trap?'soft':false)).join('')+'</div></div>'
+ const m=p.team.find(x=>x.uid===place.uid),skill=d.fieldSkillsById.get(m?.fieldSkillId)
+ if(!m||place.skill&&place.skill!==m.fieldSkillId){place=null;return ''}
+ const cd=fieldUiState(g,p,m,place.target).cooldownMs
+ if(place.skill&&skill){
+  const state=fieldUiState(g,p,m,place.target)
+  const notice='<p class="route-note">'+esc(place.error||state.summary)+'</p>'
+   if(skill.category!=='mobility'){const ok=g.fieldSkillPlan(p,m,m.fieldSkillId);return '<div class="shade"><section class="landing field-confirm"><h2>'+skill.nameKo+' 사용</h2><p>'+esc(hudName(m.spec))+' · '+esc(skillInfo(m.fieldSkillId))+'</p>'+notice+btn('field-confirm','사용 확정',false,!ok)+btn('field-cancel','취소')+'</section></div>'}
+  const targets=g.zones.filter(z=>g.fieldSkillPlan(p,m,m.fieldSkillId,z.id))
+  return '<div class="shade"><section class="landing field-landing"><h2>'+skill.nameKo+' 목적지</h2><div class="atlas">'+mapPins(g,p,false,'skill:'+m.uid+':'+(state.plan?place.target:''))+'</div><div class="field-targets">'+targets.map(z=>{const route=g.skillRoute(p,m.fieldSkillId,z.id);return btn('field-target:'+z.id,z.nameKo+' · '+route.castMs/1000+'초 / '+Math.floor(route.staminaCost),place.target===z.id)}).join('')+'</div><small class="field-path">'+(state.plan?(()=>{const route=g.skillRoute(p,m.fieldSkillId,place.target);return route?.path?(route.direction==='clockwise'?'시계 방향 · ':route.direction==='counterclockwise'?'반시계 방향 · ':'')+route.path.map(id=>g.zone.get(id)?.nameKo).join(' → '):''})():'')+'</small>'+notice+'<div class="field-confirm-row">'+btn('field-confirm',place.target?(g.zone.get(place.target)?.nameKo||'')+' 이동 확정':'목적지를 선택하세요',false,!state.plan) +btn('field-cancel','취소')+'</div></section></div>'
+ }
+ let skillButton=''
+ if(skill){
+  const movable=skill.category==='mobility'
+  const ok=movable?g.zones.some(z=>g.fieldSkillPlan(p,m,m.fieldSkillId,z.id)):g.fieldSkillPlan(p,m,m.fieldSkillId)
+  skillButton=btn('field-use',skill.nameKo+(cd>0?' · '+Math.ceil(cd/1000)+'초':movable?' · 목적지 선택':' · '+skill.castMs/1000+'초 / '+Math.floor(skill.staminaCost)),false,!ok)
+ }
+ const why=skill&&!(skill.category==='mobility'?g.zones.some(z=>g.fieldSkillPlan(p,m,m.fieldSkillId,z.id)):g.fieldSkillPlan(p,m,m.fieldSkillId))?fieldUiState(g,p,m,skill.category==='mobility'?g.zones.find(z=>g.skillRoute(p,m.fieldSkillId,z.id))?.id:null).reason:''
+ const title='<b>'+esc(hudName(m.spec))+'</b>'+(why?'<small class="route-note">'+esc(why==='목적지를 선택하세요'?'이 지역에서는 경로 없음':why)+'</small>':'')
+ const recallBtn=m.pendingMoveRecall?btn('open-recall','✦ 기술 떠올림',false,!g.recallableMoves(m).length,'gold'):''
+ return '<div class="dismiss"><div class="fly placement" style="right:'+Math.max(8,Math.min(place.right,gameWidth()-236))+'px;top:'+Math.max(8,Math.min(place.top,gameHeight()-360))+'px">'+title+recallBtn+skillButton+(m.held?.endsWith('-berry')?btn('field-eat','장착 열매 먹기'):'')+shiftButton(m)+'</div></div>'
 }
 function inspection(m){
  const held=it(m.held)
  const statuses=Object.keys(m.status).map(k=>statusNames[k]+' · '+(statusHelp[k]||'상태이상')).join('<br>')
- const evMap=m.ev||{},evLabels={H:'HP',A:'공격',B:'방어',C:'특공',D:'특방',S:'스피드'},evCfg=g.d.rules.growth?.effortValues
- const evDiv=evCfg?.pointsPerStat||8,evMax=evCfg?.maxTotal||510
- const evSum=Object.values(evMap).reduce((s,v)=>s+(v||0),0)
- const evParts=Object.entries(evLabels).filter(([k])=>(evMap[k]||0)>0).map(([k,lbl])=>`${lbl} ${evMap[k]}(+${Math.floor(evMap[k]/evDiv)})`)
- return '<div class="inspection"><div class="insp-grid"><div class="insp-radar">'+statsRadar(m)+'</div><div class="insp-info"><h2>'+esc(hudName(m.spec))+' <small>Lv.'+m.level+' · '+esc(m.nature.nameKo)+'</small></h2>'+
+ return '<div class="inspection"><div class="insp-grid"><div class="insp-radar">'+statsRadar(m,180,p.team.includes(m))+(p.team.includes(m)?'<small class="ev-key">● 노력치</small>':'')+'</div><div class="insp-info"><h2>'+esc(hudName(m.spec))+genderMark(m)+' <small>Lv.'+m.level+' · '+esc(m.nature.nameKo)+'</small></h2>'+
  (m.megaForm?'<p class="mega-summary">✦ 메가진화 활성화 중</p>':'')+
  (m.teraType?'<p class="tera-summary t-'+m.teraType+'">✦ 테라스탈 ('+d.typesById.get(m.teraType).nameKo+' 단일 타입)</p>':'')+
+ (p.team.includes(m)?'<p class="field-readout">'+inspectionAbility(m)+(m.fieldSkillId?'<br>'+esc(d.fieldSkillsById.get(m.fieldSkillId)?.nameKo+' · '+skillInfo(m.fieldSkillId)):'')+'</p>':'')+
  '<p class="xp-summary">경험치 '+(m.level>=(g.g?.levelCurve?.cap||100)?'MAX':m.xp+' / '+g.nextLevelXp(m))+'</p>'+
- '<p class="ev-summary">노력치 '+evSum+' / '+evMax+(evParts.length?'<br>'+evParts.join(' · '):' · 없음')+'</p>'+
+
  '<p class="held-summary">'+(held?img(held.icon)+esc(held.nameKo)+' · '+esc(describe(held)):'지닌 도구 없음')+'</p>'+
  '<p class="st-summary">'+(statuses||'상태 양호')+'</p></div></div></div>'
 }
@@ -1362,10 +1945,12 @@ root.onmouseout=e=>{
  if(card&&!card.contains?.(e.relatedTarget)){clearTimeout(hoverTimer);if(hovered!=null){hovered=null;if(p&&!movie)draw()}}
 }
 function applyDrop(m,mode){
+ if(g.isStaminaDrink(item))return draw()
+ if(!p.team.includes(m)||!p.bag[item]||(mode==='give'?(!it(item)?.held||g.round||p.fight):!g.usable(p,m,item))){pop=null;g.note('현재 이 대상에게 적용할 수 없습니다.');return draw()}
  if(tut)tut.usedBag=true
  if(mode==='give')g.order(p,'give',m,item)
  else if(item==='nature-mint'){pop={mode:'nature',target:m};return}
- else if(g.round||p?.fight?.league)finalChoice({kind:'item',id:item,m})
+ else if(g.round||p?.fight)finalChoice({kind:'item',id:item,m})
  else if(item==='attack-mint')g.use(p,m,item)
  else{g.order(p,'useItem',m,item);if(tut)tut.waiting=false}
  pop=item=null
@@ -1376,7 +1961,7 @@ function clearDragHints(){
  for(const el of root.querySelectorAll?.('.drag-over')||[])el.classList?.remove?.('drag-over')
 }
 root.ondragstart=e=>{
- if(p?.out){e.preventDefault();return}
+ if(p?.out||p&&g.inPresentation(p)){e.preventDefault();return}
  const source=e.target.closest?.('[data-item]')
  if(source&&!source.disabled&&!movie&&!paused){
   clearTimeout(hoverTimer);hovered=null;dragging=true
@@ -1403,7 +1988,7 @@ root.ondragend=()=>clearDragHints()
 root.ondrop=e=>{
  const slot=e.target.closest?.('[data-slot]')
  clearDragHints()
- if(!slot||!p||p.out||movie||paused)return
+ if(!slot||!p||p.out||movie||paused||g.inPresentation(p))return
  e.preventDefault()
  const id=e.dataTransfer.getData('application/x-island-item')
  if(id){
@@ -1412,12 +1997,12 @@ root.ondrop=e=>{
    if(tid!=='give-item'&&tid!=='use-item')return nudgeTutorial()
   }
   const m=p.team[+slot.dataset.slot]
-  if(!m||!it(id)||!p.bag[id]||p.fight||p.busy&&p.busy.kind!=='search')return
-  const use=g.usable(p,m,id),give=it(id).held&&!g.round
+  if(!m||!it(id)||g.isStaminaDrink(id)||!p.bag[id]||p.busy&&p.busy.kind!=='search'||p.fight?.phase==='replace')return
+  const use=g.usable(p,m,id),give=it(id).held&&!g.round&&!p.fight
   if(!use&&!give){g.note('이 포켓몬에게 사용할 수 없다.');return draw()}
   item=id
   if(use&&give){
-   pop={mode:'drop',target:m,right:Math.max(8,window.innerWidth-e.clientX),top:Math.max(8,Math.min(e.clientY,window.innerHeight-175))}
+   pop={mode:'drop',target:m,right:Math.max(8,gameWidth()-(e.clientX/gameScale)),top:Math.max(8,Math.min((e.clientY/gameScale),gameHeight()-175))}
   }else applyDrop(m,give?'give':'useItem')
   return draw()
  }
@@ -1437,19 +2022,20 @@ root.addEventListener?.('scroll',e=>{
  narrAtBottom=(list.scrollHeight-list.clientHeight-list.scrollTop)<=14
 },true)
 function popup(){
- if(pop.mode==='fly'){
-  const dest=pop.selected&&g.zone.get(pop.selected)
-  return '<div class="shade"><section class="landing fly-landing"><h2>'+img(it('fly-ticket').icon)+'공중날기 지역 선택</h2><p class="drop-hint">이동할 지역을 지도에서 고르세요. (시전 4초 · 착지 시 주변에 소리가 울립니다)</p><div class="atlas">'+mapPins(g,p,false,'fly:'+(pop.selected||''))+'</div><div class="row">'+btn('fly-cancel','취소')+btn('fly-confirm',dest?dest.nameKo+'(으)로 공중날기 4초':'지역을 선택하세요',false,!dest,'gold')+'</div></section></div>'
- }
- if(pop.mode==='drop')return '<div class="dismiss"><div class="fly" style="right:'+Math.min(window.innerWidth-205,pop.right)+'px;top:'+pop.top+'px"><b>'+esc(hudName(pop.target.spec))+' · '+it(item).nameKo+'</b>'+btn('manual','사용한다')+btn('give','건네준다')+'</div></div>'
+ if(pop.mode==='captureReplace')return '<div class="shade"><section class="targets"><h2>포획 시 교체할 포켓몬 · '+secs(p.fight.deadline)+'</h2><div>'+p.team.map(m=>btn('catch-replace:'+m.uid,art(m.spec)+esc(hudName(m.spec)),false,!!(m.hp&&m.status.trap))).join('')+'</div><p>교체 대상을 확정하면 볼을 던집니다.</p></section></div>'
+ if(pop.mode==='drop')return '<div class="dismiss"><div class="fly" style="right:'+Math.min(gameWidth()-205,pop.right)+'px;top:'+pop.top+'px"><b>'+esc(hudName(pop.target.spec))+' · '+it(item).nameKo+'</b>'+btn('manual','사용한다'+(it(item).manualUseMs?' '+it(item).manualUseMs/1000+'초':''),false,!g.usable(p,pop.target,item))+btn('give','건네준다 · 즉시',false,!!(g.round||p.fight))+'</div></div>'
  if(pop.mode==="nature")return mintMenu()
  const k=it(item),ms=k.manualUseMs||k.alternateUse?.manualUseMs||k.berryUseMs,qty=p.bag[item]||0
- const flyBound=k.effect?.kind==='fly'&&p.bound>g.time&&!p.region.closed
- const inTurnBattle=!!(g.round||p?.fight?.league)
- const canManual=k.effect?.kind==='fly'?!inTurnBattle:(!!ms||k.category==='mint')
+ const inTurnBattle=!!(g.round||p?.fight)
+ const canManual=!!ms||k.category==='mint'
  const batchBtn=!inTurnBattle&&k.category==='growth'&&qty>1?btn('manual-all','모두 사용 (×'+qty+') '+(ms/1000)+'초',false,false,'batch-btn'):''
- if(!pop.mode)return `<div class="dismiss"><div class="fly" style="right:${pop.right}px;top:${pop.top}px"><b>${k.nameKo}</b><small>${describe(k)}</small>${btn('manual','사용한다'+(ms&&!inTurnBattle?' '+ms/1000+'초':''),false,flyBound?'soft':!canManual)}${batchBtn}${btn('give','건네준다',false,!k.held||inTurnBattle)}${inTurnBattle||k.category==='badge'?'':btn('sell','판매 +'+k.sell+' P',false,false,k.category==='treasure'?'gold':'')+btn('discard','버리기')}</div></div>`
- return `<div class="shade"><section class="targets"><h2>${k.nameKo} · ${pop.mode==='give'?'건네준다':pop.mode==='useAll'?'모두 사용 (×'+qty+')':'사용한다'}</h2>${[0,3].map(i=>p.team.length>i?'<h3>'+(i?'박스':'선출')+'</h3><div>'+p.team.slice(i,i+3).map(m=>btn('recipient:'+m.uid,art(m.spec)+esc(hudName(m.spec))+'<br>Lv.'+m.level+' · HP '+m.hp+'/'+m.max+'<br>'+(it(m.held)?.nameKo||'미장착'),false,(pop.mode==='useItem'||pop.mode==='useAll')&&!g.usable(p,m,item))).join('')+'</div>':'').join('')}<p>빈 곳을 누르면 취소</p></section></div>`
+ if(!pop.mode)return `<div class="dismiss"><div class="fly" style="right:${pop.right}px;top:${pop.top}px"><b>${k.nameKo}</b><small>${describe(k)}</small>${btn('manual','사용한다'+(ms&&!inTurnBattle?' '+ms/1000+'초':''),false,!canManual)}${batchBtn}${btn('give','건네준다 · 즉시',false,!k.held||inTurnBattle)}${inTurnBattle||k.category==='badge'?'':btn('sell','판매 +'+k.sell+' P',false,false,k.category==='treasure'?'gold':'')+btn('discard','버리기')}</div></div>`
+ return `<div class="shade"><section class="targets"><h2>${k.nameKo} · ${pop.mode==='give'?'건네준다':pop.mode==='useAll'?'모두 사용 (×'+qty+')':'사용한다'}</h2>${[0,1].map(i=>p.team.length>i?'<h3>'+(i?'대기':'선두')+'</h3><div>'+p.team.slice(i,i?6:1).map(m=>btn('recipient:'+m.uid,art(m.spec)+esc(hudName(m.spec))+'<br>Lv.'+m.level+' · HP '+m.hp+'/'+m.max+'<br>'+(it(m.held)?.nameKo||'미장착'),false,(pop.mode==='useItem'||pop.mode==='useAll')&&!g.usable(p,m,item))).join('')+'</div>':'').join('')}<p>빈 곳을 누르면 취소</p></section></div>`
+}
+function requestBall(id){
+ if(!p.fight?.wild||p.fight.wild.noCapture||activeChoice()||p.fight.phase==='replace')return
+ if(p.team.length===6&&!g.deferCapture(p)){item=id;pop={mode:'captureReplace'};return}
+ g.choose(p,{kind:'ball',id});if(tut)tut.waiting=false
 }
 root.oninput=e=>{
  if(e.target.dataset?.volKey){
@@ -1476,6 +2062,19 @@ root.oninput=e=>{
 root.onchange=e=>{if(e.target.id==='room-name'&&room&&!p)roomRequest('profile',{name:nickname})}
 
 root.onclick=e=>{
+ const hit=e.target.closest?.('button')?.dataset?.a
+ if(shiftMode){
+  const mode=shiftMode;shiftMode=null
+  const to=p.team.findIndex(m=>'pick:'+m.uid===hit)
+  if(canShift(mode,to))g.swapParty(p,mode.from,to)
+  return draw()
+ }
+ if(hit==='stamina-info'){
+  meterPinned=!meterPinned
+  updateMeter(!meterPinned)
+  return
+ }
+ if(meterPinned){meterPinned=false;updateMeter()}
  const curScreen=()=>p?draw():room?roomScreen():lobby()
  if(soundOpen&&!e.target.closest?.('.sound-wrap')){
   soundOpen=false
@@ -1496,47 +2095,73 @@ root.onclick=e=>{
  if(preAct==='sound-reset'){Object.assign(soundVol,DEFAULT_VOL);mute=false;saveSoundPrefs();if(p)syncMusic();audio('selectConfirm');return curScreen()}
  if(preAct==='mute'){mute=!mute;saveSoundPrefs();if(p)syncMusic();audio('selectConfirm');return curScreen()}
  if(preAct==='faction-toggle'){factionOpen=!factionOpen;soundOpen=false;audio('menu');return curScreen()}
+ if(preAct==='battle-info'){battleInfoOpen=!battleInfoOpen;audio('menu');return curScreen()}
+ if(preAct==='battle-info-close'){battleInfoOpen=false;audio('selectConfirm');return curScreen()}
+ if(e.target?.dataset?.a==='battle-info-close'&&e.target.classList?.contains('shade')){battleInfoOpen=false;return curScreen()}
  if(preAct==='narr-toggle'){narrExpanded=!narrExpanded;audio('selectConfirm');return curScreen()}
  if(tut&&!movie&&!tut.complete&&b){
   const [chkAct,chkId]=(b.dataset?.a||'').split(':')
   const soft=b.disabled||b.getAttribute?.('aria-disabled')==='true'
   if(!soft&&!tutorialAllows(chkAct,chkId))return nudgeTutorial()
  }
- if(place&&!movie){
-  const dest=b?.dataset.a?.match(/^place:([0-2])$/)
-  const softBlocked=b?.disabled||b?.getAttribute?.('aria-disabled')==='true'
-  if(dest&&softBlocked&&p?.team[+dest[1]]?.status?.trap){
-   const trapped=p.team[+dest[1]]
-   place=null
-   showStatusBlock('trap',hudName(trapped.spec)+'은(는) 구속 상태이므로 교체할 수 없다!',trapped.uid)
-   return
+ if(teachUi&&!movie){
+  const [cmd,key]=(b?.dataset.a||'').split(':')
+  const m=p.team.find(x=>x.uid===teachUi.uid)
+  if(cmd==='teach-filter'){teachUi.filter=key;return draw()}
+  if(cmd==='teach-slot'){teachUi.slot=+key;return draw()}
+  if(cmd==='teach-move'){teachUi.moveId=key;return draw()}
+  if(cmd==='teach-confirm'&&m&&teachUi.moveId){
+   const src=teachUi.source
+   if(src==='npc')g.resolveRegionEvent(p,{kind:'teach',uid:m.uid,moveId:teachUi.moveId,slot:teachUi.slot??0})
+   else g.teachMove(p,m,teachUi.moveId,teachUi.slot??0,src)
+   teachUi=null;return draw()
   }
-  if(dest&&!softBlocked)g.swapParty(p,p.team.findIndex(m=>m.uid===place.uid),+dest[1])
+  if(cmd==='teach-cancel'){
+   if(teachUi.source==='npc')g.resolveRegionEvent(p,{kind:'cancel'})
+   teachUi=null;return draw()
+  }
+  return
+ }
+ if(abilityUi&&!movie){
+  const [cmd,key]=(b?.dataset.a||'').split(':')
+  const m=p.team.find(x=>x.uid===abilityUi.uid)
+  if(cmd==='ab-pick'){abilityUi.abilityId=key;return draw()}
+  if(cmd==='ab-confirm'&&m&&abilityUi.abilityId){
+   if(abilityUi.source==='npc')g.resolveRegionEvent(p,{kind:'ability',uid:m.uid,abilityId:abilityUi.abilityId})
+   else g.changeAbility(p,m,abilityUi.abilityId,'patch')
+   abilityUi=null;return draw()
+  }
+  if(cmd==='ab-cancel'){
+   if(abilityUi.source==='npc')g.resolveRegionEvent(p,{kind:'cancel'})
+   abilityUi=null;return draw()
+  }
+  return
+ }
+ if(place&&!movie){
+  const command=b?.dataset.a||'',m=p.team.find(x=>x.uid===place.uid),skill=d.fieldSkillsById.get(m?.fieldSkillId)
+  if(command==='open-recall'&&m&&m.pendingMoveRecall&&!b.disabled){teachUi={source:'recall',uid:m.uid,slot:0,moveId:null,filter:'all'};place=null;return draw()}
+  if(command==='field-use'&&m&&skill&&!b.disabled){place.skill=m.fieldSkillId;place.error=null;return draw()}
+  if(command.startsWith('field-target:')&&m&&skill&&!b.disabled){place.target=command.slice(13);place.error=null;return draw()}
+  if(command==='field-confirm'&&m&&skill&&(skill.category!=='mobility'||place.target)&&!b.disabled){if(p.out||p.regionEvent||place.skill!==m.fieldSkillId||!fieldUiState(g,p,m,place.target).plan)return draw();if(g.fieldSkill(p,m.uid,m.fieldSkillId,place.target||null)===false)place.error='사용 실패 · 조건을 다시 확인하세요';else place=null;return draw()}
+  if(command==='field-eat'&&m){g.eatHeld(p,m.uid);place=null;return draw()}
+  if(command==='party-shift'&&m&&!b.disabled){
+   const mode=shiftSnapshot(m)
+   if(p.team.some((_,i)=>canShift(mode,i)))shiftMode=mode
+  }
   place=null;return draw()
  }
  if(pop&&!movie){
   const [cmd,key]=(b?.dataset.a||'').split(':')
   const softDisabled=b?.disabled||b?.getAttribute?.('aria-disabled')==='true'
-  if(pop.mode==='fly'){
-   if(softDisabled&&cmd==='fly-pick'&&p.bound>g.time&&!p.region.closed){pop=item=null;showStatusBlock('trap','구속 상태이므로 '+secs(p.bound)+' 동안 공중날기를 사용할 수 없다!');return}
-   if(cmd==='fly-pick'&&!softDisabled){pop.selected=g.zones[+key]?.id||'';return draw()}
-   if(cmd==='fly-confirm'&&pop.selected){
-    const zDest=g.zone.get(pop.selected)
-    if(zDest)g.order(p,'useItem',zDest,'fly-ticket')
-    pop=item=null;return draw()
-   }
-   if(cmd==='fly-cancel'||!cmd){pop=item=null;return draw()}
-   return
+  if(pop.mode==='captureReplace'){
+   if(cmd==='catch-replace'&&!softDisabled)g.choose(p,{kind:'ball',id:item,replace:p.team.find(m=>m.uid===+key)})
+   pop=item=null;return draw()
   }
   if(pop.mode==='drop'&&(cmd==='manual'||cmd==='give')){applyDrop(pop.target,cmd==='give'?'give':'useItem');return draw()}
-  if(cmd==='manual'&&softDisabled&&it(item)?.effect?.kind==='fly'&&p.bound>g.time&&!p.region.closed){
-   pop=item=null;showStatusBlock('trap','구속 상태이므로 '+secs(p.bound)+' 동안 공중날기를 사용할 수 없다!');return
-  }
-  if(!softDisabled&&cmd==='manual'&&it(item)?.effect?.kind==='fly'&&!g.round&&!p?.fight?.league){pop.mode='fly';pop.selected='';return draw()}
   if(!softDisabled&&cmd==='manual-all'){pop.mode='useAll';return draw()}
   if(!softDisabled&&(cmd==='manual'||cmd==='give')){pop.mode=cmd==='give'?'give':'useItem';return draw()}
   if(cmd==='nature'){
-   if(g.round||p?.fight?.league){finalChoice({kind:'item',id:item,m:pop.target,nature:d.natures[+key]});if(tut)tut.waiting=false}
+   if(g.round||p?.fight){finalChoice({kind:'item',id:item,m:pop.target,nature:d.natures[+key]});if(tut)tut.waiting=false}
    else g.use(p,pop.target,item,d.natures[+key])
   }
   if(cmd==='sell'){if(tut)tut.usedBag=true;g.trade(p,item,false)}
@@ -1545,8 +2170,9 @@ root.onclick=e=>{
    if(tut)tut.usedBag=true
    const m=p.team.find(x=>x.uid===+key)
    if(item==='nature-mint'){pop.mode='nature';pop.target=m;return draw()}
-   if(g.round||p?.fight?.league){if(g.usable(p,m,item)){finalChoice({kind:'item',id:item,m});if(tut)tut.waiting=false}}
-   else if(item==='attack-mint')g.use(p,m,item)
+   if(item==='omni-tm'){teachUi={source:'omni-tm',uid:m.uid,slot:0,moveId:null,filter:'all'};pop=item=null;return draw()}
+   if(item==='ability-patch'){abilityUi={source:'patch',uid:m.uid,abilityId:m.abilityId};pop=item=null;return draw()}
+   if(g.round||p?.fight){if(g.usable(p,m,item)){finalChoice({kind:'item',id:item,m});if(tut)tut.waiting=false}}
    else{g.order(p,pop.mode==='useAll'?'useItem':pop.mode,m,item,pop.mode==='useAll'?(p.bag[item]||1):1);if(tut&&pop.mode!=='give')tut.waiting=false}
   }
   pop=item=null;return draw()
@@ -1554,7 +2180,7 @@ root.onclick=e=>{
  if(b?.disabled||b?.getAttribute?.('aria-disabled')==='true'){
   const [da,did]=(b.dataset?.a||'').split(':')
   if(da==='move'&&p&&!p.out&&p.bound>g.time&&!p.region.closed){showStatusBlock('trap','구속 상태이므로 '+secs(p.bound)+' 동안 이동할 수 없다!');return}
-  if(da==='switch'&&(g.round||p?.fight?.league)&&p?.team[0]?.status?.trap){showStatusBlock('trap',hudName(p.team[0].spec)+'은(는) 구속 상태이므로 교체할 수 없다!',p.team[0].uid);return}
+  if(da==='switch'&&(g.round?!g.canLeave(p?.team[0],p):p?.fight?.league&&p?.team[0]?.status?.trap)){showStatusBlock('trap',hudName(p.team[0].spec)+'은(는) 구속 상태이므로 교체할 수 없다!',p.team[0].uid);return}
   if(da==='throw'&&sel?.status?.trap){showStatusBlock('trap',hudName(sel.spec)+'은(는) 구속 상태이므로 교체할 수 없다!',sel.uid);return}
   if(da==='place'&&p?.team[+did]?.status?.trap){showStatusBlock('trap',hudName(p.team[+did].spec)+'은(는) 구속 상태이므로 교체할 수 없다!',p.team[+did].uid);return}
   audio('error');return
@@ -1562,7 +2188,8 @@ root.onclick=e=>{
  if(!b)return
  const [a,id]=b.dataset.a.split(':')
  const movieAllowed=['dex','itemsDex','pause','watch','home','room-leave','tut-skip','tut-min','map-zoom','map-zoom-close'].includes(a)
- if(movie&&!movieAllowed)return
+ if((movie||p&&g.inPresentation(p))&&!movieAllowed)return
+ if(p?.fight?.pendingCapture&&!['pause','home'].includes(a))return
  audio(['dex','itemsDex','shop','start','room-create','room-join','item'].includes(a)?'menu':'selectConfirm')
  if(a==='dex'||a==='itemsDex')return openBook(a)
  if(a==='credits')return openCredits()
@@ -1580,8 +2207,46 @@ root.onclick=e=>{
  if(a==='tut-finish-play'&&tut){level='youngster';reset();landing='forest';return lobby()}
  if(p?.regionEvent&&!movie){
   if(a==='revent-pick'){g.resolveRegionEvent(p,{kind:'pick',uid:+id});return draw()}
-  if(a==='revent-flip'){g.resolveRegionEvent(p,{kind:'flip',uid:+id});return draw()}
   if(a==='revent-xp'){g.resolveRegionEvent(p,{kind:'xp'});return draw()}
+  if(a==='revent-accept'&&p.regionEvent){
+   if(p.regionEvent.kind==='nurseJoy'){
+    const elig=p.team.filter(m=>!m.hp||m.hp<m.max||Object.keys(m.status).length)
+    if(elig.length===1){g.resolveRegionEvent(p,{kind:'pick',uid:elig[0].uid});return draw()}
+    p.regionEvent.accepted=true
+    return draw()
+   }
+   p.regionEvent.accepted=true
+   if(p.regionEvent.kind==='moveTutor'){
+    const elig=p.team.filter(m=>m.hp&&g.teachableMoves(m).length)
+    if(elig.length===1){teachUi={source:'npc',uid:elig[0].uid,slot:0,moveId:null,filter:'all'}}
+   }else if(p.regionEvent.kind==='abilityNpc'){
+    const elig=p.team.filter(m=>m.hp&&!m.megaForm&&g.availableAbilities(m,false).length>=2)
+    if(elig.length===1){abilityUi={source:'npc',uid:elig[0].uid,abilityId:elig[0].abilityId}}
+   }
+   return draw()
+  }
+  if(a==='revent-steven-take'){g.resolveRegionEvent(p,{kind:'take'});return draw()}
+  if(a==='revent-hex-buy'){g.resolveRegionEvent(p,{kind:'buy'});return draw()}
+  if(a==='revent-cheryl-rest'){g.resolveRegionEvent(p,{kind:'rest'});return draw()}
+  if(a==='revent-ballguy-take'){g.resolveRegionEvent(p,{kind:'take'});return draw()}
+  if(a==='revent-ansha-give'){g.resolveRegionEvent(p,{kind:'give',itemId:id});return draw()}
+  if(a==='revent-briney-sail'){g.resolveRegionEvent(p,{kind:'sail',regionId:id});return draw()}
+  if(a==='revent-lana-fish'){g.resolveRegionEvent(p,{kind:'fish',itemId:id});return draw()}
+  if(a==='revent-caraliss-put'){g.resolveRegionEvent(p,{kind:'put',itemId:id});return draw()}
+  if(a==='revent-canari-start'){g.resolveRegionEvent(p,{kind:'start'});return draw()}
+  if(a==='revent-canari-answer'){g.resolveRegionEvent(p,{kind:'answer',val:id==='true'});return draw()}
+  if(a==='revent-cynthia-start'){g.resolveRegionEvent(p,{kind:'start'});return draw()}
+  if(a==='revent-erika-scent'){g.resolveRegionEvent(p,{kind:'scent',scent:id});return draw()}
+  if(a==='revent-kiawe-dance'){g.resolveRegionEvent(p,{kind:'dance',uid:+id});return draw()}
+  if(a==='revent-brycen-challenge'){g.resolveRegionEvent(p,{kind:'challenge'});return draw()}
+  if(a==='revent-janine-buy'){g.resolveRegionEvent(p,{kind:'buy'});return draw()}
+  if(a==='revent-n-offer'){nOfferId=id;return draw()}
+  if(a==='revent-n-give'){nGiveUid=+id;return draw()}
+  if(a==='revent-n-trade'&&nOfferId&&nGiveUid!=null){g.resolveRegionEvent(p,{kind:'trade',offerId:nOfferId,giveUid:nGiveUid});nOfferId=null;nGiveUid=null;return draw()}
+  if(a==='revent-n-refuse'){g.resolveRegionEvent(p,{kind:'refuse'});nOfferId=null;nGiveUid=null;return draw()}
+  if(a==='revent-elm-take'){g.resolveRegionEvent(p,{kind:'take'});return draw()}
+  if(a==='revent-tutor-pick'){teachUi={source:'npc',uid:+id,slot:0,moveId:null,filter:'all'};return draw()}
+  if(a==='revent-ab-pick'){const tm=p.team.find(x=>x.uid===+id);if(tm&&!tm.megaForm)abilityUi={source:'npc',uid:tm.uid,abilityId:tm.abilityId};return draw()}
   if(a==='revent-challenge'){g.resolveRegionEvent(p,{kind:'challenge'});return draw()}
   if(a==='revent-adopt'){g.resolveRegionEvent(p,{kind:'adopt',uid:+id});return draw()}
   if(a==='revent-skip'){g.resolveRegionEvent(p,{kind:'skip'});return draw()}
@@ -1647,7 +2312,7 @@ root.onclick=e=>{
  if(a==='landing'){landing=g.zones[+id].id;return lobby()}
  if(a==='landing-cancel'){landing=null;return lobby()}
  if(a!=='deploy'&&a!=='practice')return lobby()
- g.start(nickname.trim()||'트레이너',trainers[avatar],g.options[starter],mode,level,landing||'forest');landing=null;p=g.me
+ g.start(nickname.trim()||'트레이너',trainers[avatar],g.options[starter],mode,level,landing||'forest');g.localCapturePresentation=!room;landing=null;p=g.me
  tut=a==='deploy'&&level==='tutorial'?{step:0,waiting:true,complete:false}:null
  if(tut)prepareTutorialStep();else if(a==='practice')practice();else g.action(p,'search')
  return draw()
@@ -1657,35 +2322,43 @@ root.onclick=e=>{
  if(paused||(g.done&&!p?.fight?.league))return draw()
  if(a==='pick'){
   sel=p.team.find(m=>m.uid===+id)||sel
-  if(!p.fight&&!g.round&&(!p.busy||p.busy.kind==='search')&&p.team.indexOf(sel)>=3){
-   const box=b.getBoundingClientRect()
-   const above=box.bottom+4>window.innerHeight-160
-   place={uid:sel.uid,right:Math.max(8,window.innerWidth-box.right),top:above?Math.max(8,box.top-124):box.bottom+4}
+  if(!p.fight&&!g.round&&(!p.busy||p.busy.kind==='search')&&sel?.hp){
+   const box=logicalBox(b.getBoundingClientRect())
+   const above=box.bottom+4>gameHeight()-160
+   place={uid:sel.uid,right:Math.max(8,gameWidth()-box.right),top:above?Math.max(8,box.top-124):box.bottom+4}
   }
  }
  if(a==='enemy')target=g.players[+id]
  if(a==='move'){g.order(p,'move',g.zones[+id]);mapZoomOpen=false;if(tut)tut.waiting=false}
  if(a==='stealth')g.order(p,'stealth')
- if(a==='qball'&&p.fight?.wild&&!p.fight.wild.noCapture){g.choose(p,{kind:'ball',id});if(tut)tut.waiting=false}
+ if(a==='rest')g.setRest(p)
+ if(a==='resume')g.resume(p)
+ if(a==='emerge')g.emerge(p)
+ if(a==='qball'&&p.fight?.wild&&!p.fight.wild.noCapture)requestBall(id)
  if(a==='item'){
+ if(g.isStaminaDrink(id)){if(g.drinkAvailable(p,id))g.order(p,'useItem',p.team[0],id);pop=item=null;return draw()}
  item=id
- if(!p.fight||p.fight.league){
-  const box=b.getBoundingClientRect()
-  const right=Math.min(window.innerWidth-210,window.innerWidth-box.left+6)
-  const top=Math.max(4,Math.min(window.innerHeight-280,box.top))
+ if(!p.fight||it(id).category!=='ball'){
+  const box=logicalBox(b.getBoundingClientRect())
+  const right=Math.min(gameWidth()-210,gameWidth()-box.left+6)
+  const top=Math.max(4,Math.min(gameHeight()-280,box.top))
   pop={right,top}
  }
- if(p.fight?.wild){
-  g.choose(p,{kind:'ball',id});if(tut)tut.waiting=false
- }
+ if(p.fight?.wild&&it(id).category==='ball')requestBall(id)
  }
  if(a==='raid-attack'){g.attackRaid(p);return draw()}
  if(a==='gym-challenge'){g.challengeGym(p);if(tut)tut.waiting=false;return draw()}
  if(a==='elite-challenge'){g.challengeElite(p);return draw()}
  if(a==='surrender'&&p.fight?.league){room?sendPlay('chooseLeague',[{kind:'surrender'}]):g.chooseLeague(p,{kind:'surrender'});return draw()}
- if(a==='confirm'){g.choose(p,{kind:'attack',m:sel});if(tut)tut.waiting=false}
+ if(a==='mv'&&(g.round||p?.fight)){
+  const slot=id==='struggle'?'struggle':+id
+  if(g.round&&target){finalChoice({kind:'attack',target,slot});if(tut)tut.waiting=false}
+  else if(p?.fight?.league){finalChoice({kind:'attack',slot});if(tut)tut.waiting=false}
+  else if(p?.fight){g.choose(p,{kind:'attack',slot});if(tut)tut.waiting=false}
+ }
+ if(a==='confirm'){g.choose(p,{kind:'attack'});if(tut)tut.waiting=false}
  if(a==='flee')g.choose(p,{kind:'flee'})
- if(g.round||p?.fight?.league){
+ if(g.round||p?.fight){
  if(a==='attack'&&(target||p?.fight?.league)){finalChoice({kind:a,target});if(tut)tut.waiting=false}
  if(a==='switch'){finalChoice({kind:a,m:sel});if(tut)tut.waiting=false}
  if(a==='use'&&g.usable(p,sel,item)){finalChoice({kind:'item',id:item,m:sel});if(tut)tut.waiting=false}
@@ -1719,13 +2392,19 @@ setInterval(()=>{
  if(g.scenes.length||g.done||f!==p.fight||seq!==f?.sequence||r!==g.round){speed=1;break}
  }
  if(!g.scenes.length)g.sounds.splice(0).forEach(audio)
+ const sideTick=Math.floor(Date.now()/5000)
+ if(sideTick!==lastSidePageTick){lastSidePageTick=sideTick}
  footsteps()
  draw()
 },100)
 window.addEventListener?.('keydown',e=>{
  if(e.key==='Escape'){
+  if(e.defaultPrevented||document.querySelector('dialog[open]'))return
+  if(shiftMode){shiftMode=null;return draw()}
+  if(meterPinned||document.querySelector('#meter-tip')?.matches?.(':popover-open')){meterPinned=false;updateMeter(true);return}
   if(soundOpen){soundOpen=false;return p?draw():room?roomScreen():lobby()}
   if(factionOpen){factionOpen=false;return p?draw():null}
+  if(battleInfoOpen){battleInfoOpen=false;return p?draw():null}
   if(pop){pop=item=null;return p?draw():null}
   if(mapZoomOpen){mapZoomOpen=false;return p?draw():null}
   if(place){place=null;return p?draw():null}
@@ -1733,7 +2412,7 @@ window.addEventListener?.('keydown',e=>{
   return
  }
  if(e.ctrlKey||e.metaKey||e.altKey||e.target?.matches?.('input,textarea,select'))return
- if(!p||g.done||book||helpDialog)return
+ if(shiftMode||!p||g.done||book||helpDialog)return
  const k=e.key?.toLowerCase()
  if(k==='n'){narrExpanded=!narrExpanded;draw();return}
  if(k==='m'&&!p.fight&&!g.round){mapZoomOpen=!mapZoomOpen;draw();return}
@@ -1748,7 +2427,7 @@ window.addEventListener?.('keydown',e=>{
   return
  }
  if(e.key===' '||e.key==='Enter'){
-  const primary=root.querySelector?.('#action [data-a="confirm"]:not(:disabled), #action [data-a="attack"]:not(:disabled)')
+  const primary=root.querySelector?.('#action [data-a^="mv:"]:not(:disabled), #action [data-a="confirm"]:not(:disabled), #action [data-a="attack"]:not(:disabled)')
   if(primary){e.preventDefault();primary.click?.()}
  }
 })
@@ -1798,7 +2477,7 @@ function describe(k){
  if(k.effect.kind==='boostStats')return '지정 능력치 '+k.effect.stats.map(k=>({A:'공격',B:'방어',C:'특공',D:'특방',S:'스피드'})[k]).join('/')+' ×'+k.effect.multiplier
  const e=k.effect,t=d.typesById.get(e.type)?.nameKo||'',cures=(e.cures||e.clear||[]).map(s=>statusNames[s]||'주요 상태').join(' · ')
  return ({
- capture:'야생전에서 사용',gainExperience:'경험치 +'+e.amount,evolve:'조건 충족 시 진화',componentDamage:t+' 공격 ×'+e.multiplier,
+ restoreStamina:'스태미너 +'+e.amount,capture:'야생전에서 사용',gainExperience:'경험치 +'+e.amount,evolve:'조건 충족 시 진화',componentDamage:t+' 공격 ×'+e.multiplier,
  changeNatureModifiers:'성격 보정 변경',heal:'HP +'+(e.hp||e.hpRatio*100+'%')+' '+cures,
  clearStatus:cures+' 치료',boostStats:'조건 충족 시 '+e.stats?.join('/')+' ×'+e.multiplier,
  damageAndRecoil:'피해 ×1.3 · 반동 10%',physicalRetaliation:'물리 피격 시 반격',prevent:'특정 효과 방지',
@@ -1835,16 +2514,25 @@ function stageView(z,f,q,r,a,opponents,view=p){
  if(opponents){
  const oppParty=f?.villain||f?.league
  const useFinal=r||!!f?.league
- const lead=useFinal?view.team[0]:(view===p&&sel?.hp&&p.team.indexOf(sel)<3?sel:(view.team.slice(0,3).find(x=>x.hp)||view.team[0]))
+ const lead=useFinal?view.team[0]:g.activeMon(view)||view.team[0]
  const near=backMon(lead)
  const dots=oppParty?'<div class="opp-roster">'+oppParty.team.map(x=>'<i class="'+(x.hp?'on':'off')+'">●</i>').join('')+'</div>':''
  const cap=view.choice&&!useFinal?'상대가 선택하고 있다…':(rawMsg&&!rawMsg.endsWith('조우!')?rawMsg:oppParty?oppParty.nameKo+'과(와) 대결 중!':f?.wild?.sycamore?'플라타느 박사의 '+hudName(f.wild.spec)+'과(와) 대결 중!':hudName(lead.spec)+', 어떻게 할까?')
  const manyFoes=!!r&&g.alive.length-1>=4
- return `<div class="versus ${useFinal?'showdown':''}">${q?img('sprites/trainers/'+q.avatar+'.png','rival'):oppParty?img('sprites/trainers/'+oppParty.avatar+'.png','rival'):f?.wild?.sycamore?img('sprites/trainers/sycamore.png','rival'):''}${near}<div class="enemies${manyFoes?' many-foes':''}">${opponents}${dots}</div></div>${narrationBarHtml(cap,view)}`
+ const battle=r?g.finalBattle:f
+ const allySide=battle?.sides?.['p:'+view.i]
+ const foeSide=battle?.sides?.[q?'p:'+q.i:'foe']
+ const allySideHtml=battleInfoOpen?sideColHtml(allySide,'is-ally'):''
+ const foeSideHtml=battleInfoOpen&&!manyFoes?sideColHtml(foeSide,'is-foe'):''
+ const allyRanksHtml=rankChipsHtml(lead,'ally-ranks')
+ const vCls=['versus',useFinal?'showdown':'',allySideHtml?'has-ally-side':allyRanksHtml?'has-ally-ranks':'',foeSideHtml?'has-foe-side':''].filter(Boolean).join(' ')
+ return `<div class="${vCls}">${q?img('sprites/trainers/'+q.avatar+'.png','rival'):oppParty?img('sprites/trainers/'+oppParty.avatar+'.png','rival'):f?.wild?.sycamore?img('sprites/trainers/sycamore.png','rival'):''}${allySideHtml}${allyRanksHtml}${near}<div class="enemies${manyFoes?' many-foes':''}">${opponents}${dots}</div>${foeSideHtml}</div>${narrationBarHtml(cap,view)}`
  }
- let words={stealth:'숨을 죽이고 기척을 감추고 있다…',search:z.nameKo+' 주변을 살피고 있다…',move:a?.target?.nameKo+' 방향으로 이동하고 있다…',track:'남겨진 흔적을 따라가고 있다…',useItem:a?.item==='fly-ticket'&&a?.target?.nameKo?a.target.nameKo+'(으)로 공중날기 준비 중…':a?.item?it(a.item).nameKo+' 사용 중…':''}
- const caption=z.closed?(view!==p?view.name+' · 금지구역!':'위험하다! 지금 바로 금지 구역을 벗어나자!'):rawMsg||words[a?.kind]||'어디를 조사해 볼까?'
- return `<div class="land ${moving?'walking':''}" data-start="${moving?a.start:''}" style="--duration:${a?a.end-a.start:3000}ms;background-image:url(${z.battleBackground})"></div><div class="traveller ${moving?'stride':''}">${backMon(view.team.find(m=>m.hp)||view.team[0])}</div>${narrationBarHtml(caption,view)}`
+ let words={stealth:'숨을 죽이고 기척을 감추고 있다…',search:z.nameKo+' 주변을 살피고 있다…',move:a?.target?.nameKo+' 방향으로 이동하고 있다…',track:'남겨진 흔적을 따라가고 있다…',fieldSkill:a?.skillId?d.fieldSkillsById.get(a.skillId)?.nameKo+' 사용 중…':'',useItem:a?.item?it(a.item).nameKo+' 사용 중…':''}
+ const npc=view?.regionEvent?regionNpcMeta(view.regionEvent):null
+ const npcHtml=npc?`<div class="stage-npc-encounter${npc.companion?' has-companion':''}">${img(npc.sprite,'stage-npc-sprite')}${npc.companion?img(npc.companion,'stage-npc-companion'+(npc.companionSize?' comp-'+npc.companionSize:''),npc.companionFallback):''}</div>`:''
+ const caption=z.closed?(view!==p?view.name+' · 금지구역!':'위험하다! 지금 바로 금지 구역을 벗어나자!'):npc?.quote?`${npc.speaker}: ${npc.quote}`:rawMsg||words[a?.kind]||'어디를 조사해 볼까?'
+ return `<div class="land ${moving?'walking':''}" data-start="${moving?a.start:''}" style="--duration:${a?a.end-a.start:3000}ms;background-image:url(${z.battleBackground})"></div><div class="traveller ${moving?'stride':''}">${backMon(view.team.find(m=>m.hp)||view.team[0])}</div>${npcHtml}${narrationBarHtml(caption,view)}`
 }
 function spriteToasts(){
  const toasts=g.scenes.filter(c=>c.kind==='legend'||c.kind==='eliminated')
@@ -1899,20 +2587,51 @@ function spriteLoot(){
   if(!box)continue
   const icon=document.createElement('img')
   icon.className='loot-flight';icon.src=it(c.id).icon;icon.alt=''
-  icon.style.setProperty('--bag-x',(box.left+box.width*.5-window.innerWidth*.5)+'px')
-  icon.style.setProperty('--bag-y',(box.top+28-window.innerHeight*.5)+'px')
+  icon.style.setProperty('--bag-x',(box.left+box.width*.5-gameWidth()*.5)+'px')
+  icon.style.setProperty('--bag-y',(box.top+28-gameHeight()*.5)+'px')
   document.body.append(icon)
   setTimeout(()=>icon.remove(),1000)
  }
 }
+function finishSoloThrow(c){
+ if(!c?.soloThrow||room)return false
+ const f=p?.fight
+ if(f?.id!==c.fightId||f.sequence!==c.sequence||f.wild?.uid!==c.wildUid)return false
+ return g.finishCapturePresentation(f,c.token)
+}
+function paintSoloThrow(v){
+ const c=v.c,t=v.elapsed,resultAt=1000+500*c.shakes
+ const el=$('#stage')?.querySelector?.('.solo-throw')
+ if(!el?.style?.setProperty)return
+ const progress=Math.min(1,t/400),drop=Math.max(0,Math.min(1,(t-700)/300))
+ const shake=t>=1000&&t<resultAt?8*Math.sin((t-1000)/500*2*Math.PI):0
+ const absorb=Math.max(0,Math.min(1,(t-400)/300))
+ const result=t>=resultAt
+ el.style.setProperty('--ball-x', (24+53*progress)+'%')
+ el.style.setProperty('--ball-y',(51-27*progress-16*Math.sin(Math.PI*progress)+18*drop)+'%')
+ el.style.setProperty('--ball-shake',shake+'deg')
+ el.style.setProperty('--ball-opacity',result&&!c.caught?'0':'1')
+ el.style.setProperty('--wild-scale',String(result&&!c.caught?Math.min(1,(t-resultAt)/200):1-absorb))
+ el.style.setProperty('--wild-opacity',String(result&&!c.caught?Math.min(1,(t-resultAt)/200):1-absorb))
+ el.style.setProperty('--star-progress',String(Math.max(0,Math.min(1,(t-resultAt)/700))))
+ el.dataset.result=result?(c.caught?'caught':'free'):'pending'
+ if(result){
+  const msg=el.querySelector?.('.solo-throw-msg')
+  if(msg)msg.textContent=c.caught?'포획 성공!':'볼에서 빠져나왔다!'
+ }
+}
 function startMovie(){
- if(!$('#stage')||!root.querySelector)return false
+ if(!$('#stage')||!root.querySelector){
+  const pending=g.scenes.find(c=>c.soloThrow)
+  if(pending){g.scenes=g.scenes.filter(c=>c!==pending);finishSoloThrow(pending)}
+  return false
+ }
  const blocking=g.scenes.some(c=>['wild','vs','finalIntro'].includes(c.kind))
  if(blocking&&(pop||place)){place=pop=item=null;put('modal','')}
  $('#stage').dataset.weather='normal'
  speed=1
- let queue=g.scenes.splice(0)
- movie={queue,count:queue.filter(x=>x.kind==='hit').length}
+ let queue=g.scenes.splice(0).filter(c=>c.kind!=='heal'||!c.itemName||!c.audience||c.audience.includes(viewedPlayer().i))
+ movie={queue,count:queue.filter(x=>x.kind==='hit').length,game:g}
  root.classList.add('screening')
  nextShot()
  return true
@@ -1928,8 +2647,17 @@ function nextShot(){
  movie=null;root.classList.remove('screening')
  g.sounds.splice(0).forEach(audio);draw();return
  }
- const duration=({finalIntro:2400,heal:650,switch:750,sendout:650,loot:1000,flee:900,statusBlock:1100})[c.kind]??cueDuration(c,movie.count)
- Object.assign(movie,{c,duration,elapsed:0,hit:false,faintCry:false})
+ const duration=cueDuration(c,movie.count)
+ Object.assign(movie,{c,duration,elapsed:0,hit:false,faintCry:false,bounced:false,throwResult:false})
+ if(c.kind==='callout'){
+  const viewId=viewedPlayer()?.i
+  if(!c.audience||c.audience.includes(viewId)){
+   calloutQueue.push({...c,id:++calloutSeq,until:Date.now()+1300})
+   if(calloutQueue.length>4)calloutQueue=calloutQueue.slice(-4)
+   audio(c.sfx||(c.category==='item'?'itemTrigger':c.category==='skill'?'fieldSkill':'ability'))
+  }
+  return nextShot()
+ }
  if(c.kind==='cry'){if(c.spec)playCry(c.spec,{delay:180});return nextShot()}
  if(c.kind==='dot'){if(c.fainted&&c.spec)playCry(c.spec,{faint:true});return nextShot()}
  if(c.kind==='loot'){
@@ -1949,7 +2677,7 @@ function nextShot(){
   if(c.audience?.includes(viewedPlayer().i)||c.itemName)audio('heal')
   if(c.itemName){
    put('stage',`<div class="cut" style="--ms:${duration}ms">${film(c,viewedPlayer(),esc,it)}</div>`)
-   put('action','<div class="hint">선택 시간은 연출이 끝난 뒤 시작됩니다</div><div class="row">'+esc(c.itemName)+' 사용</div>')
+   put('action','<div class="hint">연출 중</div><div class="row">'+esc(c.itemName)+' 사용</div>')
   }
   return
  }
@@ -1959,7 +2687,7 @@ function nextShot(){
   const sp=c.nearSpec||c.farSpec
   if(sp)playCry(sp,{delay:280})
   put('stage',`<div class="cut" style="--ms:${duration}ms">${film(c,viewedPlayer(),esc,it)}</div>`)
-  put('action','<div class="hint">선택 시간은 연출이 끝난 뒤 시작됩니다</div><div class="row">'+(c.farName?esc(c.farName)+' 승부 개시!':'포켓몬 등장!')+'</div>')
+  put('action','<div class="hint">연출 중</div><div class="row">'+(c.farName?esc(c.farName)+' 승부 개시!':'포켓몬 등장!')+'</div>')
   return
  }
  if(c.kind==='switch'){
@@ -1967,7 +2695,7 @@ function nextShot(){
   setTimeout(()=>{if(movie?.c===c)audio('release')},290)
   playCry(c.species,{delay:310})
   put('stage',`<div class="cut" style="--ms:${duration}ms">${film(c,viewedPlayer(),esc,it)}</div>`)
-  put('action','<div class="hint">선택 시간은 연출이 끝난 뒤 시작됩니다</div><div class="row">'+esc(c.name)+' · 포켓몬 교체</div>')
+  put('action','<div class="hint">연출 중</div><div class="row">'+esc(c.name)+' · 포켓몬 교체</div>')
   return
  }
  if(c.kind==='eliminated'){
@@ -1982,11 +2710,13 @@ function nextShot(){
   return nextShot()
  }
  if(c.kind==='flee'){
-  put('stage',`<div class="cut"><div class="flee-sprite">${art(c.wild.spec)}</div>${narrate(esc(hudName(c.wild.spec))+'이(가) 도망쳤다!')}</div>`)
+  put('stage',`<div class="cut"><div class="flee-sprite">${art(c.wild.spec)}</div>${narrate(esc(c.owner||hudName(c.wild.spec))+'이(가) 도망쳤다!')}</div>`)
   g.sounds=g.sounds.filter(sound=>sound!=='flee');audio('flee');return
  }
- put('stage',`<div class="cut" style="--ms:${duration}ms">${film(c,viewedPlayer(),esc,it)}</div>`)
- put('action','<div class="hint">선택 시간은 연출이 끝난 뒤 시작됩니다</div><div class="row">'+({hit:'공격 중',vs:'트레이너 조우',wild:'야생 포켓몬 발견',throw:'포획 시도'})[c.kind]+'</div>')
+ try{put('stage',`<div class="cut" style="--ms:${duration}ms">${film(c,viewedPlayer(),esc,it)}</div>`)}
+ catch(error){if(!c.soloThrow)throw error;finishSoloThrow(c);movie.queue.push(...g.scenes.splice(0));return nextShot()}
+ if(c.soloThrow)paintSoloThrow(movie)
+ put('action','<div class="hint">연출 중</div><div class="row">'+({hit:'공격 중',vs:'트레이너 조우',wild:'야생 포켓몬 발견',throw:'포획 시도'})[c.kind]+'</div>')
  if(c.kind==='hit')animateMove(c,duration,battleSound,battleAnimSound)
  else if(c.kind==='throw')audio('throw')
  else{
@@ -2030,11 +2760,14 @@ function playCry(spec,{faint=false,delay=0}={}){
  if(delay>0)setTimeout(runCry,delay)
  else runCry()
 }
-function advanceMovie(){
+function advanceMovie(sync=false){
  const v=movie,c=v.c
- v.elapsed+=100
- if(c.kind==="throw"&&v.elapsed===500)audio("bounce")
- if(c.kind==="throw"&&v.elapsed===1100)audio(c.caught?"catch":"release")
+ if(paused&&c.soloThrow)return
+ const end=room?c.presentationEnds?.[viewedPlayer().i]:null
+ v.elapsed=Math.max(v.elapsed+(sync?0:100),end!=null?v.duration-(end-g.time):0)
+ if(c.kind==="throw"&&!v.bounced&&v.elapsed>=(c.soloThrow?1000:500)){v.bounced=true;audio("bounce")}
+ if(c.kind==="throw"&&!v.throwResult&&v.elapsed>=(c.soloThrow?1000+500*c.shakes:1100)){v.throwResult=true;audio(c.caught?"catch":"release")}
+ if(c.soloThrow)paintSoloThrow(v)
  if(c.kind==='hit'&&!v.hit&&v.elapsed>=v.duration*.45){
   v.hit=true;const fraction=(c.before-c.after)/c.to.max
   battleSound(fraction<=.12?'hit_weak':fraction>.4?'hit_strong':'hit',.65,fraction>.4?.89:1)
@@ -2043,7 +2776,13 @@ function advanceMovie(){
   v.faintCry=true
   playCry(c.to?.spec,{faint:true})
  }
- if(v.elapsed>=v.duration)nextShot()
+ if(v.elapsed>=v.duration){
+  if(c.soloThrow&&v.game===g){
+   finishSoloThrow(c)
+   const follow=g.scenes.splice(0);v.queue.push(...follow);v.count=v.queue.filter(x=>x.kind==='hit').length
+  }
+  nextShot()
+ }
 }
 
 
@@ -2064,9 +2803,11 @@ function treasureSummary(bagObj){
 }
 function buyShopView(){
  const locked=p.busy&&p.busy.kind!=='search'
- return `<div class="shop-subhead"><span>${esc(p.region.nameKo)} 상점 · ${g.stage}단계</span><small>클릭하여 즉시 구매</small></div><div class="market market-grid bag-scroll-area">${g.stock(p).map(t=>{
+ return `<div class="shop-subhead"><span>${esc(p.region.nameKo)} 상점 · ${g.stage}단계</span><small>${locked?'행동 중 구매 불가':count(p)>=24?'가방 가득 참':'클릭하여 즉시 구매'}</small></div><div class="market market-grid bag-scroll-area">${g.stock(p).map(t=>{
   const pr=g.shopPrice?.(t)??t.price
-  return btn('buy:'+t.id,img(t.icon)+'<div class="tile-meta"><span class="bag-name" title="'+esc(t.nameKo)+'">'+esc(t.nameKo)+'</span><b>'+pr+' P</b></div>',false,locked||count(p)>=24||p.coins<pr,'trade shop-tile')
+  const drink=g.isStaminaDrink(t.id),detail=drink?' · +'+t.effect.amount+' / '+t.manualUseMs/1000+'초':''
+  const tile=btn('buy:'+t.id,img(t.icon)+'<div class="tile-meta"><span class="bag-name" title="'+esc(t.nameKo+detail)+'">'+esc(t.nameKo)+'</span><b>'+pr+' P'+(p.coins<pr?' · 부족':detail)+'</b></div>',false,locked||count(p)>=24||p.coins<pr,'trade shop-tile')
+  return drink?tile.replace('<button','<button title="'+esc(t.nameKo+detail)+'"'):tile
  }).join('')}</div>`
 }
 function sellBagView(ids,bagObj,tr,locked){
@@ -2094,7 +2835,12 @@ function mintMenu(){
  }
  return '<div class="shade"><section class="mint"><h2>'+esc(hudName(pop.target.spec))+' · 성격 선택</h2><p>대각선은 능력치 변화 없음</p><div class="matrix"><span></span>'+keys.map(k=>'<b>'+labels[k]+' ▼</b>').join('')+keys.map((up,i)=>'<strong>'+labels[up]+' ▲</strong>'+keys.map(down=>cell(up,down,i)).join('')).join('')+'</div></section></div>'
 }
+function fieldTerms(x){
+ const row=d.fieldClassificationById.get(x.id)
+ return row?[row.fieldSkill?.nameKo,row.fieldSkillId,...row.originalAbilities.filter(a=>a.supportedBySpec).flatMap(a=>[a.nameKo,a.id])].filter(Boolean):[]
+}
 function openBook(mode){
+ const fieldIndex=new Map(d.pokemon.map(x=>[x.id,fieldTerms(x)]))
  const dialog=document.createElement('dialog')
  book=dialog
  dialog.className='guide'
@@ -2133,7 +2879,7 @@ function openBook(mode){
    if(!base)return ''
    const origin=btn('species:'+base.id,img(base.assets.partyIcon,'',base.assets.front)+esc(pretty(base)))
    const target=btn('species:'+mg.id,img(mg.assets.partyIcon,'',mg.assets.front)+esc(pretty(mg)))
-   const trigger=stone?btn('tool:'+stone.id,img(stone.icon)+stone.nameKo+' 장착',false,false,'trigger'):'메가진화'
+   const trigger=stone?btn('tool:'+stone.id,img(stone.icon)+stone.nameKo+' 장착',false,false,'trigger'):(mg.requiresMove==='dragon-ascent'?'화룡점정 보유':'메가진화')
    return '<div class="mega-evo-pair">'+origin+'<strong>→</strong>'+target+'<small>메가진화 · '+trigger+'</small></div>'
   }).join('')
  }
@@ -2147,18 +2893,39 @@ function openBook(mode){
   return [4,2,1,.5,.25,0].filter(k=>groups.has(k)).map(k=>
    '<div class="defense"><strong>×'+k+'</strong><div>'+types({types:groups.get(k)})+'</div></div>').join('')
  }
+ function fieldDex(x){
+  const row=d.fieldClassificationById.get(x.id),skill=row?.fieldSkill
+  if(!row)return ''
+  return '<h3>서바이벌 특성</h3>'+(row.originalAbilities.length?'':'<p>특성 없음</p>')+row.originalAbilities.map(a=>'<p><b>'+esc(a.nameKo)+'</b><br>'+(a.supportedBySpec?esc(abilityBrief(a)):'현재 효과 미구현')+'</p>').join('')+
+   '<h3>필드 기술</h3>'+(skill?'<p>'+esc(skill.nameKo)+' · '+skill.typeSlot+'번 타입 '+esc(d.typesById.get(skill.qualifyingType)?.nameKo||skill.qualifyingType)+'</p><p>'+esc(skillInfo(row.fieldSkillId))+'</p>' :'없음')
+ }
+ function speciesMovesDex(x){
+  const ls=d.battle2LearnsetsByFormId?.get(x.baseId||x.id)
+  if(!ls)return ''
+  const renderRow=(id,lv=null)=>{
+   const mv=d.battle2MovesById?.get(id)
+   if(!mv||mv.supportStatus==='excluded')return ''
+   const eff=moveEffectText(mv)
+   return `<div class="dex-mv-row"><span class="mv-chip t-${mv.type}">${esc(mv.nameKo)}${moveClassIcon(mv.damageClass)}</span>${lv!=null?'<small class="dex-mv-lv">Lv.'+lv+'</small>':''}<span class="dex-mv-meta">${esc(moveMetaCompact(mv))}${mv.contact?' <span class="contact-pill">접촉</span>':''}</span><small class="dex-mv-eff">${esc(eff)}</small></div>`
+  }
+  const lvlHtml=ls.levelUp.map(([id,lv])=>renderRow(id,lv)).join('')
+  const teachHtml=ls.teachable.map(id=>renderRow(id)).join('')
+  return `<details class="dex-moves-fold"><summary><span>자력기</span><small>${ls.levelUp.length}개</small></summary><div class="dex-moves">${lvlHtml||'<p>없음</p>'}</div></details><details class="dex-moves-fold"><summary><span>비자력기</span><small>${ls.teachable.length}개 · 만능 기술머신 / 기술 가르침</small></summary><div class="dex-moves">${teachHtml||'<p>없음</p>'}</div></details>`
+ }
  function speciesInfo(x){
   const isMega=!!d.megasById?.has(x.id)
   const stone=isMega&&x.stoneId&&it(x.stoneId)
+  const megaAb=isMega&&d.battle2MegaAbilitiesByFormId?.get(x.id)
   const edges=isMega?[]:d.evolutions.filter(e=>e.from===x.id||e.to===x.id)
   const megaForms=isMega?[x]:(d.megasByBaseId?.get(x.id)||[])
-  const label=isMega?('메가진화 폼 · '+(stone?.nameKo||'메가스톤')+' 장착 시 즉시 변신'):x.spawnSource==='ordinary'?'Lv.'+x.minWildLevel+' 이상 · '+x.minSpawnElapsedMs/60000+'분부터':'특수 출현 후보'
+  const label=isMega?(x.requiresMove==='dragon-ascent'?'메가진화 폼 · 화룡점정 보유 시 즉시 변신':'메가진화 폼 · '+(stone?.nameKo||'메가스톤')+' 장착 시 즉시 변신'):x.spawnSource==='ordinary'?'Lv.'+x.minWildLevel+' 이상 · '+x.minSpawnElapsedMs/60000+'분부터':'특수 출현 후보'
   const placeIds=isMega?(stone?.dropRegionIds||[]):(x.habitatIds||[])
-  const places=placeIds.map(id=>'<span>'+img(g.zone.get(id).battleBackground)+regionName(id)+'</span>').join('')+(isMega?'<p class="mega-place-note">보유 진화 계열 메가스톤 스마트 드랍 · 연구소 플라타느 박사</p>':'')
+  const places=placeIds.map(id=>'<span>'+img(g.zone.get(id).battleBackground)+regionName(id)+'</span>').join('')+(isMega?(x.requiresMove==='dragon-ascent'?'<p class="mega-place-note">레쿠쟈가 화룡점정을 보유하면 메가스톤 없이 메가진화 · 기술 삭제 시 해제</p>':'<p class="mega-place-note">보유 진화 계열 메가스톤 스마트 드랍 · 연구소 플라타느 박사</p>'):'')
+  const megaAbHtml=megaAb?`<h3>메가진화 전용 특성</h3><p><b>${esc(megaAb.nameKo)}</b></p>`:''
   const evoHtml=evolutionRows(edges)+megaRows(megaForms)
   return '<div class="bio"><div>'+(isMega?'<span class="mega-badge">MEGA</span>':'')+img(x.assets.front)+'<div>'+types(x)+'</div><b>종족값 합계 '+x.bst+'</b></div>'+statsRadar({stat:x.baseStats})+'</div>'+
-   '<h3>서식지 <small>'+label+'</small></h3><div class="places">'+places+'</div>'+
-   '<h3>진화 관계</h3>'+(evoHtml||'진화 관계 없음')+
+   '<p class="gender-ratio">'+(x.femaleChance==null?'성별 없음':'♂ '+Math.round((1-x.femaleChance)*1000)/10+'% · ♀ '+Math.round(x.femaleChance*1000)/10+'%')+'</p><h3>서식지 <small>'+label+'</small></h3><div class="places">'+places+'</div>'+
+   megaAbHtml+fieldDex(x)+speciesMovesDex(x)+'<h3>진화 관계</h3>'+(evoHtml||'진화 관계 없음')+
    '<h3>방어 상성 <small>공격받는 타입별 피해 배율</small></h3>'+defenses(x)
  }
  function toolInfo(x){
@@ -2210,6 +2977,7 @@ function openBook(mode){
   const z=g.zone.get(zone)
   const isMon=mode==='dex'
   const list=(isMon?d.pokemon:d.items).filter(x=>{
+   if(!isMon&&g.isStaminaDrink(x.id)&&(room||p&&!g.soloStage1()||!p&&level==='tutorial'))return false
    if(z&&!(isMon?x.habitatIds:x.dropRegionIds).includes(zone))return false
    if(isMon){
     if(genFilter!=='all'&&x.generation!==+genFilter)return false
@@ -2221,15 +2989,16 @@ function openBook(mode){
     if(tierFilter==='mega'&&!d.megasByBaseId?.get(x.id)?.length)return false
     if(tierFilter==='regional'&&(x.isDefault||!/(alola|galar|hisui|paldea)/.test(x.id)))return false
    }
-   const words=isMon?[pretty(x),x.nameKo,x.id,String(x.dex),...x.types.map(t=>d.typesById.get(t).nameKo),...(d.megasByBaseId?.get(x.id)||[]).flatMap(mg=>[pretty(mg),mg.id])]:[x.nameKo,x.id]
+   const words=isMon?[...(fieldIndex.get(x.id)||[]),pretty(x),x.nameKo,x.id,String(x.dex),...x.types.map(t=>d.typesById.get(t).nameKo),...(d.megasByBaseId?.get(x.id)||[]).flatMap(mg=>[pretty(mg),mg.id])]:[x.nameKo,x.id]
    if(!isMon)for(const edge of routes.get(x.id)||[])words.push(pretty(mon(edge.from)),pretty(mon(edge.to)))
    return words.join(' ').toLowerCase().includes(filter.toLowerCase())
   })
   dialog.querySelector('.amount').textContent=list.length+'개'
   dialog.querySelector('.entries').innerHTML=list.map(x=>{
    if(isMon){
+    const matched=filter&&(fieldIndex.get(x.id)||[]).find(t=>String(t).toLowerCase().includes(filter.toLowerCase()))
     const hasMega=!!d.megasByBaseId?.get(x.id)?.length
-    return btn('species:'+x.id,'<img loading="lazy" src="'+x.assets.front+'"><small>No.'+x.dex+(hasMega?' <span class="mega-badge dex-mega-pill">MEGA</span>':'')+'</small><b>'+esc(pretty(x))+'</b><span>'+types(x)+'</span>',false,false,'dex-tile')
+    return btn('species:'+x.id,'<img loading="lazy" src="'+x.assets.front+'"><small>No.'+x.dex+(hasMega?' <span class="mega-badge dex-mega-pill">MEGA</span>':'')+'</small><b>'+esc(pretty(x))+'</b>'+(matched?'<small>'+esc(String(matched))+'</small>':'')+'<span>'+types(x)+'</span>',false,false,'dex-tile')
    }
    return btn('tool:'+x.id,img(x.icon)+'<b>'+esc(x.nameKo)+'</b>',false,false,'dex-tile tool-tile')
   }).join('')||'<p>일치하는 항목이 없어요.</p>'
@@ -2243,7 +3012,7 @@ function openBook(mode){
    '<select data-filter="tier" aria-label="분류 필터">'+[['all','전체 분류'],['ordinary','일반 포켓몬'],['legendary','전설 포켓몬'],['subLegendary','준전설 포켓몬'],['mythical','환상 포켓몬'],['mega','메가진화 가능'],['regional','리전 폼']].map(([k,l])=>'<option value="'+k+'"'+(tierFilter===k?' selected':'')+'>'+l+'</option>').join('')+'</select>'+
    '<select data-filter="type" aria-label="타입 필터"><option value="all">전체 타입</option>'+d.types.map(t=>'<option value="'+t.id+'"'+(typeFilter===t.id?' selected':'')+'>'+t.nameKo+'</option>').join('')+'</select>'+
    (hasFilter?btn('dex-reset','필터 초기화'):'')+'</div>':''
-  dialog.innerHTML='<div class="guidehead"><div class="guidebar">'+btn('dex','포켓몬 도감',mode==='dex')+btn('itemsDex','도구 도감',mode==='itemsDex')+'<input placeholder="이름 · 타입 · 번호 검색" aria-label="도감 검색" value="'+esc(filter)+'"><b class="amount"></b>'+btn('exit','닫기')+'</div>'+filterBar+'</div><div class="guidebody"><div class="guidearea">'+btn('all','모든 지역',!z)+'<div class="atlas">'+mapPins(g,null,false,zone)+'</div>'+(z?'<img class="guidebg" src="'+z.battleBackground+'"><h2>'+z.nameKo+'</h2><div>첫 타입 '+types({types:z.primaryTypes})+'</div>':'')+'</div><div class="entries"></div></div>'
+  dialog.innerHTML='<div class="guidehead"><div class="guidebar">'+btn('dex','포켓몬 도감',mode==='dex')+btn('itemsDex','도구 도감',mode==='itemsDex')+'<input placeholder="이름 · 타입 · 번호 · 특성 · 기술" aria-label="도감 검색" value="'+esc(filter)+'"><b class="amount"></b>'+btn('exit','닫기')+'</div>'+filterBar+'</div><div class="guidebody"><div class="guidearea">'+btn('all','모든 지역',!z)+'<div class="atlas">'+mapPins(g,null,false,zone)+'</div>'+(z?'<img class="guidebg" src="'+z.battleBackground+'"><h2>'+z.nameKo+'</h2><div>첫 타입 '+types({types:z.primaryTypes})+'</div>':'')+'</div><div class="entries"></div></div>'
   results()
  }
  dialog.onchange=e=>{
@@ -2275,6 +3044,33 @@ function openBook(mode){
  dialog.showModal()
 }
 
+let bagScrollDrag=null,bagScrollMoved=false
+root.addEventListener?.('pointerdown',e=>{
+ if(e.button!==0&&e.pointerType==='mouse')return
+ const box=e.target.closest?.('#bag .bag-scroll-area')
+ if(!box)return
+ if(e.target.closest?.('button[draggable=true][data-item]'))return
+ if(box.scrollHeight<=box.clientHeight+1)return
+ bagScrollDrag={box,id:e.pointerId,startY:e.clientY,startTop:box.scrollTop}
+ bagScrollMoved=false
+})
+window.addEventListener?.('pointermove',e=>{
+ if(!bagScrollDrag||e.pointerId!==bagScrollDrag.id)return
+ const dy=e.clientY-bagScrollDrag.startY
+ if(!bagScrollMoved&&Math.abs(dy)>6){bagScrollMoved=true;bagScrollDrag.box.classList.add('is-dragging')}
+ if(bagScrollMoved)bagScrollDrag.box.scrollTop=bagScrollDrag.startTop-dy
+})
+const endBagScrollDrag=e=>{
+ if(!bagScrollDrag||e?.pointerId!=null&&e.pointerId!==bagScrollDrag.id)return
+ bagScrollDrag.box.classList.remove('is-dragging')
+ bagScrollDrag=null
+ if(bagScrollMoved)setTimeout(()=>{bagScrollMoved=false},0)
+}
+window.addEventListener?.('pointerup',endBagScrollDrag)
+window.addEventListener?.('pointercancel',endBagScrollDrag)
+root.addEventListener?.('click',e=>{
+ if(bagScrollMoved){e.preventDefault();e.stopPropagation();bagScrollMoved=false}
+},true)
 document.addEventListener('contextmenu',e=>e.preventDefault())
 document.addEventListener('dragstart',e=>{
  if(!e.target.matches?.('button[draggable=true][data-item],button[draggable=true][data-slot]'))e.preventDefault()

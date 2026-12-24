@@ -1,8 +1,1 @@
-[
-{"species":25,"itemId":"light-ball","chance":0.05,"originalRecords":[]},
-{"species":83,"itemId":"stick","chance":0.15,"originalRecords":[]},
-{"species":104,"itemId":"thick-club","chance":0.06,"originalRecords":[]},
-{"species":105,"itemId":"thick-club","chance":0.1,"originalRecords":[]},
-{"species":132,"itemId":"metal-powder","chance":0.1,"originalRecords":[]}
-]
-
+[{"species":25,"itemId":"light-ball","chance":0.05,"originalRecords":[]},{"species":83,"itemId":"stick","chance":0.15,"originalRecords":[]},{"species":104,"itemId":"thick-club","chance":0.06,"originalRecords":[]},{"species":105,"itemId":"thick-club","chance":0.1,"originalRecords":[]},{"species":132,"itemId":"metal-powder","chance":0.1,"originalRecords":[]}]

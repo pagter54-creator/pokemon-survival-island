@@ -2,6 +2,11 @@
 
 포켓몬스터와 블랙서바이벌의 생존전 룰을 결합한 **비영리 팬게임**입니다.
 
+## 실행 방법 (Windows 로컬 배포판)
+- **폴더 구성**: 압축을 풀면 루트에 **`SurvivalIsland.exe`**, **`README.md`**, **`app/`** 폴더만 생성됩니다. **`SurvivalIsland.exe`와 `app/` 폴더를 반드시 같은 위치에 둔 상태**로 실행하세요.
+- **전용 실행기 (권장)**: **`SurvivalIsland.exe`**를 실행하세요. 주소창·탭·즐겨찾기 바·CMD 창 없는 깔끔한 독립 게임 창(WebView2 / Chromium 기반, `F11` 전체화면)으로 열리며 **솔로 / Supabase / LAN 멀티**를 모두 지원합니다.
+- **콘솔·백업 실행**: `app/Play.cmd` 또는 오프라인 솔로용 `app/Play.html`로도 실행할 수 있습니다.
+
 ---
 
 ## 권리 고지 및 리소스 출처 (Legal Notice & Credits)
@@ -14,4 +19,4 @@
   - **PokéAPI** ([pokeapi](https://github.com/PokeAPI/pokeapi)): 포켓몬·기술·도구·진화 메타데이터
 - **폰트**: **Galmuri11 / Galmuri14** (**SIL OFL 1.1**)
 
-자세한 파일별 출처·라이선스 내역은 [CREDITS.md](CREDITS.md)와 [README-ko.md](README-ko.md)를 확인하세요.
+자세한 파일별 출처·라이선스 내역은 [CREDITS.md](CREDITS.md)와 [README-ko.md](README-ko.md)(로컬 배포판 기준 `app/CREDITS.md`, `app/README-ko.md`)를 확인하세요.

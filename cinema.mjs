@@ -1,11 +1,15 @@
 import {movePool,moves,signatureMoves} from './moves.mjs?v=100'
 import {trail} from './rogue.mjs?v=100'
+import {battleCueDuration} from './engine.mjs?v=100'
 export const island='SurvivalIsland-v1/assets/island/'
 const points=[[20,29],[36,29],[34,61],[59,85],[70,22],[57,36],[81,41],[43,18],[84,52],[69,48],[42,70],[55,78],[64,61],[74,72],[31,86],[53,52],[41,41],[20,74],[16,49],[85,65]]
 export const weatherIcons={sun:['☀️','쾌청'],rain:['🌧️','비'],sand:['🌪️','모래바람'],snow:['🌨️','싸라기눈'],blizzard:['❄️','눈보라']}
 export function mapPins(g,p,locked,launch){
- const flyMode=typeof launch==='string'&&launch.startsWith('fly')
- const flySelected=flyMode?launch.slice(4):''
+ const skillMode=typeof launch==='string'&&launch.startsWith('skill:')
+ const skillMon=skillMode?p.team.find(m=>m.uid===Number(launch.split(':')[1])):null
+ const flyMode=skillMode
+ const requested=skillMode?launch.split(':')[2]:''
+ const flySelected=requested&&skillMon&&g.fieldSkillPlan(p,skillMon,skillMon.fieldSkillId,requested)?requested:''
  const zIdx=new Map(g.zones.map((z,idx)=>[z.id,idx]))
  const edges=[]
  g.zones.forEach((z,i)=>{
@@ -19,20 +23,28 @@ export function mapPins(g,p,locked,launch){
    edges.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="map-edge ${isShut?'is-shut':''} ${isActive?'is-active':''}"/>`)
   }
  })
+ for(const route of g.g.field.fieldRoutes){const a=points[zIdx.get(route.from)],b=points[zIdx.get(route.to)];const target=skillMode&&(route.from===p.region.id?route.to:route.to===p.region.id?route.from:null),usable=target&&skillMon?.fieldSkillId===route.skillId&&g.fieldSkillPlan(p,skillMon,route.skillId,target);if(a&&b)edges.push('<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" class="map-field-route '+(usable?'available-route ':'')+(route.skillId==='surf'?'water':'cliff')+'"/>')}
+ const coast=g.g.field.coastalRing
+ for(let i=0;i<coast.length;i++){
+  const a=points[zIdx.get(coast[i])],b=points[zIdx.get(coast[(i+1)%coast.length])]
+  if(a&&b)edges.push('<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" class="map-field-route water"/>')
+ }
+ const path=skillMode&&flySelected?g.skillRoute(p,skillMon?.fieldSkillId,flySelected)?.path:null
+ for(let i=1;path&&i<path.length;i++){const a=points[zIdx.get(path[i-1])],b=points[zIdx.get(path[i])];if(a&&b)edges.push('<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" class="map-field-route selected-route"/>')}
  const nodes=points.map(([x,y],i)=>{
-  let z=g.zones[i],weather=weatherIcons[z.weather],n=g.noises.filter(a=>a.region===z&&a.until>g.time&&p&&(p.region===z||z.neighborIds.includes(p.region.id))).length
+  let z=g.zones[i],weather=weatherIcons[z.weather],n=g.noises.filter(a=>a.region===z&&a.until>g.time&&p&&(!a.recipients||a.recipients[p.i]>g.time)).length
   const special=g.wild.some(m=>m.event&&m.region===z&&m.hp&&m.expiry>g.time)
   const isRaid=!launch&&g.isRaidZone?.(z)
   const isMegaSpot=!launch&&g.faction?.id==='flare'&&g.megaSpot&&g.time<g.megaSpot.until&&g.megaSpot.regionId===z.id
   const hasVillain=!launch&&(g.villains||[]).some(v=>v.region===z||v.regionId===z.id)
   const hasElite=!launch&&(g.activeElites||[]).some(e=>e.regionId===z.id)
   const openGym=!launch&&(g.activeGyms||[]).find(ag=>!ag.cleared&&ag.regionId===z.id)
-  let can=flyMode?(!z.closed&&z!==p?.region):(launch||p.region.neighborIds.includes(z.id))
+  let can=flyMode?!!g.fieldSkillPlan(p,skillMon,skillMon?.fieldSkillId,z.id):(launch||p.region.neighborIds.includes(z.id))
   const boundBlocked=!locked&&can&&(!launch||flyMode)&&p?.bound>g.time&&!p?.region.closed
   const isHere=flyMode?(z.id===flySelected):(z===p?.region||z.id===launch)
   const isCur=flyMode&&z===p?.region
   const evBadge=isRaid?['⚡','ev-raid']:openGym?[openGym.lockedBy!=null?'🔒':'🏅','ev-gym']:hasElite?['★','ev-elite']:hasVillain?['☠','ev-villain']:isMegaSpot?['✦','ev-mega']:special?['◆','ev-legend']:null
-  return `<button data-a="${flyMode?'fly-pick':launch?'landing':'move'}:${i}" style="left:${x}%;top:${y}%" class="town-node ${special?'special-pin ':''}${isRaid?'raid-pin ':''}${openGym?'gym-pin ':''}${isHere?'here ':''}${isCur?'cur-zone ':''}${z.closed?'shut':z.warn?'danger':can?'road':''}" ${locked||!can?'disabled':boundBlocked?'aria-disabled="true"':''}><span class="node-name">${z.closed?'× ':''}${z.nameKo}</span>${evBadge?`<span class="node-sub ${evBadge[1]}">${evBadge[0]}</span>`:''}${weather&&(!launch||flyMode)?'<span class="weather-pin" title="'+weather[1]+'">'+weather[0]+'</span>':''}${n?'<em>♪'+n+'</em>':''}</button>`
+  return `<button data-a="${flyMode?'field-target':launch?'landing':'move'}:${flyMode?z.id:i}" style="left:${x}%;top:${y}%" class="town-node ${special?'special-pin ':''}${isRaid?'raid-pin ':''}${openGym?'gym-pin ':''}${isHere?'here ':''}${isCur?'cur-zone ':''}${z.closed?'shut':z.warn?'danger':can?'road':''}" ${locked||!can?'disabled':boundBlocked?'aria-disabled="true"':''}><span class="node-name">${z.closed?'× ':''}${z.nameKo}</span>${evBadge?`<span class="node-sub ${evBadge[1]}">${evBadge[0]}</span>`:''}${weather&&(!launch||flyMode)?'<span class="weather-pin" title="'+weather[1]+'">'+weather[0]+'</span>':''}${g.gas(z)?'<em title="화학변화가스">가스 '+Math.ceil((z.fieldEffects['neutralizing-gas'].endsAt-g.time)/1000)+'초</em>':''}${n?'<em>♪'+n+'</em>':''}</button>`
  }).join('')
  return `<svg class="map-edges" viewBox="0 0 100 100" preserveAspectRatio="none">${edges.join('')}</svg>${nodes}`
 }
@@ -68,16 +80,18 @@ export function film(c,p,esc,it){
  if(c.kind==='statusBlock')return `<div class="status-cut st-cut-${c.status}"><div class="status-actor"><img class="status-mon st-${c.status}" src="${c.spec.assets.frontAnimated||c.spec.assets.front}" alt=""><span class="status-fx-ring"></span></div>${narrate(esc(c.text))}</div>`
  if(c.kind==='vs')return `<div class="duel"><div>${trainer(p)}${esc(p.name)}</div><div>${trainer(c.foe)}${esc(c.foe.name)}</div><strong>VS</strong></div>`
  if(c.kind==='sendout'){
+  if(c.farSeat===p.i&&c.nearSeat!==p.i)c={...c,nearSpec:c.farSpec,farSpec:c.nearSpec,nearName:c.farName,farName:c.nearName}
   const nearHtml=c.nearSpec?`<img class="throw-ball" src="sprites/itemicons/poke-ball.png" alt=""><span class="ball-burst"></span>${backMon({uid:0,spec:c.nearSpec,status:{},teraType:null}).replace('class="backMon','class="backMon emerge-mon')}`:''
   const farHtml=c.farSpec?`<img class="throw-ball is-far" src="sprites/itemicons/poke-ball.png" alt=""><span class="ball-burst is-far"></span>${front({spec:c.farSpec,status:{},teraType:null}).replace('class="frontMon','class="frontMon emerge-mon')}`:''
   const callText=c.nearSpec&&c.farSpec?`${esc(c.farName||'상대')}의 ${esc(hudName(c.farSpec))} 등장! 가라 ${esc(hudName(c.nearSpec))}!`:c.nearSpec?`가라! ${esc(hudName(c.nearSpec))}!`:`${esc(hudName(c.farSpec)||'포켓몬')} 등장!`
   return `<div class="ball-sendout">${nearHtml}${farHtml}</div>${narrate(callText)}`
  }
  if(c.kind==='switch'){
-  const isFar=c.side==='far'
+  const isFar=c.seat!=null?c.seat!==p.i:c.side==='far'
   const outHtml=c.fromSpec?(isFar?front({spec:c.fromSpec,status:{},teraType:null}).replace('class="frontMon','class="frontMon recall-mon'):backMon({uid:0,spec:c.fromSpec,status:{},teraType:null}).replace('class="backMon','class="backMon recall-mon')):''
   const inHtml=isFar?front({spec:c.species,status:{},teraType:null}).replace('class="frontMon','class="frontMon emerge-mon'):backMon({uid:0,spec:c.species,status:{},teraType:null}).replace('class="backMon','class="backMon emerge-mon')
-  const oppStatic=isFar&&c.nearSpec?backMon({uid:0,spec:c.nearSpec,status:{},teraType:null}):(!isFar&&c.foeSpec?front({spec:c.foeSpec,status:{},teraType:null}):'')
+  const nearSpec=c.nearSpec||c.foeSpec
+  const oppStatic=isFar&&nearSpec?backMon({uid:0,spec:nearSpec,status:{},teraType:null}):(!isFar&&c.foeSpec?front({spec:c.foeSpec,status:{},teraType:null}):'')
   const msg=c.fromSpec?`${esc(c.name)}! 돌아와 ${esc(hudName(c.fromSpec))}! 가라 ${esc(hudName(c.species))}!`:`${esc(c.name)}은(는) ${esc(hudName(c.species))}을(를) 내보냈다!`
   return `<div class="ball-switch ${isFar?'is-far':''}">${oppStatic}${outHtml}<img class="throw-ball" src="sprites/itemicons/poke-ball.png" alt=""><span class="ball-burst"></span>${inHtml}</div>${narrate(msg)}`
  }
@@ -88,18 +102,21 @@ export function film(c,p,esc,it){
   return `<div class="item-cut"><span class="heal-aura"></span>${monHtml}${iconHtml}${barHtml}</div>${narrate(esc(c.owner)+'은(는) '+esc(hudName(c.spec))+'에게 '+esc(c.itemName)+'을(를) 사용했다!')}`
  }
  if(c.kind==='wild')return `<div class="leap">${c.wild.sycamore?'<img class="rival sycamore-cut" src="sprites/trainers/sycamore.png">':''}${backMon(p.team[0])}${front(c.wild)}<div class="blades"></div></div>${narrate(c.wild.sycamore?'플라타느 박사의 '+hudName(c.wild.spec)+' 승부!':'앗! 야생의 '+hudName(c.wild.spec)+' 등장!')}`
- if(c.kind==='throw')return `<div class="throw ${c.caught?'caught':'free'}">${backMon(p.team[0])}${front(c.wild)}<img class="ball" src="${it(c.ball).icon}"></div>${narrate(esc(p.name)+'은(는) '+it(c.ball).nameKo+'을 던졌다!')}`
+ if(c.kind==='throw'&&c.soloThrow)return `<div class="solo-throw" data-result="pending">${backMon(c.thrower||p.team[0])}${front(c.wild)}<img class="solo-ball" src="${it(c.ball).icon}" alt=""><div class="solo-stars" aria-hidden="true"><span>★</span><span>★</span><span>★</span></div><div class="narrate solo-throw-msg">${esc(p.name)}은(는) ${esc(it(c.ball).nameKo)}을 던졌다! <span>▼</span></div></div>`
+ if(c.kind==='throw')return `<div class="throw ${c.caught?'caught':'free'}">${backMon(c.thrower||p.team[0])}${front(c.wild)}<img class="ball" src="${it(c.ball).icon}"></div>${narrate(esc(p.name)+'은(는) '+it(c.ball).nameKo+'을 던졌다!')}`
  const {from:m,to:n,near,fromHp,before,after}=c
- const [t,u]=(c.activeTypes?.length?c.activeTypes:monTypes(m)).map(k=>palette[k])
+ const [t,u]=(c.activeTypes?.length?c.activeTypes:monTypes(m)).map(k=>palette[k]||palette.normal)
  const move=moveFor(c).name,loss=before-after
- return `<div class="fightfilm ${near?'outgoing':'incoming'} ${m.physical?'physical':'special'} ${loss?'struck':'miss'}" style="--fx:#${t[0]};--edge:#${u?.[0]||t[0]}">
+ const isPhys=c.moveClass?c.moveClass==='physical':!!m.physical
+ const burstText=c.missed?'빗나감!':c.statusMove?'변화!':loss?'−'+loss+(c.isCrit?' ★':''):'무효'
+ return `<div class="fightfilm ${near?'outgoing':'incoming'} ${isPhys?'physical':'special'} ${loss?'struck':'miss'}" style="--fx:#${t[0]};--edge:#${u?.[0]||t[0]}">
  ${backMon(near?m:n)}${front(near?n:m)}
  ${health(m,fromHp,fromHp,near?'low':'high')}${health(n,before,after,near?'high':'low')}
- <canvas class="move-canvas" width="640" height="360"></canvas><div class="burst"><b>${loss?'−'+loss:'무효'}</b></div>
- ${narrate((c.attacker?esc(c.attacker)+'의 ':'야생의 ')+hudName(m.spec)+'! '+move+'!')}</div>`
+ <canvas class="move-canvas" width="640" height="360"></canvas><div class="burst"><b>${burstText}</b></div>
+ ${narrate((c.attacker?esc(c.attacker)+'의 ':'야생의 ')+hudName(m.spec)+'! '+move+'!'+(c.isCrit?' 급소에 맞았다!':c.missed?' 빗나갔다!':''))}</div>`
 }
 export function cueDuration(c,count){
- return {vs:500,sendout:650,switch:750,heal:650,wild:700,throw:1500,hit:count>2?750:count===1?2000:1250}[c.kind]
+ return battleCueDuration(c,count)
 }
 
 function signatureCandidates(spec){
@@ -113,6 +130,17 @@ function signatureCandidates(spec){
 }
 export function moveFor(c){
  if(c?._move)return c._move
+ if(c?.moveId){
+  const direct=movePool[c.moveId]
+  const mType=c.moveType&&c.moveType!=='typeless'?c.moveType:(c.activeTypes?.[0]||'normal')
+  const isPhys=c.moveClass==='physical'
+  const tier=c.basePower>=66?2:c.basePower>=53?1:0
+  const bucket=moves[mType]?.[(isPhys?0:3)+tier]||moves.normal[0]
+  const base=direct||movePool[bucket[(c.moveSeed??0)%bucket.length]]||Object.values(movePool)[0]
+  const resolved=c.moveName?{...base,name:c.moveName}:base
+  if(c&&typeof c==='object')c._move=resolved
+  return resolved
+ }
  const active=c.activeTypes?.length?c.activeTypes:monTypes(c.from)
  const isPhys=!!c.from?.physical
  const seed=c.moveSeed??0

@@ -80,10 +80,11 @@ PC에서 Play.html을 더블클릭한다. 게임 데이터가 내장되어 있�
 
 Supabase는 방 요청과 경기 상태를 중계한다. 경기 계산은 방장 컴퓨터에서 진행된다. 방장 서버가 꺼지면 경기 진행이 멈춘다. 설정에 사용하는 키는 publishable key다.
 
-## 배포와 웹 리소스 캐시
+## 배포와 실행 방법
 
-압축을 풀고 `Play.html`을 열면 파일판이 실행된다. LAN 또는 Supabase 방은 Node.js가 설치된 PC에서 `Play.cmd`로 실행한다.
+- **Windows 전용 실행기 (권장)**: 압축을 풀고 **`SurvivalIsland.exe`**를 실행하면 주소창·탭·즐겨찾기 바·CMD 창이 없는 독립 게임 창(`F11` 전체화면 지원)으로 실행되며 솔로, **Supabase 간편 멀티**, **LAN 직접 멀티**를 모두 바로 이용할 수 있습니다.
+- **콘솔 백업 / 파일판**: 콘솔 로그 확인이 필요하면 `Play.cmd`를, 오프라인 솔로 플레이만 하려면 `Play.html`을 실행하세요.
 
-웹에 올릴 때는 리소스의 상대경로를 유지하고 `index.html`을 시작 페이지로 지정한다. HTTPS 또는 localhost에서 첫 실행 시 이미지, 음악, 효과음과 게임 자료를 내려받아 저장한다. 브라우저 캐시를 지우거나 저장 공간이 부족해 브라우저가 정리하면 다시 내려받을 수 있다. 정적 웹 호스팅은 싱글 플레이를 제공한다. 멀티플레이도 웹에서 제공하려면 `server.mjs`를 실행하는 Node 호스트에서 HTTPS로 같은 주소의 `/api/room`과 `/api/cloud-room`을 제공한다.
+웹에 올릴 때는 `node optimize-assets.mjs` → `node build-pages.mjs`로 생성한 `dist/release-pages/` 정적 솔로 빌드(멀티 제거)를 업로드하거나, 멀티 서버를 함께 운영하려면 `server.mjs`를 실행하는 Node 호스트에서 HTTPS로 같은 주소의 `/api/room`과 `/api/cloud-room`을 제공합니다.
 
 에셋이나 코드를 바꿨다면 게임 폴더에서 `node build.mjs`와 `node asset-manifest.mjs`를 실행하고, 새 파일과 `asset-manifest.json`을 함께 배포한다. 
