@@ -1,7 +1,7 @@
-import {theme,music,rogueDir,cryFile} from './rogue.mjs?v=100'
-import {animateMove,mapPins,weatherIcons,rear,backMon,narrate,film,stepFile,cueDuration,teraClass,hudName} from './cinema.mjs?v=100'
-import {loadContent} from './SurvivalIsland-v1/load-content.mjs?v=100'
-import {Match,heroProfiles,heroGroups,stats,living,count,statusNames} from './engine.mjs?v=100'
+import {theme,music,rogueDir,cryFile} from './rogue.mjs?v=110'
+import {animateMove,mapPins,weatherIcons,rear,backMon,narrate,film,stepFile,cueDuration,teraClass,hudName} from './cinema.mjs?v=110'
+import {loadContent} from './SurvivalIsland-v1/load-content.mjs?v=110'
+import {Match,heroProfiles,heroGroups,stats,living,count,statusNames} from './engine.mjs?v=110'
 const $=s=>document.querySelector(s),root=$('main')
 let gameScale=1
 const gameWidth=()=>window.innerWidth/gameScale,gameHeight=()=>window.innerHeight/gameScale
@@ -56,7 +56,7 @@ function saveSoundPrefs(){
 }
 loadSoundPrefs()
 const effVol=k=>mute?0:Math.max(0,Math.min(1,soundVol.master*(soundVol[k]??1)))
-let hovered=null,shop=false,book=null,landing=null,place=null,pop=null,musicState='',movie,walkKey,stepIndex=0,g,p,avatar=0,starter=0,mode='physical',level='normal',nickname='멘맨',paused=false,speed=1,sel,item,ball,target,previous,hold
+let hovered=null,shop=false,book=null,landing=null,place=null,pop=null,musicState='',movie,walkKey,stepIndex=0,g,p,avatar=0,starter=0,mode='physical',level='normal',nickname='지우',paused=false,speed=1,sel,item,ball,target,previous,hold
 let factionOpen=false,narrExpanded=false,narrAtBottom=true,narrScrollTop=0,hoverTimer=null,dragging=false,captureSwapUid=null,nOfferId=null,nGiveUid=null,toastSeq=0,toastTimer=null,bagMode='bag',sellCart={},mapZoomOpen=false,tutMin=false,teachUi=null,abilityUi=null,battleInfoOpen=false,calloutQueue=[],calloutSeq=0,calloutTimer=null,lastSidePageTick=0
 const RANK_ORDER=[['atk','공'],['def','방'],['spa','특공'],['spd','특방'],['spe','스피드'],['acc','명중'],['eva','회피']]
 const SIDE_PER_PAGE=5
@@ -482,7 +482,7 @@ const LAN_CODES=[
  {code:'LAN-R02',side:'공통',title:'정원 초과 또는 이미 시작된 방 (409/503)',cause:'8명이 모두 찼거나 이미 경기가 시작된 방에 참가하려 했습니다.',hostTip:'대기 중인 새 방을 만들거나 빈자리를 확인한 뒤 안내하세요.',guestTip:'다른 대기 방에 참가하거나 경기 종료 후 다시 참가하세요.'},
  {code:'LAN-R03',side:'공통',title:'참가 세션 만료 또는 강퇴 (403)',cause:'세션 토큰이 일치하지 않거나, 대기실 타임아웃(45초)·방장 강퇴로 자리에서 제외됐습니다.',hostTip:'강퇴가 아니라면 방 코드가 맞는지 확인하고 새로 참가하도록 안내하세요.',guestTip:'세션이 만료됐으므로 방 코드로 다시 참가하세요.'},
  {code:'LAN-R04',side:'공통',title:'준비 미완료 또는 스타팅 미선택 (400/409)',cause:'스타팅을 고르지 않았거나 아직 [준비 완료]를 누르지 않은 참가자가 있습니다.',hostTip:'참가자 카드에서 모든 인원이 [준비 완료] 상태인지 확인한 뒤 경기 시작을 누르세요.',guestTip:'스타팅 포켓몬을 선택한 뒤 [준비 완료] 버튼을 눌러 주세요.'},
- {code:'LAN-R05',side:'공통',title:'요청 형식 오류 또는 버전 불일치 (400/405/413)',cause:'잘못된 요청 형식이나 서로 다른 버전의 파일로 접속했습니다.',hostTip:'호스트와 게스트가 모두 같은 버전(1.0.0) 배포 폴더를 실행 중인지 확인하세요.',guestTip:'최신 버전 파일로 새로고침(Ctrl+F5) 후 다시 접속하세요.'}
+ {code:'LAN-R05',side:'공통',title:'요청 형식 오류 또는 버전 불일치 (400/405/413)',cause:'잘못된 요청 형식이나 서로 다른 버전의 파일로 접속했습니다.',hostTip:'호스트와 게스트가 모두 같은 버전(1.1.0) 배포 폴더를 실행 중인지 확인하세요.',guestTip:'최신 버전 파일로 새로고침(Ctrl+F5) 후 다시 접속하세요.'}
 ]
 const lanErr=(code,message,status=0)=>Object.assign(new Error(message),{lanCode:code,status})
 const isLoopbackOrigin=origin=>/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(?::|$)/i.test(origin||'')
@@ -525,7 +525,7 @@ async function copyText(text,key){
 function diagnosticSummary(){
  const alerts=(room?.hostAlerts||[]).map(a=>`${a.code}(${a.ip}/${a.op})`).join(', ')
  return [
-  '서바이벌 아일랜드 1.0.0 LAN 진단',
+  '서바이벌 아일랜드 1.1.0 LAN 진단',
   '프로토콜: '+(location.protocol||'unknown'),
   '방식: '+(room?(room.cloud?'Supabase':'LAN')+' · 역할: '+(room.seat===0?'호스트(방장)':'게스트(P'+(room.seat+1)+')'):roomTransport.toUpperCase()),
   room?.code?'방 코드: '+room.code:'',
@@ -914,7 +914,7 @@ function lobby(){
  root.className='lobby'
  syncStarterToAvatar()
  const regLbl=REGION_GEN_LABEL[heroRegionPrefix(trainers[avatar])]||'파트너 3종'
- root.innerHTML=`<header><b>◈　SURVIVAL ISLAND <small>1.0.0${SOLO_ONLY?' · WEB':''}</small></b><div>${sound()}</div></header>
+ root.innerHTML=`<header><b>◈　SURVIVAL ISLAND <small>1.1.0${SOLO_ONLY?' · WEB':''}</small></b><div>${sound()}</div></header>
  <div class="logo"><small>◆　 P O K É M O N　 S U R V I V A L 　◆</small><h1>서바이벌 아일랜드</h1><span>8인 생존전　·　트레이너 1명 + 봇 7명</span></div>
  <div class="lobby-deck">
   <section class="lobby-trainer-card"><h2><span>01　트레이너</span><span class="region-pill">${regLbl}</span></h2><div class="portrait">${btn('prev','◀')}${img('sprites/trainers/'+trainers[avatar]+'.png')}${btn('next','▶')}</div>
@@ -2312,7 +2312,7 @@ root.onclick=e=>{
  if(a==='landing'){landing=g.zones[+id].id;return lobby()}
  if(a==='landing-cancel'){landing=null;return lobby()}
  if(a!=='deploy'&&a!=='practice')return lobby()
- g.start(nickname.trim()||'트레이너',trainers[avatar],g.options[starter],mode,level,landing||'forest');g.localCapturePresentation=!room;landing=null;p=g.me
+ g.start(nickname.trim()||'지우',trainers[avatar],g.options[starter],mode,level,landing||'forest');g.localCapturePresentation=!room;landing=null;p=g.me
  tut=a==='deploy'&&level==='tutorial'?{step:0,waiting:true,complete:false}:null
  if(tut)prepareTutorialStep();else if(a==='practice')practice();else g.action(p,'search')
  return draw()

@@ -1,4 +1,4 @@
-import {resolveBotProfile,decideBot,normalizeDifficulty,aiPickMoveSlot,aiChooseNpcAction} from './ai-brain.mjs?v=100'
+import {resolveBotProfile,decideBot,normalizeDifficulty,aiPickMoveSlot,aiChooseNpcAction} from './ai-brain.mjs?v=110'
 const HIGH_CRIT_MOVES=new Set(['karate-chop','razor-leaf','crabhammer','slash','aeroblast','cross-chop','blaze-kick','air-cutter','poison-tail','leaf-blade','night-slash','shadow-claw','psycho-cut','cross-poison','stone-edge','attack-order','spacial-rend','drill-run','snipe-shot','dire-claw','stone-axe','triple-arrows','ceaseless-edge','esper-wing','aqua-cutter','ivy-cudgel'])
 const ALWAYS_CRIT_MOVES=new Set(['flower-trick','frost-breath','storm-throw','wicked-blow','surging-strikes'])
 const FIXED_DAMAGE_MOVES=new Set(['seismic-toss','night-shade','sonic-boom','dragon-rage','super-fang','natures-madness','ruination','endeavor','final-gambit'])
@@ -132,6 +132,10 @@ export const heroGroups=[
  {label:'히스이 지방',start:35,end:37},
  {label:'9세대 · 팔데아 / 북신',start:37,end:44}
 ]
+export function trainerDisplayName(avatar,seatIndex){
+ const profile=heroProfiles[avatar]
+ return typeof profile==='string'&&profile.split('·').at(-1).trim()||'트레이너 '+(seatIndex+1)
+}
 function lineup(avatar,seed){
  const ids=Object.keys(heroProfiles)
  if(!ids.includes(avatar))avatar=ids[0]
@@ -234,7 +238,6 @@ export class Match{
   this.championActive=false
   this.teraSpawnChance=this.faction?.id==='star'?.32:0
   const spots=[...this.safe]
-  const names=[name,'해솔','유리','민트','두리','하늘','초코','루카']
   const avatars=lineup(avatar,this.seed)
   const reserved=new Set((seats||[]).filter(Boolean).map(s=>s.region).filter(Boolean))
   for(let i=0;i<8;i++){
@@ -257,7 +260,11 @@ export class Match{
    }
    const m=this.create(seat?.starter||(i?this.pick(this.options):id),10)
    const ai=resolveBotProfile(tierKey,i,this.seed,seat?.ai)
-   this.players.push({i,human:seats?!!seat:!i,name:seat?.name||names[i],avatar:seat?.avatar||avatars[i],region:z,team:[m],bag:{...this.d.rules.match.starter.items},pending:[],hidden:0,bound:0,ai,think:this.time+ai.reactionMs,caught:0,kills:0,regionEvent:null,eventCd:{},donutBuff:null,scentBuff:null,specialHidden:0,maxStaminaBonus:0,pendingEgg:null,cynthiaProphecy:null,badgeType:null,defeatedElites:new Set(),megaSpotClaimed:false,raidCd:0,outAt:null,outCause:'',rank:null,championAttempted:false,history:[],stats:{dealt:0,taken:0,pvpKo:0,wildKo:0,villainKo:0,gmaxKo:0,gmaxDmg:0,legendKo:0,gyms:0,elites:0,evolutions:0,itemsUsed:0,coinsEarned:0,coinsSpent:0,moves:0,searches:0},...(this.isTutorial&&i?{capturePolicy:{limit:2,chance:.45}}:{})})
+   const human=seats?!!seat:!i
+   const playerAvatar=seat?.avatar||avatars[i]
+   const inputName=seats?seat?.name:name
+   const playerName=human?(typeof inputName==='string'&&inputName.trim()?inputName:'지우'):trainerDisplayName(playerAvatar,i)
+   this.players.push({i,human,name:playerName,avatar:playerAvatar,region:z,team:[m],bag:{...this.d.rules.match.starter.items},pending:[],hidden:0,bound:0,ai,think:this.time+ai.reactionMs,caught:0,kills:0,regionEvent:null,eventCd:{},donutBuff:null,scentBuff:null,specialHidden:0,maxStaminaBonus:0,pendingEgg:null,cynthiaProphecy:null,badgeType:null,defeatedElites:new Set(),megaSpotClaimed:false,raidCd:0,outAt:null,outCause:'',rank:null,championAttempted:false,history:[],stats:{dealt:0,taken:0,pvpKo:0,wildKo:0,villainKo:0,gmaxKo:0,gmaxDmg:0,legendKo:0,gyms:0,elites:0,evolutions:0,itemsUsed:0,coinsEarned:0,coinsSpent:0,moves:0,searches:0},...(this.isTutorial&&i?{capturePolicy:{limit:2,chance:.45}}:{})})
   }
   const refAi=this.players[1]?.ai||resolveBotProfile(tierKey,1,this.seed)
   this.difficulty=this.g.bots.difficulties[tierKey]||{reactionMs:[refAi.reactionMs,refAi.reactionMs],reasonableCandidateLimit:refAi.k,explorationProbability:refAi.noise}
