@@ -1,8 +1,8 @@
-import {theme,music,rogueDir,cryFile,championTheme,villainTheme} from './rogue.mjs?v=130'
-import {animateMove,mapPins,weatherIcons,rear,backMon,narrate,film,stepFile,cueDuration,teraClass,hudName} from './cinema.mjs?v=130'
-import {loadContent} from './SurvivalIsland-v1/load-content.mjs?v=130'
-import {decodeMatch,encodeSoloSave,decodeSoloSave} from './network.mjs?v=130'
-import {Match,heroProfiles,heroGroups,stats,living,count,statusNames} from './engine.mjs?v=130'
+import {theme,music,rogueDir,cryFile,championTheme,villainTheme} from './rogue.mjs?v=140'
+import {animateMove,mapPins,weatherIcons,rear,backMon,narrate,film,stepFile,cueDuration,teraClass,hudName} from './cinema.mjs?v=140'
+import {loadContent} from './SurvivalIsland-v1/load-content.mjs?v=140'
+import {decodeMatch,encodeSoloSave,decodeSoloSave} from './network.mjs?v=140'
+import {Match,heroProfiles,heroGroups,stats,living,count,statusNames} from './engine.mjs?v=140'
 const IS_REAL_BROWSER=typeof window!=='undefined'&&typeof window.requestAnimationFrame==='function'&&typeof Image!=='undefined'
 const META_KEY='survival-island-meta-v1'
 const SOLO_SAVE_KEY='survival-island-solo-save-v1'
@@ -121,7 +121,7 @@ function buildNarrMatcher(game){
  const dmgWords=['금지구역','기절','폐쇄','탈락','무효','피해']
  for(const w of dmgWords)if(!map.has(w))map.set(w,'nt-dmg')
  const entityKeys=[...map.keys()].sort((a,b)=>b.length-a.length).map(escapeRe)
- const numPattern='Lv\\.\\d+|[+−-]\\d+(?:,\\d+)*(?:\\s*(?:P|XP|%))?|\\d+(?:\\.\\d+)?(?:초|턴|단계|%|\\s*P|\\s*XP)|×\\d+(?:\\.\\d+)?'
+ const numPattern='Lv\\.\\d+|[+−-]\\d+(?:,\\d+)*(?:\\s*(?:P|XP|%))?|\\d+(?:\\.\\d+)?(?:초|턴|단계|페이즈|%|\\s*P|\\s*XP)|×\\d+(?:\\.\\d+)?'
  const re=new RegExp('('+[...entityKeys,numPattern].join('|')+')','g')
  narrMatcher={map,re}
  return narrMatcher
@@ -610,7 +610,7 @@ const TUTORIAL_SCENARIO=[
  {id:'use-item',topic:'아이템 사용',panel:'bag',title:'2. 아이템 사용',body:'방금 탐색 중 야생의 기습을 살짝 받아 HP가 줄었고, 상처약과 진주·기합의띠를 얻었습니다! 우측 가방에서 회복약이나 사탕 등 소모품을 클릭하면 사용/장착/판매 메뉴가 열립니다.',prompt:()=>!pop?'우측 가방에서 [상처약]을 클릭하세요.':!pop.mode?'열린 메뉴에서 [사용한다] 버튼을 클릭하세요.':'회복할 포켓몬을 클릭하세요.',selector:()=>!pop?'[data-a="item:potion"]':!pop.mode?'[data-a="manual"]':'[data-a="recipient:'+p.team[0].uid+'"]'},
  {id:'give-item',topic:'도구 건네주기',panel:'bag',title:'3. 도구 건네주기 (장착)',body:'지닐 수 있는 도구(기합의띠, 먹다남은음식, 구애 시리즈 등)는 포켓몬에게 건네주어 장착할 수 있습니다. 가방에서 [건네준다]를 누르거나, 포켓몬 카드 위로 드래그해도 즉시 장착됩니다.',prompt:()=>!pop?'우측 가방에서 [기합의띠]를 클릭하세요.':!pop.mode?'열린 메뉴에서 [건네준다] 버튼을 클릭하세요.':'기합의띠를 장착할 포켓몬을 클릭하세요.',selector:()=>!pop?'[data-a="item:focus-sash"]':!pop.mode?'[data-a="give"]':'[data-a="recipient:'+p.team[0].uid+'"]'},
  {id:'sell-item',topic:'아이템 판매',panel:'bag',title:'4. 아이템 판매 & 환금',body:'진주·큰진주·금구슬 같은 환금 도구나 남는 도구는 [판매] 모드에서 클릭해 예약한 뒤 확정 판매하여 코인(P)을 벌 수 있습니다.',prompt:()=>bagMode!=='sell'?'가방 상단의 [판매] 버튼을 누르세요.':!sellCart.pearl?'판매 목록에서 [진주]를 클릭해 예약하거나 [환금 일괄 판매]를 누르세요.':'[판매 확정] 버튼을 눌러 진주를 판매하세요.',selector:()=>bagMode!=='sell'?'[data-a="bag-mode:sell"]':!sellCart.pearl?'[data-a="sell-add:pearl"],[data-a="sell-treasures"]':'[data-a="sell-confirm"]'},
- {id:'buy-item',topic:'아이템 구매',panel:'bag',title:'5. 아이템 구매',body:'진주를 팔아 100 P가 모였습니다! 상점에서는 지역과 단계(1~5단계)에 따라 몬스터볼·회복약·장비·특수 도구를 구입할 수 있습니다.',prompt:'상점 아래 [구매] 목록에서 [몬스터볼]을 구매해 보세요.',selector:'[data-a="buy:poke-ball"]'},
+ {id:'buy-item',topic:'아이템 구매',panel:'bag',title:'5. 아이템 구매',body:'진주를 팔아 100 P가 모였습니다! 상점에서는 지역과 페이즈(1~5페이즈)에 따라 몬스터볼·회복약·장비·특수 도구를 구입할 수 있습니다.',prompt:'상점 아래 [구매] 목록에서 [몬스터볼]을 구매해 보세요.',selector:'[data-a="buy:poke-ball"]'},
  {id:'move',topic:'이동',panel:'map',title:'6. 섬 지도 & 지역 이동',body:'서바이벌 아일랜드는 20개 지역으로 이루어져 있습니다. 주황색은 곧 폐쇄될 지역, 어두운 색은 금지구역입니다. 현재 위치와 연결된 밝은 색 지역을 눌러 이동할 수 있습니다.',prompt:()=>{const dest=g.zones[tut.moveTargetIdx];return '우측 섬 지도에서 밝은 색 인접 지역 ['+(dest?.nameKo||'인접 지역')+']을 클릭해 이동하세요.'},selector:()=>'[data-a="move:'+tut.moveTargetIdx+'"]'},
  {id:'weather',topic:'날씨 시스템',panel:'stage',title:'7. 날씨 & 필드 시스템',body:'지금 지역에 비(🌧️)가 내리고 있습니다! 지도 아이콘과 화면 연출로 날씨를 확인할 수 있습니다. [쾌청] 불꽃 1.2× / [비] 물 1.2× / [모래바람] 바위 특방↑ / [싸라기눈] 얼음 방어↑ / [눈보라] 매 턴 피해 효과가 적용되며, 각 지역 고유 필드 보정도 존재합니다.',prompt:'상단 화면과 지도의 🌧️ 비 표시를 확인한 뒤 [확인하고 다음 ▶]을 누르세요.',selector:'[data-a="tut-continue"]',cta:'확인하고 다음 ▶'},
  {id:'battle-rules',topic:'전투 규칙 이해',panel:'stage',title:'8. Battle 2.0 전투 규칙 이해',body:'Battle 2.0에서는 포켓몬마다 2개의 기술로 직접 승부합니다! 포켓몬과 같은 타입 기술에는 자속 1.2× 보너스가 붙고, 물리/특수/변화 구분과 상성 배율이 적용됩니다. 레벨업 시 [떠올림]으로 자력기를 교체하거나 만능 TM·특성 패치로 전력을 다듬을 수 있으며, 교전 중에는 10초 안에 기술·교체·도구·도주를 선택합니다.',prompt:'이브이 카드의 상성 배율과 액션 바의 기술 2개를 살핀 뒤 [전투 해보기 ▶]를 누르세요.',selector:'[data-a="tut-continue"]',cta:'전투 해보기 ▶'},
@@ -629,7 +629,7 @@ const TUTORIAL_GUIDES={
  'use-item':{goal:'가방의 회복 도구를 꺼내 다친 파트너를 치료한다.',tip:['가방 클릭 → [사용한다] → 대상 선택','전투 중에도 1턴 소비로 사용 가능','상처약은 HP를 즉시 회복']},
  'give-item':{goal:'지닐 수 있는 도구(기합의띠)를 파트너에게 장착한다.',tip:['가방 → [건네준다] 또는 드래그 장착','기합의띠는 풀피 일격 KO 방지','전투 종료 후 소모품 일부 복구']},
  'sell-item':{goal:'환금 도구(진주)를 판매해 코인(P)을 확보한다.',tip:['[판매] 탭에서 좌클릭 +1 예약','우클릭으로 개별 예약 취소 가능','[판매 확정] 시 즉시 코인 입금']},
- 'buy-item':{goal:'벌어들인 코인으로 상점에서 몬스터볼을 구입한다.',tip:['지역·단계별 상점 품목 상이','배낭 24칸 초과 시 구매 불가','기합의띠 등 고급 장비는 고가']},
+ 'buy-item':{goal:'벌어들인 코인으로 상점에서 몬스터볼을 구입한다.',tip:['지역·페이즈별 상점 품목 상이','배낭 24칸 초과 시 구매 불가','기합의띠 등 고급 장비는 고가']},
  move:{goal:'섬 지도를 보고 인접한 안전 구역으로 이동한다.',tip:['주황 테두리는 폐쇄 임박 지역','어두운 지역은 금지구역(탈락 위험)','밝은 인접 노드를 눌러 이동']},
  weather:{goal:'날씨·필드·룸 효과가 전투에 주는 변화를 확인한다.',tip:['쾌청 불꽃↑ · 비 물↑ · 모래 바위 특방↑','지역 날씨/필드/룸은 실시간 공유','상단 공유 바에서 상태 확인 가능']},
  'battle-rules':{goal:'Battle 2.0의 2기술·자속 1.2×·턴 제한 규칙을 이해한다.',tip:['포켓몬당 기술 2개 · 자속 1.2×','레벨업 시 [떠올림]으로 자력기 교체','만능 TM · 특성 패치로 전력 커스텀']},
@@ -950,7 +950,7 @@ async function copyText(text,key){
 function diagnosticSummary(){
  const alerts=(room?.hostAlerts||[]).map(a=>`${a.code}(${a.ip}/${a.op})`).join(', ')
  return [
-  '서바이벌 아일랜드 1.3.0 LAN 진단',
+  '서바이벌 아일랜드 1.4.0 LAN 진단',
   '프로토콜: '+(location.protocol||'unknown'),
   '방식: '+(room?(room.cloud?'Supabase':'LAN')+' · 역할: '+(room.seat===0?'호스트(방장)':'게스트(P'+(room.seat+1)+')'):roomTransport.toUpperCase()),
   room?.code?'방 코드: '+room.code:'',
@@ -1404,7 +1404,7 @@ function renderTitleScreen(){
  root.innerHTML=`<div class="t-bg" data-a="title-enter"></div>
  <div class="px-cloud" style="top:13%;width:90px;animation-duration:36s;animation-delay:-8s"></div>
  <div class="px-cloud" style="top:26%;width:72px;animation-duration:48s;animation-delay:-24s"></div>
- <div class="t-top"><span class="t-tag">SURVIVAL ISLAND · v1.3.0${SOLO_ONLY?' · WEB':''}</span><span class="t-tag">BATTLE 2.0</span></div>
+ <div class="t-top"><span class="t-tag">SURVIVAL ISLAND · v1.4.0${SOLO_ONLY?' · WEB':''}</span><span class="t-tag">BATTLE 2.0</span></div>
  <div class="t-logo-wrap"><div class="t-logo-kicker">◆ POKÉMON SURVIVAL ISLAND ◆</div><h1 class="t-logo-h1">서바이벌 아일랜드</h1><div class="t-press">- PRESS ANY BUTTON / 화면 아무 곳이나 터치 -</div></div>
  <div class="t-roam-layer">${roamHtml}</div>
  <div class="t-legal">© Pokémon / Nintendo / Creatures Inc. / GAME FREAK inc. · 비영리 팬게임</div>`
@@ -1783,7 +1783,7 @@ function lobby(){
   return
  }
  root.className='lobby'
- root.innerHTML=`<header><b>◈　SURVIVAL ISLAND <small>1.3.0${SOLO_ONLY?' · WEB':''}</small></b><div>${sound()}</div></header>
+ root.innerHTML=`<header><b>◈　SURVIVAL ISLAND <small>1.4.0${SOLO_ONLY?' · WEB':''}</small></b><div>${sound()}</div></header>
  <div class="logo"><small>◆　 P O K É M O N　 S U R V I V A L 　◆</small><h1>서바이벌 아일랜드</h1><span>8인 생존전　·　트레이너 1명 + 봇 7명</span></div>
  <div class="lobby-deck">
   <section class="lobby-trainer-card"><h2><span>01　트레이너</span><span class="region-pill">${regLbl}</span></h2><div class="portrait">${btn('prev','◀')}${img('sprites/trainers/'+trainers[avatar]+'.png')}${btn('next','▶')}</div>
@@ -2193,7 +2193,7 @@ function draw(){
  const mural=g.ruinsMural
  const muralBadge=mural?'<div class="mural-wrap">'+btn('mural-toggle','🏛 벽화 '+(mural.revealedCount||0)+'/9 ▾',muralOpen,false,'mural-pill'+(mural.revealedCount>=9?' is-full':''))+(muralOpen?muralPopoverHtml(mural):'')+'</div>':''
  const saveBtn=!room&&!tut&&!g.done&&!p.out?btn('solo-save','💾 저장',false,false,'top-icon-btn'):''
- put('top',`<div class="top-metrics"><span class="top-chip top-clock">${time(g.time)}</span><span class="top-chip">${g.stage}단계 · 위력 <b>${f?.basePower??g.finalPower??g.basePower()}</b></span><span class="top-chip">생존 <b>${g.alive.length}/8</b></span></div><div class="top-tags">${fBadge}${muralBadge}${bPill}${dnPill}${scPill}${stealthPill}${eggPill}</div><div class="top-tools">${tut&&!room&&!g.done?btn('tut-skip','튜토리얼 나가기'):''}${saveBtn}${inGameSound()}${room?btn('room-leave','나가기'):btn('speed',speed+'×',false,!!f||!!r,'top-icon-btn')+btn('pause',paused?'▶':'Ⅱ',paused,false,'top-icon-btn')}</div>`)
+ put('top',`<div class="top-metrics"><span class="top-chip top-clock">${time(g.time)}</span><span class="top-chip">${g.stage}페이즈 · 위력 <b>${f?.basePower??g.finalPower??g.basePower()}</b></span><span class="top-chip">생존 <b>${g.alive.length}/8</b></span></div><div class="top-tags">${fBadge}${muralBadge}${bPill}${dnPill}${scPill}${stealthPill}${eggPill}</div><div class="top-tools">${tut&&!room&&!g.done?btn('tut-skip','튜토리얼 나가기'):''}${saveBtn}${inGameSound()}${room?btn('room-leave','나가기'):btn('speed',speed+'×',false,!!f||!!r,'top-icon-btn')+btn('pause',paused?'▶':'Ⅱ',paused,false,'top-icon-btn')}</div>`)
  const inspected=!dragging&&view.team.find(x=>x.uid===hovered)
  const battleMapControls=inBattle&&!useTut2?`<span class="battle-dock-toggles">${!spectating&&!p.out?btn('battle-bag-toggle',battleBagOpen?'가방 닫기':'가방',battleBagOpen,false,'battle-dock-btn is-bag'):''}${btn('battle-map-toggle',battleMapOpen?'지도 접기':'지도 펼치기',battleMapOpen,false,'battle-dock-btn')}</span>`:''
  put('map',`<h2><span class="map-title-main">섬 지도</span>${battleMapControls}${btn('map-zoom','🔍 확대',mapZoomOpen,false,'map-zoom-btn')}<small>${g.warning?'폐쇄 '+secs(g.warning.at):g.safe.length+'개 지역'}</small></h2><div class="atlas">${mapPins(g,view,locked)}</div><small class="${view.bound>g.time?'bound-warn':''}">${view.bound>g.time?'⛓ 구속 · 제한 '+secs(view.bound)+' · 금지 여유 '+(view.closedBudget/1000).toFixed(1)+'초':'이동 '+g.fieldDuration(view,'move',g.g.actions.definitions.move.durationMs)/1000+'초 · 금지 여유 '+((view.closedBudget??0)/1000).toFixed(1)+'초'}</small>`)
@@ -2257,16 +2257,17 @@ function draw(){
   if(ev.kind==='sycamore'){
    commands='<div class="field-pair">'+btn('revent-challenge','도전한다',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
   }else if(ev.kind==='steven'){
-   commands=ev.hasStone&&ev.stoneId?'<div class="field-pair">'+btn('revent-steven-take',(it(ev.stoneId)?.nameKo||'진화의 돌')+' 받기',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>':'<div class="field-pair single">'+btn('revent-cancel','떠난다')+'</div>'
+   const rewardId=(ev.hasStone&&ev.stoneId)||ev.giftItemId
+   commands=rewardId?'<div class="field-pair">'+btn('revent-steven-take',(it(rewardId)?.nameKo||'선물')+' 받기',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>':'<div class="field-pair single">'+btn('revent-cancel','떠난다')+'</div>'
   }else if(ev.kind==='hexManiac'){
    const price=ev.price||100
-   commands='<div class="field-pair">'+btn('revent-hex-buy','튼튼밀크 구매 ('+price+' P)',false,p.coins<price,'gold')+btn('revent-cancel','떠난다')+'</div>'
+   commands='<div class="field-pair">'+btn('revent-hex-buy',(it(ev.itemId)?.nameKo||'튼튼밀크')+' 구매 ('+price+' P)',false,p.coins<price,'gold')+btn('revent-cancel','떠난다')+'</div>'
   }else if(ev.kind==='cheryl'){
    commands='<div class="field-pair">'+btn('revent-cheryl-rest','부탁한다',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
   }else if(ev.kind==='ballguy'){
    commands='<div class="field-pair">'+btn('revent-ballguy-take','받는다',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
   }else if(ev.kind==='erika'){
-   commands=ev.hasGrass?'<div class="field-pair">'+btn('revent-accept','향기 고르기',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>':'<div class="field-pair single">'+btn('revent-cancel','떠난다')+'</div>'
+   commands='<div class="field-pair">'+btn('revent-accept','향기 고르기 ('+(ev.hasGrass?'5분':'2분 30초')+')',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
   }else if(ev.kind==='kiawe'){
    commands=ev.canDance?'<div class="field-pair">'+btn('revent-accept','열정의 춤 추기',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>':'<div class="field-pair single">'+btn('revent-cancel','떠난다')+'</div>'
   }else if(ev.kind==='caraliss'){
@@ -2274,7 +2275,7 @@ function draw(){
   }else if(ev.kind==='canari'){
    commands=ev.started?'<div class="field-pair">'+btn('revent-canari-answer:true','⭕',false,false,'gold ox-btn')+btn('revent-canari-answer:false','❌',false,false,'ox-btn')+'</div>':'<div class="field-pair">'+btn('revent-canari-start','퀴즈 도전!',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
   }else if(ev.kind==='cynthia'){
-   commands=ev.restoring?`<div class="cast">고대 벽화 복원 중 · ${Math.floor(ev.progress||0)}% (${((ev.elapsed||0)/1000).toFixed(1)}초)<div class="hp"><div style="width:${Math.min(100,ev.progress||0)}%"></div></div></div>`+btn('revent-cancel','중간에 떠난다'):'<div class="field-pair">'+btn('revent-cynthia-start','벽화 복원 돕기 (+1칸 · 3초)',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
+   commands=ev.restoring?`<div class="cast">고대 벽화 복원 중 · ${Math.floor(ev.progress||0)}% (${((ev.elapsed||0)/1000).toFixed(1)}초)<div class="hp"><div style="width:${Math.min(100,ev.progress||0)}%"></div></div></div>`+btn('revent-cancel','중간에 떠난다'):'<div class="field-pair">'+btn('revent-cynthia-start','벽화 복원 돕기 (+1칸 · 60P·XP · 3초)',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
   }else if(ev.kind==='brycen'){
    commands='<div class="field-pair">'+btn('revent-brycen-challenge','도전한다',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
   }else if(ev.kind==='janine'){
@@ -2599,7 +2600,7 @@ function regionEventModal(ev){
   const maxLv=Math.max(...p.team.map(m=>m.level))
   return '<div class="shade"><section class="targets region-event-modal npc-encounter-modal"><h2>'+img(npc.sprite,'nurse-portrait')+'<span>'+esc(ev.title)+'</span><small class="revent-timer">'+timerLeft+'</small></h2>'+
    '<blockquote class="npc-quote-box"><b>'+esc(npc.speaker)+'</b><p>'+esc(npc.quote)+'</p></blockquote>'+
-   '<p class="revent-text">열정의 춤을 출 포켓몬을 선택하세요. (대상 최대 HP 50% · 스태미너 50 소모 → Lv.'+maxLv+')</p>'+
+   '<p class="revent-text">열정의 춤을 출 포켓몬을 선택하세요. (대상 최대 HP 35% · 스태미너 30 소모 · 주력 노력치 +40 → Lv.'+maxLv+')</p>'+
    '<div class="teach-target-grid">'+p.team.map(m=>btn('revent-kiawe-dance:'+m.uid,art(m.spec)+hudName(m.spec)+'<br>Lv.'+m.level+(m.level<maxLv?' → Lv.'+maxLv:' (최고 레벨)'),false,!m.hp||m.level>=maxLv)).join('')+'</div>'+
    '<div class="row">'+btn('revent-cancel','떠난다')+'</div></section></div>'
  }
@@ -2608,7 +2609,7 @@ function regionEventModal(ev){
   const dests=g.brineyTargets(p).map(id=>g.zone.get(id)).filter(Boolean)
   return '<div class="shade"><section class="targets region-event-modal npc-encounter-modal"><h2>'+img(npc.sprite,'nurse-portrait')+'<span>'+esc(ev.title)+'</span><small class="revent-timer">'+timerLeft+'</small></h2>'+
    '<blockquote class="npc-quote-box"><b>'+esc(npc.speaker)+'</b><p>'+esc(npc.quote)+'</p></blockquote>'+
-   '<p class="revent-text">이동할 해안 지역을 선택하세요. (1.5초 · 스태미너 0)</p>'+
+   '<p class="revent-text">이동할 해안 지역을 선택하세요. (1.5초 · 스태미너 0 · 도착 시 스태미너 +25 회복)</p>'+
    '<div class="revent-zone-grid">'+dests.map(z=>btn('revent-briney-sail:'+z.id,'<b>'+esc(z.nameKo)+'</b><small>'+(z.warn?'폐쇄 임박':'열림')+'</small>',false,false,'revent-zone-btn')).join('')+'</div>'+
    '<div class="row">'+btn('revent-cancel','떠난다')+'</div></section></div>'
  }
@@ -2632,10 +2633,11 @@ function regionEventModal(ev){
  }
  if(ev.kind==='erika'){
   const npc=regionNpcMeta(ev)
+  const durTxt=ev.hasGrass?'5분간':'2분 30초간'
   const scents=[
-   ['fragrant','향기로운 향기','5분간 야생 포켓몬 조우 확률 1.5배'],
-   ['passionate','정열적인 향기','5분간 트레이너 탐색·발견 확률 1.6배'],
-   ['gentle','부드러운 향기','5분간 야생 조우 0.5배 · 트레이너 발견 0.4배']
+   ['fragrant','향기로운 향기',durTxt+' 야생 포켓몬 조우 1.5배 · 야생 경험치 +20%'],
+   ['passionate','정열적인 향기',durTxt+' 트레이너 탐색·발견 확률 1.6배'],
+   ['gentle','부드러운 향기',durTxt+' 야생 조우 0.5배 · 트레이너 발견 0.4배']
   ]
   return '<div class="shade"><section class="targets region-event-modal npc-encounter-modal"><h2>'+img(npc.sprite,'nurse-portrait')+'<span>'+esc(ev.title)+'</span><small class="revent-timer">'+timerLeft+'</small></h2>'+
    '<blockquote class="npc-quote-box"><b>'+esc(npc.speaker)+'</b><p>'+esc(npc.quote)+'</p></blockquote>'+
@@ -3476,7 +3478,7 @@ if(!IS_REAL_BROWSER){
   else if(sc==='hof-gallery'){screenMode='hub';renderHubScreen();openHofGallery()}
   else if(sc==='faction-intro'){const fid=qs.get('faction')||'rocket';g.start('골드','ethan',g.options[4],'physical','hard','forest',null,fid);p=g.me;openFactionIntro(g.faction,0);draw()}
   else if(sc==='faction-transition'){const fid=qs.get('faction')||'rocket';g.start('골드','ethan',g.options[4],'physical','hard','forest',null,fid);p=g.me;const meta=FACTION_INTRO_DATA[fid]||FACTION_INTRO_DATA.rocket;factionShutter={phase:'close',accent:meta.accent,zone:p.region?.nameKo||'깊은 숲'};draw();renderFactionShutter()}
-  else if(sc==='mural'){const tiles=Math.max(0,Math.min(9,+(qs.get('tiles')??4)));const showPop=qs.get('pop')!=='0';g.start('골드','ethan',g.options[4],'physical','hard','ruins');p=g.me;g.time=140000;const m=g.ensureRuinsMural();if(m){m.manualTiles=Math.max(0,tiles-m.autoTiles);g.syncRuinsMural();if(tiles>=9){m.revealedCount=9;m.revealed=m.tileOrder.slice(0,9);g.time=m.fullAtMs;m.autoTiles=9}}p.region=g.zone.get('ruins');p.regionEvent={kind:'cynthia',regionId:'ruins',deadline:g.time+15000,restoring:false,progress:0,elapsed:0,npcName:'난천',npcSprite:'sprites/trainers/cynthia.png',title:'고대 유적의 난천',quote:`“이 벽화, 곧 섬에 나타날 전설의 포켓몬을 새겨 둔 것 같아. 지금 ${m?.revealedCount??tiles}/9조각이 드러났어… 잠시만 함께 복원해 볼래?”`,text:'고대 벽화 복원 돕기(3초, 중간 취소 가능). 완료 시 모든 플레이어에게 공유되는 벽화가 +1칸 즉시 복원됩니다.'};muralOpen=showPop;factionIntroShownForMatch=g;draw()}
+  else if(sc==='mural'){const tiles=Math.max(0,Math.min(9,+(qs.get('tiles')??4)));const showPop=qs.get('pop')!=='0';g.start('골드','ethan',g.options[4],'physical','hard','ruins');p=g.me;g.time=140000;const m=g.ensureRuinsMural();if(m){m.manualTiles=Math.max(0,tiles-m.autoTiles);g.syncRuinsMural();if(tiles>=9){m.revealedCount=9;m.revealed=m.tileOrder.slice(0,9);g.time=m.fullAtMs;m.autoTiles=9}}p.region=g.zone.get('ruins');p.regionEvent={kind:'cynthia',regionId:'ruins',deadline:g.time+15000,restoring:false,progress:0,elapsed:0,npcName:'난천',npcSprite:'sprites/trainers/cynthia.png',title:'고대 유적의 난천',quote:`“이 벽화, 곧 섬에 나타날 전설의 포켓몬을 새겨 둔 것 같아. 지금 ${m?.revealedCount??tiles}/9조각이 드러났어… 잠시만 함께 복원해 볼래?”`,text:'고대 벽화 복원 돕기(3초, 중간 취소 가능). 완료 시 공유 벽화 +1칸 + 개인 보상(탐색 XP 2배·60P, 9/9 완성 시 +120P 및 등장지 선행 확인).'};muralOpen=showPop;factionIntroShownForMatch=g;draw()}
   else if(sc==='hud-a'||sc==='hud-a-battle'||sc==='hud-c'||sc==='hud-c-bag'||sc==='hud-settings'){
    const isC=sc==='hud-c'||sc==='hud-c-bag'
    hudLayout=isC?'cinematic':'overlay'
@@ -3877,7 +3879,7 @@ function treasureSummary(bagObj){
 }
 function buyShopView(){
  const locked=p.busy&&p.busy.kind!=='search'
- return `<div class="shop-subhead"><span>${esc(p.region.nameKo)} 상점 · ${g.stage}단계</span><small>${locked?'행동 중 구매 불가':count(p)>=24?'가방 가득 참':'클릭하여 즉시 구매'}</small></div><div class="market market-grid bag-scroll-area">${g.stock(p).map(t=>{
+ return `<div class="shop-subhead"><span>${esc(p.region.nameKo)} 상점 · ${g.stage}페이즈</span><small>${locked?'행동 중 구매 불가':count(p)>=24?'가방 가득 참':'클릭하여 즉시 구매'}</small></div><div class="market market-grid bag-scroll-area">${g.stock(p).map(t=>{
   const pr=g.shopPrice?.(t)??t.price
   const drink=g.isStaminaDrink(t.id),detail=drink?' · +'+t.effect.amount+' / '+t.manualUseMs/1000+'초':''
   const tile=btn('buy:'+t.id,img(t.icon)+'<div class="tile-meta"><span class="bag-name" title="'+esc(t.nameKo+detail)+'">'+esc(t.nameKo)+'</span><b>'+pr+' P'+(p.coins<pr?' · 부족':detail)+'</b></div>',false,locked||count(p)>=24||p.coins<pr,'trade shop-tile')
@@ -4045,7 +4047,7 @@ function openBook(mode){
  const itemSources=t=>{
   const events=d.legendaryEvents.filter(e=>e.rewardItemId===t.id).map(e=>pretty(mon(e.pokemonId)))
   const wild=d.wildHeld.filter(w=>w.itemId===t.id).map(w=>d.pokemon.find(m=>m.dex===w.species&&m.isDefault).nameKo)
-  return [habitats(t.dropRegionIds),t.shopStage?'상점 '+t.shopStage+'단계':'',t.category==='megaStone'?'소유 포켓몬 우선 스마트 드랍 · 연구소 플라타느 박사':'',t.category==='badge'?'해당 타입 체육관 관장 최초 격파 보상 (1인 1배지 · 판매/폐기 불가)':'',wild.length?'야생 소지 · '+wild.join(', '):'',events.length?'특수 보상 · '+events.join(', '):''].filter(Boolean).join(' / ')
+  return [habitats(t.dropRegionIds),t.shopStage?'상점 '+t.shopStage+'페이즈':'',t.category==='megaStone'?'소유 포켓몬 우선 스마트 드랍 · 연구소 플라타느 박사':'',t.category==='badge'?'해당 타입 체육관 관장 최초 격파 보상 (1인 1배지 · 판매/폐기 불가)':'',wild.length?'야생 소지 · '+wild.join(', '):'',events.length?'특수 보상 · '+events.join(', '):''].filter(Boolean).join(' / ')
  }
  function results(){
   const z=g.zone.get(zone)

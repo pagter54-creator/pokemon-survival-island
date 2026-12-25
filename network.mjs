@@ -23,9 +23,9 @@ export function encodeMatch(game, seat, notices=[], sounds=[], viewSeat=null){
   if(spectating){const lead=opp.team.find(m=>m.hp>0);return lead?[lead]:[]}
   return opp.team.some(m=>m.hp>0)?[{hp:1,max:1}]:[]
  }
- const oppPrivate=new Set(['bag','choice','coins','busy','next','pending','hidden','think','fight','log','message','sounds','traces','evolution','capturePolicy','regionEvent','eventCd','donutBuff','scentBuff','specialHidden','maxStaminaBonus','pendingEgg','cynthiaProphecy','defeatedElites','history','stats','stamina2','restMode','restEpoch','presentationUntil','fieldEntryKey','pickupHistory','sharedSkillCooldowns','healingWishUsed','buriedUntil','buriedRestMode','pendingWish','lure','deferredStamina','restFieldKey','restFieldTicks','restFraction'])
+ const oppPrivate=new Set(['bag','choice','coins','busy','next','pending','hidden','think','fight','log','message','sounds','traces','visitedRegions','depletedRegions','_lastAiPhase','evolution','capturePolicy','regionEvent','eventCd','donutBuff','scentBuff','specialHidden','maxStaminaBonus','pendingEgg','cynthiaProphecy','defeatedElites','history','stats','stamina2','restMode','restEpoch','presentationUntil','fieldEntryKey','pickupHistory','sharedSkillCooldowns','healingWishUsed','buriedUntil','buriedRestMode','pendingWish','lure','deferredStamina','restFieldKey','restFieldTicks','restFraction'])
  const oppDoneVisible=new Set(['coins','stats'])
- const mePrivate=new Set(['traces','log','message','sounds','history'])
+ const mePrivate=new Set(['traces','depletedRegions','_lastAiPhase','log','message','sounds','history'])
  const monHidden=new Set(['nature','held','stat','xp','ev','faintedAt','sun','healAt','lock','baseSpec','formBaseSpec','abilityId','abilitySlot','fieldSkillId','fieldCooldowns','berryRegeneration','harvestedBerry','fieldEncountered','illusionSpec'])
  function pack(value){
   if(!value||typeof value!=='object')return value
@@ -34,7 +34,7 @@ export function encodeMatch(game, seat, notices=[], sounds=[], viewSeat=null){
   refs.set(value,ref)
   nodes.push(null)
   if(Array.isArray(value))nodes[ref]=['array',value.map(pack)]
-  else if(value instanceof Set)nodes[ref]=['set',[]]
+  else if(value instanceof Set)nodes[ref]=['set',[...value].map(pack)]
   else {
    const opponent=isOpponent(value)
    const hideRegion=opponent&&!canSeeRegion(value)
@@ -86,12 +86,14 @@ export function decodeMatch(game,{root,nodes}){
   value.species?(game.d.pokemonById.get(value.species)||game.d.megasById?.get(value.species)||game.d.gmaxById?.get(value.species)||(value.formBase&&game.formSpec?game.formSpec(game.d.pokemonById.get(value.formBase),value.species):null)):values[value.ref]:value
  nodes.forEach(([kind,data],i)=>{
   if(kind==='array')values[i].push(...data.map(unpack))
+  else if(kind==='set')for(const item of data)values[i].add(unpack(item))
   if(kind==='object')for(const [key,value] of Object.entries(data))values[i][key]=unpack(value)
  })
  Object.assign(game,unpack(root))
  game.me.battleLeave=game.battleLeave
  game.me.traces??=new Set()
- game.me.defeatedElites=new Set(Array.isArray(game.me.defeatedElites)?game.me.defeatedElites:[])
+ game.me.visitedRegions=game.me.visitedRegions instanceof Set?game.me.visitedRegions:new Set(Array.isArray(game.me.visitedRegions)?game.me.visitedRegions:[])
+ game.me.defeatedElites=game.me.defeatedElites instanceof Set?game.me.defeatedElites:new Set(Array.isArray(game.me.defeatedElites)?game.me.defeatedElites:[])
  game.sounds??=[]
  game.history??=[]
  game.zone=new Map(game.zones.map(z=>[z.id,z]))
@@ -99,7 +101,7 @@ export function decodeMatch(game,{root,nodes}){
 }
 
 const SOLO_SPEC_KEYS=new Set(['spec','baseSpec','formBaseSpec','species','nearSpec','farSpec','fromSpec','foeSpec','illusionSpec'])
-const SOLO_FIELDS=['matchId','seed','time','zones','safe','players','wild','villains','villainDefeats','events','predecidedEvents','ruinsMural','finalBattle','noises','log','history','round','stage','warning','deadline','finalOpens','finalPending','finalPendingAt','finalPower','done','winner','nextId','options','faction','megaSpot','nextMegaSpotAt','gmaxRaid','gmaxSpawnsDone','activeGyms','gymsSpawned','activeElites','elitesSpawned','ubSpawned','hallOfFame','championDone','championActive','championInfo','teraSpawnChance','difficultyKey','isTutorial','localCapturePresentation','captureAttemptSerial','watchedSeats']
+const SOLO_FIELDS=['matchId','seed','time','zones','safe','players','wild','villains','villainDefeats','events','predecidedEvents','ruinsMural','zoneRespawnAt','regionHeat','finalBattle','noises','log','history','round','stage','warning','deadline','finalOpens','finalPending','finalPendingAt','finalPower','done','winner','nextId','options','faction','megaSpot','nextMegaSpotAt','gmaxRaid','gmaxSpawnsDone','activeGyms','gymsSpawned','activeElites','elitesSpawned','ubSpawned','hallOfFame','championDone','championActive','championInfo','teraSpawnChance','difficultyKey','isTutorial','localCapturePresentation','captureAttemptSerial','watchedSeats']
 
 export function encodeSoloSave(game){
  const refs=new Map(),nodes=[]
@@ -168,6 +170,8 @@ export function decodeSoloSave(game,{root,nodes}){
  game.history??=[]
  for(const pl of game.players||[]){
   pl.traces=new Set(pl.traces||[])
+  pl.visitedRegions=new Set(pl.visitedRegions||(pl.region?[pl.region.id]:[]))
+  pl.depletedRegions=pl.depletedRegions&&typeof pl.depletedRegions==='object'?pl.depletedRegions:{}
   pl.defeatedElites=new Set(pl.defeatedElites||[])
  }
  return game

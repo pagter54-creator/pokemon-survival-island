@@ -811,7 +811,7 @@ const publicSpecial=(game,z)=>game.isRaidZone?.(z)||game.wild.some(m=>(m.event||
 const fieldSafe=(game,p)=>!p.region.closed&&!p.region.warn&&!game.finalPending
 const fieldView=(p,region=p.region,lead=p.team[0],stamina2=p.stamina2)=>({...p,region,team:[lead,...p.team.filter(m=>m!==lead)],stamina2,busy:null,lure:false})
 export function aiFieldBonus(game,p,m){
- if(!fieldSafe(game,p)||game.time>=720000||m.hp/m.max<.4||fieldNoise(game,p)||publicSpecial(game,p.region))return 0
+ if(!fieldSafe(game,p)||(game.stage||1)>=4||m.hp/m.max<.4||fieldNoise(game,p)||publicSpecial(game,p.region))return 0
  const v=fieldView(p,p.region,m),a=game.fieldAbility(v),w=p.region.weather
  if(!a)return 0
  const neutral=fieldView(p,p.region,{...m,abilityId:null})
@@ -1045,7 +1045,7 @@ function aiManagePartyAndItems(game,p,caps,w){
     const junkHeld=it.held&&!p.team.some(m=>aiBestHeldScore(game,m,itemId,w,p.ai?.style)>=16)
     const excessBall=itemId==='poke-ball'&&p.bag['poke-ball']>3&&(p.bag['great-ball']||p.bag['ultra-ball'])
     const excessPotion=itemId==='potion'&&p.bag.potion>2&&(p.bag['super-potion']||p.bag['hyper-potion'])
-    if((it.category==='evolution'&&!isEvoUsed&&game.time>180000)||junkHeld||excessBall||excessPotion){
+    if((it.category==='evolution'&&!isEvoUsed&&(game.stage||1)>=2)||junkHeld||excessBall||excessPotion){
      game.trade(p,itemId,false);aiStatBump(p,'shopSell');break
     }
    }
@@ -1342,7 +1342,7 @@ function b2Quiz(g,q){
 }
 function b2Npc(g,p,ev,caps,w){
  const reject=reason=>({kind:'cancel',reason}),cancel=reject('noImprovement'),live=aiLive(p),avg=b2Avg(p)
- const min={ansha:1,erika:1,canari:1,briney:2,lana:2,caraliss:2,kiawe:2,janine:2,moveTutor:2,abilityNpc:3,brycen:3,nNpc:3,cynthia:4}
+ const min={ansha:1,erika:1,canari:1,briney:2,lana:2,caraliss:2,kiawe:2,janine:2,moveTutor:2,abilityNpc:3,brycen:3,nNpc:3,cynthia:2}
  if(!b2Safe(g,p))return {kind:'cancel',reason:'unsafe'}
  if(g.balance2NpcEnabled===false)return {kind:'cancel',reason:'disabled'}
  if(b2Tier(p)<min[ev.kind])return {kind:'cancel',reason:'tier'}
@@ -1350,12 +1350,12 @@ function b2Npc(g,p,ev,caps,w){
  const protect=id=>{const it=g.d.itemsById.get(id);return ['omni-tm','ability-patch','master-ball'].includes(id)||/evol|mega.?stone/i.test(it?.category||'')||!!it?.alternateUse||it?.effect?.kind==='evolve'}
  switch(ev.kind){
  case 'ansha':{const itemId=g.anshaBerries(p).sort((a,b)=>p.bag[b]-p.bag[a]||(g.d.itemsById.get(a)?.price||0)-(g.d.itemsById.get(b)?.price||0)||a.localeCompare(b))[0];return p.donutBuff?.endsAt>g.time?reject('active'):itemId?{kind:'give',itemId}:reject('resource')}
- case 'erika':return ev.hasGrass&&!(p.scentBuff?.endsAt>g.time)?{kind:'scent',scent:p.ai.style==='survivor'||avg<.5?'gentle':p.ai.style==='hunter'?'passionate':'fragrant'}:reject(ev.hasGrass?'active':'target')
+ case 'erika':return !(p.scentBuff?.endsAt>g.time)?{kind:'scent',scent:p.ai.style==='survivor'||avg<.5?'gentle':p.ai.style==='hunter'?'passionate':'fragrant'}:reject('active')
  case 'canari':return ev.deadline<=g.time?reject('expired'):ev.started?{kind:'answer',val:b2Quiz(g,ev.questions[ev.index].q)}:{kind:'start'}
- case 'briney':{let best=null;for(const id of g.brineyTargets(p)){const z=g.zone.get(id);if(z.warn)continue;for(const goal of g.zones.filter(n=>!n.closed&&!n.warn&&(caps.eventChase&&publicSpecial(g,n)||avg<.55&&n.id==='hospital'))){const gain=b2Distance(g,p.region,goal)-1-b2Distance(g,z,goal),priority=publicSpecial(g,goal)?2:1;if(Number.isFinite(gain)&&gain>0&&(!best||priority>best.priority||priority===best.priority&&(gain>best.gain||gain===best.gain&&id.localeCompare(best.id)<0)))best={id,gain,priority}}}if(!best){const readyNpc=(id,ok)=>ok&&!((p.eventCd?.[id]||0)>g.time),harborNoisy=fieldNoise(g,p)>=1,lowStam=p.stamina2<140;for(const id of g.brineyTargets(p)){const z=g.zone.get(id);if(!z||z.closed||z.warn||p.region.neighborIds.includes(id))continue;const calm=fieldNoise(g,p,z)===0;const npcBonus=(id==='coast'&&readyNpc('ansha',g.anshaBerries(p).length>0&&!(p.donutBuff?.endsAt>g.time))||id==='meadow'&&readyNpc('elm',!p.pendingEgg)||id==='ruins'&&b2Tier(p)>=4&&g.ruinsMural&&g.ruinsMural.revealedCount<9||id==='volcano'&&readyNpc('kiawe',p.stamina2>=100&&Math.max(...p.team.map(m=>m.level))-Math.min(...live.map(m=>m.level))>=5))?2:0;if(!(npcBonus>0||calm&&(harborNoisy||lowStam)))continue;const gain=npcBonus+(calm?1:0);if(!best||gain>best.gain||gain===best.gain&&id.localeCompare(best.id)<0)best={id,gain,priority:0}}}return best?{kind:'sail',regionId:best.id}:cancel}
- case 'lana':{const itemId=cheap(g.baitItems(p).filter(id=>p.bag[id]>=2&&Object.entries(p.bag).reduce((n,[k,v])=>n+(g.d.itemsById.get(k)?.category==='ball'?v-Number(k===id):0),0)>=1&&g.d.itemsById.get(id).consumed&&!protect(id)&&(g.d.itemsById.get(id).price||0)<150));return p.team.length<6&&avg>=.6&&itemId?{kind:'fish',itemId}:reject(!itemId?'resource':'target')}
+ case 'briney':{let best=null;for(const id of g.brineyTargets(p)){const z=g.zone.get(id);if(z.warn)continue;for(const goal of g.zones.filter(n=>!n.closed&&!n.warn&&(caps.eventChase&&publicSpecial(g,n)||avg<.55&&n.id==='hospital'))){const gain=b2Distance(g,p.region,goal)-1-b2Distance(g,z,goal),priority=publicSpecial(g,goal)?2:1;if(Number.isFinite(gain)&&gain>0&&(!best||priority>best.priority||priority===best.priority&&(gain>best.gain||gain===best.gain&&id.localeCompare(best.id)<0)))best={id,gain,priority}}}if(!best){const readyNpc=(id,ok)=>ok&&!((p.eventCd?.[id]||0)>g.time),harborNoisy=fieldNoise(g,p)>=1,lowStam=p.stamina2<140;for(const id of g.brineyTargets(p)){const z=g.zone.get(id);if(!z||z.closed||z.warn||p.region.neighborIds.includes(id))continue;const calm=fieldNoise(g,p,z)===0;const npcBonus=(id==='coast'&&readyNpc('ansha',g.anshaBerries(p).length>0&&!(p.donutBuff?.endsAt>g.time))||id==='meadow'&&readyNpc('elm',!p.pendingEgg)||id==='ruins'&&b2Tier(p)>=4&&g.ruinsMural&&g.ruinsMural.revealedCount<9||id==='volcano'&&readyNpc('kiawe',p.stamina2>=60&&Math.max(...p.team.map(m=>m.level))-Math.min(...live.map(m=>m.level))>=5))?2:0;if(!(npcBonus>0||calm&&(harborNoisy||lowStam)))continue;const gain=npcBonus+(calm?1:0);if(!best||gain>best.gain||gain===best.gain&&id.localeCompare(best.id)<0)best={id,gain,priority:0}}}return best?{kind:'sail',regionId:best.id}:cancel}
+ case 'lana':{const itemId=cheap(g.baitItems(p).filter(id=>p.bag[id]>=2&&Object.entries(p.bag).reduce((n,[k,v])=>n+(g.d.itemsById.get(k)?.category==='ball'?v-Number(k===id):0),0)>=1&&g.d.itemsById.get(id).consumed&&!protect(id)&&(g.d.itemsById.get(id).price||0)<350));return avg>=(p.team.length<6?.6:.65)&&itemId?{kind:'fish',itemId}:reject(!itemId?'resource':'target')}
  case 'caraliss':{const itemId=cheap(g.caralissItems(p).filter(id=>g.d.itemsById.get(id)?.held===true&&!protect(id)&&(p.bag[id]>1||(g.d.itemsById.get(id)?.price||0)<=240&&live.every(m=>aiBestHeldScore(g,m,id,w,p.ai.style)<=Math.max(0,aiBestHeldScore(g,m,m.held,w,p.ai.style))))));return itemId?{kind:'put',itemId}:cancel}
- case 'kiawe':{const max=Math.max(...p.team.map(m=>m.level)),m=live.filter(m=>max-m.level>=5&&m.hp>m.max*.5).sort((a,b)=>a.level-b.level)[0];return ev.canDance&&p.stamina2>=100&&m?{kind:'dance',uid:m.uid}:reject(p.stamina2<100?'resource':'target')}
+ case 'kiawe':{const max=Math.max(...p.team.map(m=>m.level)),m=live.filter(m=>max-m.level>=5&&m.hp>m.max*.35).sort((a,b)=>a.level-b.level)[0];return ev.canDance&&p.stamina2>=60&&m?{kind:'dance',uid:m.uid}:reject(p.stamina2<60?'resource':'target')}
  case 'janine':return p.coins>=(ev.price||150)&&!g.isSpecialHidden(p)&&(p.ai.style==='survivor'||avg<.65||fieldNoise(g,p)>=1)?{kind:'buy'}:reject(p.coins<(ev.price||150)?'resource':g.isSpecialHidden(p)?'active':'target')
  case 'moveTutor':{const a=b2Move(g,p,'npc');return a?{kind:'teach',uid:a.m.uid,moveId:a.moveId,slot:a.slot}:cancel}
  case 'abilityNpc':{const a=b2Ability(g,p,'npc');return a?{kind:'change',uid:a.m.uid,abilityId:a.abilityId}:cancel}
@@ -1389,6 +1389,7 @@ export function decideBot(game,p){
  }
  const avgHpPre=live.reduce((s,m)=>s+m.hp/m.max,0)/live.length
  if((!modern||!p.regionEvent)&&game.isRaidZone?.(p.region)&&avgHpPre>=0.45&&game.time>=(p.raidCd||0)&&game.attackRaid?.(p))return
+ if(game.isRaidZone?.(p.region)&&!p.region.warn&&avgHpPre>=0.45&&live.length>=3&&(p.raidCd||0)>game.time)return
  const gymSlot=game.activeGyms?.find(g=>g.regionId===p.region.id&&!g.cleared)
  if((!modern||!p.regionEvent)&&caps.smartMove&&!p.badgeType&&gymSlot&&gymSlot.lockedBy==null&&live.length>=4&&avgHpPre>=0.8&&live[0].level>=22&&p.team.slice(0,3).some(m=>m.hp>0&&game.activeTypes(m).includes(gymSlot.type))&&!game.isRaidZone?.(p.region)&&game.random()<0.25){
   if(game.challengeGym?.(p))return
@@ -1412,7 +1413,7 @@ export function decideBot(game,p){
   }else if(p.regionEvent.kind==='moveTutor'||p.regionEvent.kind==='abilityNpc'){
    game.resolveRegionEvent(p,{kind:'cancel'})
   }else if(p.regionEvent.kind==='steven'){
-   game.resolveRegionEvent(p,p.regionEvent.hasStone?{kind:'take'}:{kind:'cancel'})
+   game.resolveRegionEvent(p,(p.regionEvent.hasStone||p.regionEvent.giftItemId)?{kind:'take'}:{kind:'cancel'})
   }else if(p.regionEvent.kind==='cheryl'){
    game.resolveRegionEvent(p,{kind:'rest'})
   }else if(p.regionEvent.kind==='ballguy'){
@@ -1420,7 +1421,7 @@ export function decideBot(game,p){
   }else if(p.regionEvent.kind==='elm'){
    game.resolveRegionEvent(p,{kind:'take'})
   }else if(p.regionEvent.kind==='hexManiac'){
-   game.resolveRegionEvent(p,p.coins>=(p.regionEvent.price||100)&&p.stamina2<140?{kind:'buy'}:{kind:'cancel'})
+   game.resolveRegionEvent(p,p.coins>=(p.regionEvent.price||100)&&(p.stamina2<160||avgHpPre<0.85||p.regionEvent.itemId==='full-restore')?{kind:'buy'}:{kind:'cancel'})
   }else if(p.regionEvent.kind==='ansha'||p.regionEvent.kind==='briney'||p.regionEvent.kind==='lana'||p.regionEvent.kind==='caraliss'||p.regionEvent.kind==='canari'||p.regionEvent.kind==='erika'||p.regionEvent.kind==='kiawe'||p.regionEvent.kind==='brycen'||p.regionEvent.kind==='janine'||p.regionEvent.kind==='nNpc'||p.regionEvent.kind==='cynthia'){
    game.resolveRegionEvent(p,{kind:'cancel'})
   }else if(p.regionEvent.kind==='sycamore'){
@@ -1472,7 +1473,7 @@ export function decideBot(game,p){
   const targets=p.cynthiaProphecy.filter(x=>x.atMs-game.time<=30000&&x.atMs>=game.time-30000).map(x=>game.zone.get(x.regionId)).filter(n=>n&&!n.closed&&!n.warn&&n!==p.region)
   if(targets.length&&routeToGoal(game,p,new Set(targets)))return
  }
- if(modern&&live.length<3&&game.time<600000&&!p.lure&&!fieldNoise(game,p)&&!publicSpecial(game,z)&&game.availableStamina(p)>=2*game.actionCost('search',p)){
+ if(modern&&live.length<3&&(game.stage||1)<=3&&!p.lure&&!fieldNoise(game,p)&&!publicSpecial(game,z)&&game.availableStamina(p)>=2*game.actionCost('search',p)){
   if(game.usable(p,p.team[0],'honey')&&game.action(p,'useItem',p.team[0],'honey'))return
   const scent=live.find(m=>{const plan=m.fieldSkillId==='sweet-scent'&&game.fieldSkillPlan(p,m,'sweet-scent');return plan&&game.availableStamina(p)>=2*(plan.staminaCost+game.actionCost('search',p))});if(scent&&game.fieldSkill(p,scent.uid,'sweet-scent'))return
  }
@@ -1489,9 +1490,11 @@ export function decideBot(game,p){
 
  // Smart movement / Event chasing / Field skill mobility / Exploration
  const activeEvents=game.wild.filter(m=>m.event&&m.hp&&m.expiry>game.time&&!m.region.closed)
+ const raidActive=game.gmaxRaid?.mon?.hp>0&&game.gmaxRaid.region&&!game.gmaxRaid.region.closed&&!game.gmaxRaid.region.warn
  const eventHealthy=p.ai?.tier==='elite4'?(live.length>=4&&avgHp>=0.78):(live.length>=3&&avgHp>=0.70)
- if(caps.eventChase&&activeEvents.length&&eventHealthy){
+ if(caps.eventChase&&(activeEvents.length||raidActive)&&eventHealthy){
   const targetZones=new Set(activeEvents.map(m=>m.region))
+  if(raidActive&&avgHp>=0.60&&live.length>=3)targetZones.add(game.gmaxRaid.region)
   if(!targetZones.has(z)){
    if(modern&&game.random()<Math.min(0.85,0.28*w.moveEventChase)){if(routeToGoal(game,p,new Set([...targetZones].filter(n=>!n.warn))))return}
    if(canFly&&!neighbors.some(n=>targetZones.has(n))&&game.random()<Math.min(0.85,0.35*w.moveEventChase)){
@@ -1514,23 +1517,33 @@ export function decideBot(game,p){
  }
 
  if(caps.smartMove&&neighbors.length){
-  const moveChance=w.moveBaseChance+(healZones.has(z.id)&&avgHp>0.82&&totalMeds>=2?0.10:0)
+  const ph=game.stage||1
+  if(p._lastAiPhase==null)p._lastAiPhase=ph
+  const curDepleted=(p.depletedRegions?.[z.id]===ph)&&!publicSpecial(game,z)
+  const phaseChanged=p._lastAiPhase!==ph
+  if(phaseChanged)p._lastAiPhase=ph
+  const phaseMoveBonus=curDepleted?0.55:(phaseChanged?0.35:0)+(ph<=2?0.06:ph<=4?0.04:0.0)
+  const moveChance=Math.min(0.95,w.moveBaseChance+(healZones.has(z.id)&&avgHp>0.82&&totalMeds>=2?0.10:0)+phaseMoveBonus)
   if(game.random()<moveChance){
    const powerRatio=live.length/4+(avgHp-0.5)
+   const discoveryWeight=ph<=2?3.8:ph<=4?2.8:1.5
    const to=aiPick(game,p,neighbors,n=>{
     const safeDeg=n.neighborIds.filter(id=>!game.zone.get(id)?.closed&&!game.zone.get(id)?.warn).length
     const nNoise=game.noises.filter(a=>a.region===n&&(a.recipients?.[p.i]||0)>game.time).length
-    const hasEvent=eventHealthy&&activeEvents.some(m=>m.region===n)?12*w.moveEventChase:0
+    const nKnownDepleted=(p.depletedRegions?.[n.id]===ph)
+    const wildBonus=curDepleted?(nKnownDepleted?-3.5:4.5):(nKnownDepleted?-2.0:0.4)
+    const discoveryBonus=p.visitedRegions&&!p.visitedRegions.has(n.id)?discoveryWeight:0
+    const hasEvent=eventHealthy&&activeEvents.some(m=>m.region===n)?(ph>=5?14:12)*w.moveEventChase:0
     const hospBonus=(healZones.has(n.id)&&(avgHp<0.6||totalMeds<1))?(n.id==='hospital'?9:7):0
-    const coastBonus=(n.id==='coast'&&game.time<300000&&p.coins<150)?3.5:0
-    const gymBonus=!p.badgeType&&live.length>=4&&avgHp>=0.78&&live[0].level>=22&&game.activeGyms?.some(g=>g.regionId===n.id&&!g.cleared&&g.lockedBy==null&&p.team.slice(0,3).some(m=>m.hp>0&&game.activeTypes(m).includes(g.type)))?8:0
-    const eliteBonus=caps.mints&&live.length>=5&&avgHp>=0.80&&live[0].level>=36&&game.activeElites?.some(e=>e.regionId===n.id&&!p.defeatedElites?.has(e.eliteId))?5:0
-    const raidBonus=game.isRaidZone?.(n)&&avgHp>=0.55?7:0
+    const coastBonus=(n.id==='coast'&&ph<=2&&p.coins<150)?3.5:0
+    const gymBonus=!p.badgeType&&live.length>=4&&avgHp>=0.78&&live[0].level>=22&&game.activeGyms?.some(g=>g.regionId===n.id&&!g.cleared&&g.lockedBy==null&&p.team.slice(0,3).some(m=>m.hp>0&&game.activeTypes(m).includes(g.type)))?(ph>=3&&ph<=4?10:8):0
+    const eliteBonus=caps.mints&&live.length>=5&&avgHp>=0.80&&live[0].level>=36&&game.activeElites?.some(e=>e.regionId===n.id&&!p.defeatedElites?.has(e.eliteId))?(ph>=5?8:5):0
+    const raidBonus=game.isRaidZone?.(n)&&avgHp>=0.55&&live.length>=3?12:0
     const megaBonus=game.faction?.id==='flare'&&game.megaSpot?.regionId===n.id&&game.time<game.megaSpot.until?5:0
     const outerCalm=safeDeg<=2&&nNoise===0&&!n.warn?1.4:0
-    const canHunt=caps.eventChase&&eventHealthy&&(p.ai?.style==='hunter'?(game.time>=300000&&powerRatio>1.30):(game.time>=420000&&powerRatio>1.45))
+    const canHunt=caps.eventChase&&eventHealthy&&(p.ai?.style==='hunter'?(ph>=2&&powerRatio>1.30):(ph>=3&&powerRatio>1.45))
     const aggro=(canHunt?0.65*nNoise*w.moveNoiseHunt:-nNoise*w.moveNoiseAvoid)
-    return (n.warn?-20:0)+safeDeg*w.moveSafeCenterBias*0.35+hasEvent+hospBonus+coastBonus+gymBonus+eliteBonus+raidBonus+megaBonus+outerCalm+aggro
+    return (n.warn?-20:0)+safeDeg*w.moveSafeCenterBias*0.35+wildBonus+discoveryBonus+hasEvent+hospBonus+coastBonus+gymBonus+eliteBonus+raidBonus+megaBonus+outerCalm+aggro
    })
    if(to&&(modern?routeToGoal(game,p,new Set([to])):game.action(p,'move',to))){if(!modern)aiStatBump(p,'move');return}
   }

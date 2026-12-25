@@ -1,4 +1,4 @@
-import {resolveBotProfile,decideBot,normalizeDifficulty,aiPickMoveSlot,aiChooseNpcAction} from './ai-brain.mjs?v=130'
+import {resolveBotProfile,decideBot,normalizeDifficulty,aiPickMoveSlot,aiChooseNpcAction} from './ai-brain.mjs?v=140'
 const HIGH_CRIT_MOVES=new Set(['karate-chop','razor-leaf','crabhammer','slash','aeroblast','cross-chop','blaze-kick','air-cutter','poison-tail','leaf-blade','night-slash','shadow-claw','psycho-cut','cross-poison','stone-edge','attack-order','spacial-rend','drill-run','snipe-shot','dire-claw','stone-axe','triple-arrows','ceaseless-edge','esper-wing','aqua-cutter','ivy-cudgel'])
 const ALWAYS_CRIT_MOVES=new Set(['flower-trick','frost-breath','storm-throw','wicked-blow','surging-strikes'])
 const FIXED_DAMAGE_MOVES=new Set(['seismic-toss','night-shade','sonic-boom','dragon-rage','super-fang','natures-madness','ruination','endeavor','final-gambit'])
@@ -172,7 +172,10 @@ export class Match{
  constructor(data,seed=Date.now()){
   this.d=data
   this.g=data.gameplay
-  this.seed=seed>>>0
+  let s=((seed>>>0)+0x9e3779b9)|0
+  s=Math.imul(s^(s>>>16),0x85ebca6b)
+  s=Math.imul(s^(s>>>13),0xc2b2ae35)
+  this.seed=(s^(s>>>16))>>>0
   this.time=0
   this.zones=structuredClone(data.regions)
   for(const z of this.zones){z.baseField=z.field;z.room='normal'}
@@ -183,6 +186,8 @@ export class Match{
   this.events=[]
   this.predecidedEvents=[]
   this.ruinsMural=null
+  this.zoneRespawnAt={}
+  this.regionHeat={}
   this.finalBattle=null
   this.noises=[]
   this.log=[]
@@ -270,7 +275,7 @@ export class Match{
   const refAi=this.players[1]?.ai||resolveBotProfile(tierKey,1,this.seed)
   this.difficulty=this.g.bots.difficulties[tierKey]||{reactionMs:[refAi.reactionMs,refAi.reactionMs],reasonableCandidateLimit:refAi.k,explorationProbability:refAi.noise}
   this.decisionMs=refAi.reactionMs
-  this.networked=!!seats;this.me=this.players[0];for(const p of this.players){p.coins=0;p.traces=new Set();p.closedBudget=this.g.zone.closedBudgetMs;p.log=[];p.message=null;p.sounds=[];p.stamina2=this.g.stamina.initial*2;p.restMode='none';p.restEpoch=0;p.presentationUntil=0;this.syncBadges(p)}
+  this.networked=!!seats;this.me=this.players[0];for(const p of this.players){p.coins=0;p.traces=new Set();p.visitedRegions=new Set(p.region?[p.region.id]:[]);p.depletedRegions={};p.closedBudget=this.g.zone.closedBudgetMs;p.log=[];p.message=null;p.sounds=[];p.stamina2=this.g.stamina.initial*2;p.restMode='none';p.restEpoch=0;p.presentationUntil=0;this.syncBadges(p)}
   for(const z of this.safe)this.weather(z)
   this.fieldEntries(this.players)
   this.refill()
@@ -941,7 +946,7 @@ export class Match{
   const e=this.pick(candidates.filter(x=>x.category===category))||this.pick(candidates)
   const eligible=zones.filter(r=>e.candidateRegionIds.includes(r.id))
   const separated=eligible.filter(r=>![...usedZones].some(u=>r.neighborIds.includes(u.id)))
-  const z=this.pick(separated.length?separated:eligible)
+  const z=this.pickColdZone(separated.length?separated:eligible)
   if(!z)return null
   usedDex.add(e.dex);usedZones.add(z)
   return {e,z,wave}
@@ -1062,6 +1067,14 @@ export class Match{
   const scent=this.activeScent(p)?.kind
   if(scent==='fragrant'){w.wildCommon*=1.5;w.wildRare*=1.5}
   else if(scent==='gentle'){w.lootCommon+=(w.wildCommon+w.wildRare)*.5;w.wildCommon*=.5;w.wildRare*=.5}
+  const rareMults=this.g.exploration?.rareLootMultByPhase
+  if(rareMults?.length){
+   const rm=rareMults[clamp((this.stage||1)-1,0,rareMults.length-1)]??1
+   if(rm>1){
+    const delta=Math.min(w.lootCommon,w.lootRare*(rm-1))
+    w.lootRare+=delta;w.lootCommon-=delta
+   }
+  }
   if(p.lure){w.wildCommon*=2;w.wildRare*=2;p.lure=false}
   return w
  }
@@ -1120,7 +1133,7 @@ export class Match{
  prepareSoloWildReward(p,w){
   if(!this.soloStage1()||!this.ordinaryWild(w)||w.soloLootRolled)return
   w.soloLootRolled=true
-  if(!this.allowSoloDrop(w.held))w.held=null
+  if(!w.fished&&!this.allowSoloDrop(w.held))w.held=null
   if(w.noReward)return
   const weights=this.soloStage1().rewardWeights
   const tier=this.random()*(weights.lootCommon+weights.lootRare)<weights.lootCommon?'common':'rare'
@@ -1364,7 +1377,7 @@ export class Match{
   return cur
  }
  spawnWildInRegion(z,min,max){
-  const bugBoost=this.time<360000?2.5:1
+  const bugBoost=(this.stage||1)<=2?2.5:1
   const candidates=t=>z.encounters[t]
    .filter(e=>e.minElapsedMs<=this.time&&e.minLevel<=max&&this.d.pokemonById.get(e.pokemonId)?.spawnSource==='ordinary')
    .map(e=>bugBoost>1&&this.d.pokemonById.get(e.pokemonId)?.types.includes('bug')?{...e,weight:e.weight*bugBoost}:e)
@@ -1372,7 +1385,7 @@ export class Match{
   if(!row)return null
   let pokemonId=row.pokemonId
   let level=Math.max(min,row.minLevel)+Math.floor(this.random()*(max-Math.max(min,row.minLevel)+1))
-  if(this.time>=180000&&this.faction?.id==='galactic'&&this.d.phase4?.paradoxIds?.length&&this.random()<.16){
+  if((this.stage||1)>=2&&this.faction?.id==='galactic'&&this.d.phase4?.paradoxIds?.length&&this.random()<.16){
    const pPool=this.d.phase4.paradoxIds.filter(id=>this.d.pokemonById.get(id)?.types.some(t=>z.primaryTypes.includes(t)))
    pokemonId=this.pick(pPool.length?pPool:this.d.phase4.paradoxIds)
    level=clamp(min+Math.floor(this.random()*(max-min+1)),min,max)
@@ -1412,14 +1425,59 @@ export class Match{
   this.wild.push(wild)
   return wild
  }
- refill(){
+ wildRespawnMs(){
+  const list=this.g.wild.population.respawnByPhaseMs||[70000,65000,60000,55000,50000,45000,40000]
+  return list[clamp((this.stage||1)-1,0,list.length-1)]??70000
+ }
+ scheduleWildRespawn(z){
+  if(!z||z.closed)return
+  this.zoneRespawnAt??={}
+  const q=this.zoneRespawnAt[z.id]??=[]
+  q.push(this.time+this.wildRespawnMs())
+ }
+ pickColdZone(zones,alpha=0.85){
+  if(!zones?.length)return null
+  if(zones.length===1)return zones[0]
+  const heatMap=this.regionHeat||{}
+  const total=zones.reduce((s,z)=>s+(heatMap[z.id]||0),0)
+  const avg=Math.max(1,total/zones.length)
+  return this.weighted(zones.map(z=>({z,weight:1/(1+alpha*((heatMap[z.id]||0)/avg))})))?.z||zones[0]
+ }
+ bulkRespawnAllSafe(){
+  this.zoneRespawnAt={}
+  for(const pl of this.players)pl.depletedRegions={}
+  const [,min,max]=phase(this.g.wild.levelBands,this.time)
+  const target=this.g.wild.population.targetPerSafeRegion??3
+  for(const z of this.zones){
+   if(z.closed)continue
+   let slots=target-this.wild.filter(m=>m.region===z&&!m.event&&!m.ub&&!m.sycamore).length
+   while(slots-->0)if(!this.spawnWildInRegion(z,min,max))break
+  }
+ }
+ refill(force=false){
   const idleMs=this.g.wild.population.idleDespawnMs??120000
   this.wild=this.wild.filter(m=>m.lock||m.event||m.ub||m.sycamore?(m.lock||m.hp&&m.expiry>this.time):(m.hp&&m.expiry>this.time&&(this.time-(m.lastEncounterAt??m.spawnedAt??0))<idleMs))
   const [,min,max]=phase(this.g.wild.levelBands,this.time)
+  const target=this.g.wild.population.targetPerSafeRegion??3
+  this.zoneRespawnAt??={}
   for(const z of this.zones){
-   if(z.closed)continue
-   let slots=this.g.wild.population.targetPerSafeRegion-this.wild.filter(m=>m.region===z&&!m.event).length
-   while(slots-->0)if(!this.spawnWildInRegion(z,min,max))break
+   if(z.closed){delete this.zoneRespawnAt[z.id];continue}
+   const active=this.wild.filter(m=>m.region===z&&!m.event&&!m.ub&&!m.sycamore).length
+   const need=Math.max(0,target-active)
+   if(force||this.time===0){
+    delete this.zoneRespawnAt[z.id]
+    let slots=need
+    while(slots-->0)if(!this.spawnWildInRegion(z,min,max))break
+    continue
+   }
+   const q=this.zoneRespawnAt[z.id]||[]
+   const ready=[],pending=[]
+   for(const at of q)(at<=this.time?ready:pending).push(at)
+   const unscheduled=Math.max(0,need-(ready.length+pending.length))
+   let toSpawn=Math.min(need,ready.length+unscheduled)
+   if(pending.length)this.zoneRespawnAt[z.id]=pending
+   else delete this.zoneRespawnAt[z.id]
+   while(toSpawn-->0)if(!this.spawnWildInRegion(z,min,max))break
   }
  }
  basePower(){
@@ -1536,6 +1594,16 @@ export class Match{
  }
  onRegionEnter(p,z,field=true){
   if(!p||!z)return
+  if(field&&!p.out&&!this.round&&!this.tutorialScripted&&this.time>0){
+   p.visitedRegions??=new Set()
+   if(!p.visitedRegions.has(z.id)){
+    p.visitedRegions.add(z.id)
+    const mult=this.g.exploration?.discoveryXpMult??1.5
+    const bonus=Math.round(phase(this.g.exploration.xp.baseByElapsed,this.time)[1]*mult)
+    this.xp(p,bonus)
+    if(this.observed(p))this.note('✨ 새로운 지역 발견! '+z.nameKo+' (+'+bonus+' XP)','ready',p)
+   }
+  }
   if(field&&!this.round&&!this.finalPending)this.fieldEntry(p,true)
   if(z.id==='snowfield'||z.weather==='snow'||z.weather==='blizzard'){
    for(const m of p.team)if(m.hp>0&&m.spec.id==='eiscue-noice'){
@@ -1575,9 +1643,9 @@ export class Match{
   if(!anyGained)return ''
   return keys.filter(k=>yieldMap[k]>0).map(k=>evStatLabels[k]+'+'+(yieldMap[k]*mult)).join(' ')
  }
- defeatXp(victim){return Math.round(victim.level*(4+(victim.spec.originalBaseExperience||0)/14))}
- rewardDefeat(p,victim,finisher,evMult){
-  const xp=this.defeatXp(victim)
+ defeatXp(victim){const base=Math.round(victim.level*(4+(victim.spec.originalBaseExperience||0)/14));return victim.fished?Math.round(base*1.35):base}
+ rewardDefeat(p,victim,finisher,evMult,xpMult=1){
+  const xp=Math.round(this.defeatXp(victim)*xpMult)
   for(const m of p.team)this.gain(m,xp+(m===finisher?Math.round(xp*this.g.exploration.xp.finisherBonus):0))
   const mult=evMult??(this.d.rules.growth?.effortValues?.multipliers?.wild??4)
   const evText=this.awardEv(p,victim,mult)
@@ -1939,7 +2007,7 @@ export class Match{
   if(a.kind==='fieldSkill'){this.completeFieldSkill(p,a);return}
   if(a.kind==='move'){
    if(p.stats)p.stats.moves++
-   {p.traces.clear();for(const u of this.players)u.traces.delete(p);p.region=a.target;this.onRegionEnter(p,a.target);this.noise(p,'moveArrival');if(this.observed(p))this.note(p.region.nameKo+'에 도착했다!',null,p)}
+   {p.traces.clear();for(const u of this.players)u.traces.delete(p);p.region=a.target;if(a.briney)p.stamina2=Math.min(this.maxStamina2(p),p.stamina2+50);this.onRegionEnter(p,a.target);this.noise(p,'moveArrival');if(this.observed(p))this.note(p.region.nameKo+(a.briney?'에 도착했다! (바닷바람 휴식 · 스태미너 +25)':'에 도착했다!'),null,p)}
   }else if(a.kind==='leadSwap'){
    const i=p.team.indexOf(a.target)
    if(i>0&&a.target.hp&&!a.target.status.trap&&!p.team[0]?.status.trap){[p.team[0],p.team[i]]=[p.team[i],p.team[0]];this.fieldEntry(p)}
@@ -1996,12 +2064,13 @@ export class Match{
    const ordinary=eventPresent?[]:pool.filter(m=>!m.event)
    const tier=ordinary.filter(m=>['rare','apex'].includes(m.spec.rarity)===rare)
    const wild=event||this.selectFieldWild(p,tier.length?tier:ordinary,ability)
-   if(!wild)result='lootCommon'
+   if(!wild)result='empty'
    if(wild&&(!event&&['intimidate','keen-eye'].includes(ability)&&wild.level<=p.team[0].level-5&&this.random()<.5)){result='lootCommon'}
-   else if(wild){this.prepareWild(p,wild,ability);return this.encounter(p,null,wild)}
+   else if(wild){if(!wild.event&&!wild.ub&&!wild.sycamore&&p.depletedRegions)delete p.depletedRegions[z.id];this.prepareWild(p,wild,ability);return this.encounter(p,null,wild)}
   }
   if(result.startsWith('loot')){
-   const stoneChance=this.megaDropChance??.025
+   const inMegaSpot=this.faction?.id==='flare'&&this.megaSpot&&this.time<this.megaSpot.until&&this.megaSpot.regionId===z.id
+   const stoneChance=(this.megaDropChance??.025)*(inMegaSpot?3:1)
    if(this.time>=60000&&count(p)<24&&this.random()<stoneChance){
     const stone=this.pickSmartMegaStone(p,z)
     if(stone){
@@ -2035,7 +2104,12 @@ export class Match{
     return
    }
   }
-  if(this.observed(p))this.note('흔적을 찾지 못했다',null,p)
+  const hasOrdinaryWild=pool.some(m=>!m.event)
+  if(result==='empty'&&!eventPresent&&!hasOrdinaryWild){
+   p.depletedRegions??={}
+   p.depletedRegions[z.id]=this.stage||1
+   if(this.observed(p))this.note('이 지역에서는 더 이상 야생 포켓몬의 기척이 느껴지지 않는다…',null,p)
+  }else if(this.observed(p))this.note('흔적을 찾지 못했다',null,p)
  }
  partyEvolutionStones(p){
   const out=[]
@@ -2098,9 +2172,9 @@ export class Match{
     p.regionEvent={
      kind:'steven',regionId:z.id,deadline:this.time+12000,
      npcName:'성호',npcSprite:'sprites/trainers/steven.png',
-     title:'광산의 성호',hasStone:false,stoneId:null,targetMonName:null,
-     quote:'“안녕? 광산에서 희귀한 돌을 찾고 있었는데… 음, 네 파티에는 돌로 진화하는 포켓몬이 없구나. 아쉽네, 이만 가볼게.”',
-     text:'파티에 돌 진화가 가능한 포켓몬이 없어 성호가 실망하며 떠나려 한다.'
+     title:'광산의 성호',hasStone:false,stoneId:null,giftItemId:'nugget',targetMonName:null,
+     quote:'“안녕? 네 파티엔 돌로 진화하는 포켓몬이 없구나. 대신 광산에서 주운 금구슬 하나라도 받아 둘래?”',
+     text:'돌 진화 포켓몬이 없어 성호가 대신 금구슬(200 P 환금)을 건네려 한다.'
     }
    }
    this.cancelAction(p);p.think=this.time+(p.ai?.reactionMs??this.decisionMs)
@@ -2126,12 +2200,13 @@ export class Match{
    return true
   }
   if(z.id==='cemetery'&&ready('hexManiac')&&this.random()<.18){
+   const isSolo=!!this.soloStage1()
    p.regionEvent={
-    kind:'hexManiac',regionId:z.id,deadline:this.time+15000,price:100,itemId:'moomoo-milk',
+    kind:'hexManiac',regionId:z.id,deadline:this.time+15000,price:100,itemId:isSolo?'moomoo-milk':'full-restore',soloHeal:isSolo,
     npcName:'오컬트 마니아',npcSprite:'sprites/trainers/hexmaniac-gen6.png',
     title:'공동묘지의 오컬트 마니아',
-    quote:'“후후후… 갓 짜낸 신선한 튼튼밀크인데… 하나 사지 않을래?”',
-    text:'튼튼밀크(스태미너 +80)를 100 P라는 저렴한 가격에 판매하고 있다.'
+    quote:isSolo?'“후후후… 갓 짜낸 신선한 튼튼밀크인데… 하나 사지 않을래?”':'“후후후… 갓 짜낸 신선한 특제 회복약인데… 하나 사지 않을래?”',
+    text:isSolo?'튼튼밀크(스태미너 +80) 1개 + 생존 파티 전원 HP 20% 즉시 회복 (100 P).':'풀회복약 1개를 100 P라는 저렴한 가격에 판매하고 있다.'
    }
    this.cancelAction(p);p.think=this.time+(p.ai?.reactionMs??this.decisionMs)
    if(this.observed(p))this.note('공동묘지 · 오컬트 마니아를 만났다!','menu',p)
@@ -2156,7 +2231,7 @@ export class Match{
     companionSprite:'sprites/gen5ani/wingull.gif',companionFallback:'sprites/gen5/wingull.png',companionSize:'flying',
     title:'항구의 하기 노인과 피코',
     quote:'“피코와 함께라면 바다 건너 어느 곳이든 금방이지! 어디로 태워다 줄까?”',
-    text:'바다와 맞닿은 열린 지역 한 곳으로 파도타기보다 빠르게(1.5초, 스태미너 0) 이동한다.'
+    text:'바다와 맞닿은 열린 지역 한 곳으로 빠르게(1.5초, 스태미너 0) 이동하며 도착 시 스태미너 +25를 회복한다.'
    }
    this.cancelAction(p);p.think=this.time+(p.ai?.reactionMs??this.decisionMs)
    if(this.observed(p))this.note('항구 · 하기 노인과 갈모매 피코를 만났다!','menu',p)
@@ -2168,7 +2243,7 @@ export class Match{
     npcName:'수련',npcSprite:'sprites/trainers/lana.png',
     title:'호수의 수련',
     quote:'“안녕, 호수가 참 잔잔하지? 나랑 같이 낚시하지 않을래? 미끼가 좋을수록 희귀한 물타입 포켓몬이 낚일 거야.”',
-    text:'도구 1개를 미끼로 소비해 낚시한다. 도구 가격이 높을수록 희귀한 물타입 포켓몬이 등장한다.'
+    text:'도구 1개를 미끼로 낚시한다. 낚은 개체는 도주 불가·포획률 +20%·경험치 1.35배이며 미끼 등급에 따라 고종족값 물타입과 지닌 도구가 등장한다.'
    }
    this.cancelAction(p);p.think=this.time+(p.ai?.reactionMs??this.decisionMs)
    if(this.observed(p))this.note('호수 · 수련을 만났다!','menu',p)
@@ -2205,8 +2280,8 @@ export class Match{
     kind:'kiawe',regionId:z.id,deadline:this.time+15000,canDance,maxLv,
     npcName:'키아웨',npcSprite:'sprites/trainers/kiawe.png',
     title:'화산의 키아웨',
-    quote:canDance?`“화산의 열기가 느껴지시나요? 저와 함께 열정의 춤을 출 포켓몬을 골라 주세요! 체력 절반과 스태미너 50이 소모되지만, Lv.${maxLv}까지 단번에 끌어올려 드리겠습니다!”`:'“오오, 이미 모든 포켓몬이 정점의 열기를 품고 계시군요! 다음 기회에 함께 춤춰요!”',
-    text:canDance?`고른 포켓몬을 파티 최고 레벨(Lv.${maxLv})까지 성장시킨다. (대상 최대 HP 50% · 스태미너 50 소모)`:'모든 생존 포켓몬이 이미 최고 레벨이라 춤을 출 수 없다.'
+    quote:canDance?`“화산의 열기가 느껴지시나요? 저와 함께 열정의 춤을 출 포켓몬을 골라 주세요! 체력 35%와 스태미너 30이 소모되지만, Lv.${maxLv}까지 끌어올리고 주력 노력치도 +40 키워 드리겠습니다!”`:'“오오, 이미 모든 포켓몬이 정점의 열기를 품고 계시군요! 다음 기회에 함께 춤춰요!”',
+    text:canDance?`고른 포켓몬을 파티 최고 레벨(Lv.${maxLv})까지 성장시키고 주력 노력치를 +40 부여한다. (대상 최대 HP 35% · 스태미너 30 소모)`:'모든 생존 포켓몬이 이미 최고 레벨이라 춤을 출 수 없다.'
    }
    this.cancelAction(p);p.think=this.time+(p.ai?.reactionMs??this.decisionMs)
    if(this.observed(p))this.note('화산 · 키아웨를 만났다!','menu',p)
@@ -2220,7 +2295,7 @@ export class Match{
      npcName:'난천',npcSprite:'sprites/trainers/cynthia.png',
      title:'고대 유적의 난천',
      quote:'“이 벽화, 곧 섬에 나타날 전설의 포켓몬을 새겨 둔 것 같아. 지금 '+mural.revealedCount+'/9조각이 드러났어… 잠시만 함께 복원해 볼래?”',
-     text:'고대 벽화 복원 돕기(3초, 중간 취소 가능). 완료 시 모든 플레이어에게 공유되는 벽화가 +1칸 즉시 복원됩니다. (쿨타임 없음 · 재조우 가능)'
+     text:'고대 벽화 복원 돕기(3초, 중간 취소 가능). 완료 시 공유 벽화 +1칸 + 개인 보상(탐색 XP 2배·60P, 9/9 완성 시 +120P 및 등장지 선행 확인).'
     }
     this.cancelAction(p);p.think=this.time+(p.ai?.reactionMs??this.decisionMs)
     if(this.observed(p))this.note('고대 유적 · 난천을 만났다!','menu',p)
@@ -2228,7 +2303,7 @@ export class Match{
    }
   }
   if(z.id==='plaza'&&ready('ballguy')&&this.random()<.16){
-   const balls=this.stage>=3?['poke-ball','great-ball','great-ball','ultra-ball']:['poke-ball','poke-ball','great-ball']
+   const balls=this.stage>=5?['ultra-ball','ultra-ball','ultra-ball']:this.stage>=3?['great-ball','great-ball','ultra-ball']:['poke-ball','poke-ball','great-ball']
    p.regionEvent={
     kind:'ballguy',regionId:z.id,deadline:this.time+15000,balls,
     npcName:'볼가이',npcSprite:'sprites/trainers/ballguy.png',
@@ -2268,12 +2343,13 @@ export class Match{
   }
   if(z.id==='flower-field'&&ready('erika')&&living(p).length&&this.random()<.18){
    const hasGrass=p.team.some(m=>this.activeTypes(m).includes('grass')||m.spec.types.includes('grass'))
+   const durationMs=hasGrass?300000:150000
    p.regionEvent={
-    kind:'erika',regionId:z.id,deadline:this.time+15000,hasGrass,
+    kind:'erika',regionId:z.id,deadline:this.time+15000,hasGrass,durationMs,
     npcName:'민화',npcSprite:'sprites/trainers/erika.png',
     title:'꽃밭의 민화',
-    quote:hasGrass?'“어머, 싱그러운 풀타입 포켓몬과 함께 계시군요. 꽃향기로 만든 향수 하나를 골라 보시겠어요?”':'“어머, 이 꽃밭의 향수는 풀타입 포켓몬과 함께하는 분께만 어울린답니다. 아쉽네요.”',
-    text:hasGrass?'향기로운·정열적인·부드러운 향기 중 하나를 선택해 5분간 버프를 받는다.':'풀타입 포켓몬이 파티에 없어 향수를 받을 수 없다.'
+    quote:hasGrass?'“어머, 싱그러운 풀타입 포켓몬과 함께 계시군요. 꽃향기로 만든 향수 하나를 골라 보시겠어요?”':'“어머, 풀타입 포켓몬은 없으시네요. 그래도 가볍게 즐기실 수 있게 향수를 조금만 나눠 드릴게요.”',
+    text:hasGrass?'향기로운(야생 경험치 +20%)·정열적인·부드러운 향기 중 하나를 선택해 5분간 버프를 받는다.':'풀타입이 없어 절반 지속시간(2분 30초)으로 향기 버프를 받는다.'
    }
    this.cancelAction(p);p.think=this.time+(p.ai?.reactionMs??this.decisionMs)
    if(this.observed(p))this.note('꽃밭 · 민화를 만났다!','menu',p)
@@ -2406,17 +2482,27 @@ export class Match{
     if(this.observed(p))this.note('오컬트 마니아의 제안에서 조용히 물러났다.',null,p)
     return true
    }
+   const itemObj=this.d.itemsById.get(itemId)
+   const itemName=itemObj?.nameKo||itemId
    if(p.coins<price){
-    if(this.observed(p))this.note('포인트가 부족해 튼튼밀크를 사지 못했다. ('+price+' P 필요)',null,p)
+    if(this.observed(p))this.note('포인트가 부족해 '+itemName+'을(를) 사지 못했다. ('+price+' P 필요)',null,p)
     return false
    }
    p.eventCd.hexManiac=this.time+NPC_COOLDOWN_MS
    p.coins-=price
    if(p.stats)p.stats.coinsSpent+=price
    this.add(p,itemId,true)
+   if(ev.soloHeal){
+    for(const m of p.team)if(m.hp>0){
+     m.hp=Math.min(m.max,m.hp+Math.max(1,Math.floor(m.max*.2)))
+     this.syncHpForms(m,p)
+    }
+    const lead=p.team.find(m=>m.hp>0)
+    if(lead&&this.observed(p))this.scenes.push({kind:'heal',uid:lead.uid,audience:[p.i]})
+   }
    if(this.observed(p)){
     this.scenes.push({kind:'loot',id:itemId,audience:[p.i]})
-    this.note('공동묘지 · 오컬트 마니아에게서 튼튼밀크를 '+price+' P에 구입했다!','loot',p)
+    this.note('공동묘지 · 오컬트 마니아에게서 '+itemName+'을(를) '+price+' P에 구입했다!'+(ev.soloHeal?' (파티 HP 20% 회복)':''),'loot',p)
    }
    return true
   }
@@ -2468,16 +2554,29 @@ export class Match{
    this.consume(p,itemId)
    const [,min,max]=phase(this.g.wild.levelBands,this.time)
    const waterPool=this.d.pokemon.filter(m=>m.spawnSource==='ordinary'&&m.types.includes('water')&&!m.legendary&&!m.mythical)
-   let tierPool
-   if(price>=400)tierPool=waterPool.filter(m=>m.stage>=1||((m.baseStats?.hp+m.baseStats?.atk+m.baseStats?.def+m.baseStats?.spa+m.baseStats?.spd+m.baseStats?.spe)||0)>=480)
-   else if(price>=150)tierPool=waterPool.filter(m=>m.stage>=1||((m.baseStats?.hp+m.baseStats?.atk+m.baseStats?.def+m.baseStats?.spa+m.baseStats?.spd+m.baseStats?.spe)||0)>=350)
-   else tierPool=waterPool.filter(m=>m.stage===0)
+   const bstOf=m=>m.bst||Object.values(m.baseStats||{}).reduce((a,b)=>a+b,0)
+   let tierPool,heldPool,heldChance,bonusLv
+   if(price>=400){
+    tierPool=waterPool.filter(m=>bstOf(m)>=500)
+    if(!tierPool.length)tierPool=waterPool.filter(m=>bstOf(m)>=450)
+    heldPool=['leftovers','assault-vest','choice-band','choice-specs','choice-scarf','life-orb','focus-sash','rocky-helmet']
+    heldChance=1;bonusLv=4
+   }else if(price>=150){
+    tierPool=waterPool.filter(m=>m.rarity==='rare'||bstOf(m)>=450)
+    heldPool=['mystic-water','sitrus-berry','lum-berry','rocky-helmet','expert-belt','leftovers']
+    heldChance=.8;bonusLv=3
+   }else{
+    tierPool=waterPool.filter(m=>m.stage<=1)
+    heldPool=['mystic-water','sitrus-berry','lum-berry']
+    heldChance=.5;bonusLv=2
+   }
+   heldPool=heldPool.filter(id=>this.d.itemsById.has(id))
+   const fishHeld=heldPool.length&&this.random()<heldChance?this.pick(heldPool):null
    const chosen=this.pick(tierPool.length?tierPool:waterPool)
    if(!chosen)return false
-   const bonusLv=price>=400?3:price>=150?1:0
    const lv=clamp(Math.max(min,Math.round((min+max)/2))+bonusLv,min,this.g.levelCurve.cap)
-   const wildMon=Object.assign(this.create(chosen.id,lv),{region:p.region,expiry:this.time+180000})
-   if(this.observed(p))this.note('호수 · '+bait.nameKo+' 미끼로 '+chosen.nameKo+' (Lv.'+lv+')을(를) 낚아올렸다!','battle',p)
+   const wildMon=Object.assign(this.create(chosen.id,lv,{held:fishHeld}),{region:p.region,expiry:this.time+180000,fished:true,wildNoFlee:true})
+   if(this.observed(p))this.note('호수 · '+bait.nameKo+' 미끼로 '+chosen.nameKo+' (Lv.'+lv+')을(를) 낚아올렸다!'+(fishHeld?' ('+this.d.itemsById.get(fishHeld).nameKo+' 소지)':''),'battle',p)
    this.encounter(p,null,wildMon)
    return true
   }
@@ -2580,11 +2679,18 @@ export class Match{
    }
    p.eventCd.ballguy=this.time+NPC_COOLDOWN_MS
    const balls=ev.balls||['poke-ball','poke-ball','great-ball']
-   for(const bId of balls)this.add(p,bId,true)
+   let overflowCoins=0
+   for(const bId of balls){
+    if(count(p)<24)this.add(p,bId,true)
+    else{
+     const sell=this.d.itemsById.get(bId)?.sell||25
+     p.coins+=sell;if(p.stats)p.stats.coinsEarned+=sell;overflowCoins+=sell
+    }
+   }
    this.noise(p,'itemFound')
    if(this.observed(p)){
     this.scenes.push({kind:'loot',id:balls[balls.length-1],audience:[p.i]})
-    this.note('중앙 광장 · 볼가이에게서 볼 '+balls.length+'개를 선물받았다! ('+balls.map(id=>this.d.itemsById.get(id)?.nameKo||id).join(', ')+')','loot',p)
+    this.note('중앙 광장 · 볼가이에게서 볼 '+balls.length+'개를 선물받았다! ('+balls.map(id=>this.d.itemsById.get(id)?.nameKo||id).join(', ')+')'+(overflowCoins>0?' · 가방 초과분 +'+overflowCoins+' P 환산':''),'loot',p)
    }
    return true
   }
@@ -2604,18 +2710,19 @@ export class Match{
   }
   if(ev.kind==='erika'){
    const defs={
-    fragrant:{kind:'fragrant',nameKo:'향기로운 향기',desc:'5분간 포켓몬 조우 확률 상승'},
+    fragrant:{kind:'fragrant',nameKo:'향기로운 향기',desc:'포켓몬 조우 확률 상승 · 야생 경험치 +20%'},
     passionate:{kind:'passionate',nameKo:'정열적인 향기',desc:'5분간 트레이너 탐색·발견 확률 상승'},
     gentle:{kind:'gentle',nameKo:'부드러운 향기',desc:'5분간 포켓몬·트레이너 조우 확률 하락'}
    }
    const picked=choice?.kind==='scent'?defs[choice.scent]:null
-   if(!ev.hasGrass||!picked){
+   if(!picked){
     if(this.observed(p))this.note('민화에게 인사를 남기고 꽃밭을 떠났다.',null,p)
     return true
    }
+   const dur=ev.durationMs||(ev.hasGrass?300000:150000)
    p.eventCd.erika=this.time+NPC_COOLDOWN_MS
-   p.scentBuff={...picked,endsAt:this.time+300000}
-   if(this.observed(p))this.note('꽃밭 · 민화의 '+picked.nameKo+' 버프 획득! ('+picked.desc+')','ready',p)
+   p.scentBuff={...picked,endsAt:this.time+dur}
+   if(this.observed(p))this.note('꽃밭 · 민화의 '+picked.nameKo+' 버프 획득! ('+(dur/1000)+'초 · '+picked.desc+')','ready',p)
    return true
   }
   if(ev.kind==='kiawe'){
@@ -2634,12 +2741,17 @@ export class Match{
    target.level=maxLv;target.xp=0
    const ls=this.baseLearnsetEntry(target)
    if(ls?.levelUp?.some(([,lv])=>lv>prevLv&&lv<=maxLv))target.pendingMoveRecall=true
+   target.ev??={H:0,A:0,B:0,C:0,D:0,S:0}
+   const evTotal=Object.values(target.ev).reduce((a,b)=>a+b,0)
+   const bestEv=['A','C','S'].sort((x,y)=>(target.spec.baseStats[y]||0)-(target.spec.baseStats[x]||0))[0]
+   const evGain=Math.min(40,Math.max(0,252-(target.ev[bestEv]||0)),Math.max(0,510-evTotal))
+   if(evGain>0)target.ev[bestEv]=(target.ev[bestEv]||0)+evGain
    this.refresh(target)
-   target.hp=Math.max(1,target.hp-Math.floor(target.max*.5))
+   target.hp=Math.max(1,target.hp-Math.floor(target.max*.35))
    this.syncHpForms(target,p)
-   p.stamina2=Math.max(0,p.stamina2-100)
+   p.stamina2=Math.max(0,p.stamina2-60)
    for(let i=0;i<3;i++){const edge=this.evolutions(p,target)[0];if(!edge)break;this.evolve(p,target,edge)}
-   if(this.observed(p))this.note('화산 · 키아웨와 열정의 춤 완료! '+target.spec.nameKo+' Lv.'+prevLv+'→Lv.'+target.level+' (HP 50% · 스태미너 50 소모)','ready',p)
+   if(this.observed(p))this.note('화산 · 키아웨와 열정의 춤 완료! '+target.spec.nameKo+' Lv.'+prevLv+'→Lv.'+target.level+(evGain>0?' · '+evStatLabels[bestEv]+'+'+evGain:'')+' (HP 35% · 스태미너 30 소모)','ready',p)
    return true
   }
   if(ev.kind==='cynthia'){
@@ -2715,17 +2827,18 @@ export class Match{
    return true
   }
   if(ev.kind==='steven'){
-   if(!ev.hasStone||!ev.stoneId||choice?.kind==='cancel'||choice?.kind!=='take'){
-    if(this.observed(p))this.note(ev.hasStone?'성호의 호의를 정중히 사양했다.':'성호는 돌 진화 포켓몬이 없어 아쉬워하며 광산 너머로 떠났다.',null,p)
+   const giftId=(ev.hasStone&&ev.stoneId)||ev.giftItemId
+   if(!giftId||choice?.kind==='cancel'||choice?.kind!=='take'){
+    if(this.observed(p))this.note(giftId?'성호의 호의를 정중히 사양했다.':'성호는 돌 진화 포켓몬이 없어 아쉬워하며 광산 너머로 떠났다.',null,p)
     return true
    }
-   const stone=this.d.itemsById.get(ev.stoneId)
-   if(!stone)return false
+   const gift=this.d.itemsById.get(giftId)
+   if(!gift)return false
    p.eventCd.steven=this.time+NPC_COOLDOWN_MS
-   this.add(p,ev.stoneId,true)
+   this.add(p,giftId,true)
    if(this.observed(p)){
-    this.scenes.push({kind:'loot',id:ev.stoneId,audience:[p.i]})
-    this.note('광산 · 성호에게서 '+stone.nameKo+'을(를) 받았다! 성호는 흡족한 미소를 지으며 떠났다.','loot',p)
+    this.scenes.push({kind:'loot',id:giftId,audience:[p.i]})
+    this.note('광산 · 성호에게서 '+gift.nameKo+'을(를) 받았다! 성호는 흡족한 미소를 지으며 떠났다.','loot',p)
    }
    return true
   }
@@ -2908,7 +3021,9 @@ export class Match{
   const base=this.d.itemsById.get(id).effect.chanceByRarity[m.spec.rarity]
   const plasma=this.faction?.id==='plasma'?1.2:1
   const eventMult=this.g.wild.capture.rate.eventMultiplier??.45
-  return clamp(base*plasma*clamp((m.spec.originalCaptureRate/120)**.25,.55,1.15)*(1+.35*(1-m.hp/m.max))*(m.event?eventMult:1)*bonus,.03,.98)
+  const ubBonus=m.ub?1.25:1
+  const fishBonus=m.fished?.20:0
+  return clamp(base*plasma*ubBonus*clamp((m.spec.originalCaptureRate/120)**.25,.55,1.15)*(1+.35*(1-m.hp/m.max))*(m.event?eventMult:1)*bonus+fishBonus,.03,.98)
  }
  activeMon(p){return p?.fight?.activeUid?p.team.find(m=>m.uid===p.fight.activeUid[p.i]):p?.team[0]}
  canLeave(m,p=null,kind='switch'){
@@ -3201,11 +3316,22 @@ export class Match{
    return
   }
   if(caught||!w.hp){
-   const xp=this.defeatXp(w)
+   const scentMult=this.activeScent(p)?.kind==='fragrant'?1.2:1
+   const xp=Math.round(this.defeatXp(w)*scentMult)
    const catchXp=this.faction?.id==='plasma'?Math.round(xp*1.25):xp
    const evCfg=this.d.rules.growth?.effortValues?.multipliers||{wild:4,trainer:8,boss:12}
-   if(caught)this.xp(p,catchXp,a.replace);else this.rewardDefeat(p,w,finisher,(w.event||w.sycamore)?evCfg.boss:evCfg.wild)
+   if(caught)this.xp(p,catchXp,a.replace);else this.rewardDefeat(p,w,finisher,(w.event||w.sycamore)?evCfg.boss:evCfg.wild,scentMult)
+   if(!p.megaSpotClaimed&&this.faction?.id==='flare'&&this.megaSpot&&this.time<this.megaSpot.until&&this.megaSpot.regionId===p.region.id){
+    p.megaSpotClaimed=true
+    const spotReward=this.pickSmartMegaStone(p,p.region)||'omni-tm'
+    this.add(p,spotReward,true)
+    if(this.observed(p)){
+     this.scenes.push({kind:'loot',id:spotReward,audience:[p.i]})
+     this.note('메가 스팟 첫 토벌/포획 보너스! '+(this.d.itemsById.get(spotReward)?.nameKo||spotReward)+' 획득!','loot',p)
+    }
+   }
    this.wild=this.wild.filter(x=>x!==w)
+   if(!w.event&&!w.ub&&!w.sycamore)this.scheduleWildRespawn(w.region)
    this.noise(p,caught?'wildCapture':'wildKnockout')
    if(w.sycamore){
     p.sycamoreDone=true
@@ -3240,11 +3366,12 @@ export class Match{
     w.held=null
     if(!caught&&!w.noReward){
      if(w.event.rewardItemId){
-      const id=this.allowSoloDrop(w.event.rewardItemId)?w.event.rewardItemId:this.regionalDrop(p.region,'common',this.time,{unrestricted:true})
+      const id=(w.ub||this.allowSoloDrop(w.event.rewardItemId))?w.event.rewardItemId:this.regionalDrop(p.region,'common',this.time,{unrestricted:true})
       if(id)this.add(p,id,true)
      }
-     p.coins+=200
-     if(p.stats)p.stats.coinsEarned+=200
+     const coinReward=w.ub?250:200
+     p.coins+=coinReward
+     if(p.stats)p.stats.coinsEarned+=coinReward
      this.xp(p,Math.round(xp*.35))
     }
     const result=caught?'포획':'토벌'
@@ -3254,6 +3381,11 @@ export class Match{
    const soloReward=this.takeSoloWildReward(w)
    if(caught){
     w.hp=w.max;w.status={};w.ev={H:0,A:0,B:0,C:0,D:0,S:0};w.faintedAt=null;p.caught++
+    if(w.ub){
+     const bb=this.highestCombatStat(w)
+     if(bb){w.ev[bb]=Math.min(252,(w.ev[bb]||0)+40);this.refresh(w);w.hp=w.max}
+     if(this.observed(p))this.note('울트라비스트 합류! 비스트부스트 노력치 보너스 ('+(evStatLabels[bb]||bb)+'+40)!','ready',p)
+    }
     if(p.team.length<6){p.team.push(w);this.grantSoloWildReward(p,soloReward,w);this.syncBadges(p)}
     else if(a.replace&&p.team.includes(a.replace)){
      if(a.replace.held&&!a.replace.harvestedBerry&&count(p)<24)this.add(p,a.replace.held)
@@ -3268,14 +3400,20 @@ export class Match{
      }
      p.think=this.time+(p.ai?.reactionMs??this.decisionMs)
     }
-   }else{this.grantSoloWildReward(p,soloReward);p.kills++;if(p.stats){p.stats.wildKo++;if(w.event)p.stats.legendKo++}}
+   }else{
+    if(w.fished&&w.held&&this.d.itemsById.has(w.held)){
+     this.add(p,w.held,true)
+     if(this.observed(p))this.note('낚시 보상! '+this.d.itemsById.get(w.held).nameKo+' 획득!','loot',p)
+    }
+    this.grantSoloWildReward(p,soloReward);p.kills++;if(p.stats){p.stats.wildKo++;if(w.event)p.stats.legendKo++}
+   }
    if(this.observed(p)&&caught)this.note(w.spec.nameKo+' 포획!'+' +'+catchXp+' XP','capture',p)
    this.endFight(f)
   }else if(!living(p).length){this.endFight(f)}else{
    const fleeChance=a.kind==='ball'?(this.g.wild.wildFleeChanceAfterFailedThrow??.45):(this.g.wild.wildFleeChanceAfterExchange??.12)
    const expired=this.time-f.start>=90000||w.expiry<=this.time
-   const wantsFlee=!w.noFlee&&!this.tutorialScripted&&this.random()<fleeChance
-   if(!w.noFlee&&(expired||wantsFlee)&&this.canLeaveWild(w,p)){
+   const wantsFlee=!w.noFlee&&!w.wildNoFlee&&!this.tutorialScripted&&this.random()<fleeChance
+   if(!w.noFlee&&!w.wildNoFlee&&(expired||wantsFlee)&&this.canLeaveWild(w,p)){
     if(this.observed(p)){this.note(w.spec.nameKo+'이(가) 도망쳤다!','flee',p);this.scenes.push({kind:'flee',wild:w,audience:[p.i]})}
     this.endFight(f,true)
    }else{
@@ -3331,11 +3469,11 @@ export class Match{
   const zones=this.safe.filter(z=>!this.isRaidZone(z))
   const z=this.pick(zones)
   if(!z)return null
-  const rank=forceRank||(this.villainDefeats>=16&&this.time>=480000&&!this.villains.some(v=>v.rank==='boss')?'boss':this.villainDefeats>=8&&this.time>=240000&&!this.villains.some(v=>v.rank==='admin')?'admin':'grunt')
+  const rank=forceRank||(this.villainDefeats>=16&&(this.stage||1)>=3&&!this.villains.some(v=>v.rank==='boss')?'boss':this.villainDefeats>=8&&(this.stage||1)>=2&&!this.villains.some(v=>v.rank==='admin')?'admin':'grunt')
   const [,min,max]=phase(this.g.wild.levelBands,this.time),mid=Math.round((min+max)/2)
   let id,nameKo,avatar,bgmTeam=fData.bgmTeam,bgmId='',speciesIds,teamSets=null,lv
   if(rank==='grunt'){
-   const n=this.time<240000?1:this.time<600000?2:3
+   const n=(this.stage||1)<2?1:(this.stage||1)<4?2:3
    id='grunt-'+this.nextId;nameKo=fData.nameKo+' 조무래기';avatar=this.pick(fData.gruntAvatars)
    speciesIds=Array.from({length:n},()=>this.pick(fData.gruntPool))
    lv=clamp(mid-1,8,this.g.levelCurve.cap)
@@ -3363,10 +3501,12 @@ export class Match{
  }
  spawnUb(region=null){
   const pool=this.d.phase4?.ultraBeastIds||[]
-  const z=region||this.pick(this.safe.filter(r=>!this.isRaidZone(r)))
+  const z=region||this.pickColdZone(this.safe.filter(r=>!this.isRaidZone(r)))
   if(!pool.length||!z)return null
   const id=this.pick(pool),[,min,max]=phase(this.g.wild.levelBands,this.time),lv=clamp(Math.round((min+max)/2)+4,26,this.g.levelCurve.cap)
-  const mon=Object.assign(this.create(id,lv,{held:null}),{region:z,expiry:this.time+240000,ub:true,noReward:true,event:{pokemonId:id,category:'ultraBeast',rewardItemId:null}})
+  const rewards=['omni-tm','ability-patch','choice-band','choice-specs','choice-scarf','life-orb','assault-vest','leftovers','focus-sash'].filter(r=>this.d.itemsById.has(r))
+  const rewardItemId=rewards.length?this.pick(rewards):null
+  const mon=Object.assign(this.create(id,lv,{held:null}),{region:z,expiry:this.time+240000,ub:true,event:{pokemonId:id,category:'ultraBeast',rewardItemId}})
   this.wild.push(mon)
   this.note(z.nameKo+' · 울트라비스트 '+mon.spec.nameKo+' 출현!','legend')
   this.scenes.push({kind:'legend',region:z,species:mon.spec})
@@ -3374,12 +3514,12 @@ export class Match{
  }
  spawnGmaxRaid(region=null,bossId=null){
   const bosses=this.d.phase4?.gmaxBosses||[]
-  const z=region||this.pick(this.safe.filter(r=>!this.wild.some(m=>m.event&&m.region===r)))
+  const z=region||this.pickColdZone(this.safe.filter(r=>!this.wild.some(m=>m.event&&m.region===r)))
   const boss=bossId?this.d.gmaxById?.get(bossId):this.pick(bosses)
   if(!z||!boss)return null
   const [,min,max]=phase(this.g.wild.levelBands,this.time),lv=clamp(Math.round((min+max)/2)+5,26,this.g.levelCurve.cap)
   const mon=Object.assign(this.create(boss.id,lv,{held:null}),{gmax:true,physical:this.random()<.5})
-  mon.max=Math.max(320,Math.round(mon.max*3.5));mon.hp=mon.max
+  mon.max=Math.max(220,Math.round(mon.max*2.2));mon.hp=mon.max
   this.gmaxRaid={region:z,mon,expiry:this.time+150000,damageByPlayer:{}}
   for(const v of this.villains)if(v.region===z&&!v.lock){
    const alt=v.region.neighborIds.map(nid=>this.zone.get(nid)).find(n=>n&&!n.closed&&!this.isRaidZone(n))
@@ -3395,7 +3535,7 @@ export class Match{
   const lead=living(p)[0]
   if(!lead)return false
   this.cancelAction(p);delete p.pendingWish;p.restEpoch++
-  p.raidCd=this.time+10000
+  p.raidCd=this.time+5000
   if(raid.mon.battleTemp)raid.mon.battleTemp.kingsShield=false
   if(lead.battleTemp)lead.battleTemp.kingsShield=false
   const before=raid.mon.hp
@@ -3405,9 +3545,17 @@ export class Match{
   const dealt=Math.max(0,before-raid.mon.hp)
   if(p.stats)p.stats.gmaxDmg+=dealt
   raid.damageByPlayer[p.i]=(raid.damageByPlayer[p.i]||0)+dealt
+  if(dealt>0){
+   const hitXp=Math.max(15,Math.round(dealt*.6))
+   const hitCoins=Math.max(10,Math.round(dealt*.25))
+   this.xp(p,hitXp)
+   p.coins+=hitCoins
+   if(p.stats)p.stats.coinsEarned+=hitCoins
+   if(this.observed(p))this.note('거다이맥스 타격 보상! +'+hitCoins+' P · +'+hitXp+' XP','loot',p)
+  }
   if(raid.mon.hp>0){
    const raidBossSlot=aiPickMoveSlot(this,raid.mon,lead,p.region,false)
-   this.hit(raid.mon,lead,p.region,null,p,false,this.observed(p),this.basePower(),raidBossSlot)
+   this.hit(raid.mon,lead,p.region,null,p,false,this.observed(p),Math.max(20,Math.round(this.basePower()*.7)),raidBossSlot)
   }
   this.restoreBattlePp(lead);this.resetBattleTemp(lead);lead.heldConsumedInBattle=false;this.restoreBattlePp(raid.mon);this.resetBattleTemp(raid.mon);raid.mon.heldConsumedInBattle=false
   if(lead.spec.id==='aegislash-blade')this.revertBattleForm(lead)
@@ -3415,23 +3563,34 @@ export class Match{
   this.finishExchangeForms([[lead,p],[raid.mon,null]],false)
   if(raid.mon.hp<=0){
    const evCfg=this.d.rules.growth?.effortValues?.multipliers||{wild:4,trainer:8,boss:12}
-   p.coins+=550;this.xp(p,900);this.awardEv(p,raid.mon,evCfg.boss)
-   if(p.stats){p.stats.gmaxKo++;p.stats.coinsEarned+=550}
-   const reward=this.pickSmartMegaStone(p,p.region)||'max-revive'
-   if(reward)this.add(p,reward,true)
-   this.add(p,'full-restore',true)
-   this.add(p,'exp-candy-l',true)
-   const thresh=raid.mon.max*0.08
+   let mvpPlayer=p,mvpDmg=-1
    for(const [idx,dmg] of Object.entries(raid.damageByPlayer)){
     const q=this.players[+idx]
-    if(q&&q!==p&&!q.out&&dmg>=thresh){
-     q.coins+=180;this.xp(q,350);this.awardEv(q,raid.mon,evCfg.trainer)
-     if(q.stats)q.stats.coinsEarned+=180
+    if(!q||q.out)continue
+    if(dmg>mvpDmg||(dmg===mvpDmg&&q===p)){mvpDmg=dmg;mvpPlayer=q}
+   }
+   p.coins+=250;this.xp(p,400);this.awardEv(p,raid.mon,evCfg.boss)
+   if(p.stats){p.stats.gmaxKo++;p.stats.coinsEarned+=250}
+   this.add(p,'full-restore',true)
+   this.add(p,'exp-candy-l',true)
+   if(this.observed(p))this.note('거다이맥스 막타 보상! +250 P · +400 XP · 회복약 · 경험사탕L','loot',p)
+   mvpPlayer.coins+=400;this.xp(mvpPlayer,700)
+   if(mvpPlayer.stats)mvpPlayer.stats.coinsEarned+=400
+   if(mvpPlayer!==p)this.awardEv(mvpPlayer,raid.mon,evCfg.boss)
+   const mvpReward=this.pickSmartMegaStone(mvpPlayer,p.region)||'omni-tm'
+   if(mvpReward)this.add(mvpPlayer,mvpReward,true)
+   if(this.observed(mvpPlayer))this.note('거다이맥스 최다 딜(MVP) 보상! +400 P · +700 XP · '+(this.d.itemsById.get(mvpReward)?.nameKo||mvpReward),'loot',mvpPlayer)
+   const thresh=raid.mon.max*0.10
+   for(const [idx,dmg] of Object.entries(raid.damageByPlayer)){
+    const q=this.players[+idx]
+    if(q&&q!==p&&q!==mvpPlayer&&!q.out&&dmg>=thresh){
+     q.coins+=200;this.xp(q,400);this.awardEv(q,raid.mon,evCfg.trainer)
+     if(q.stats)q.stats.coinsEarned+=200
      this.add(q,'exp-candy-m',true)
-     if(this.observed(q))this.note('거다이맥스 기여 보상! +180 P · +350 XP · 경험사탕M','loot',q)
+     if(this.observed(q))this.note('거다이맥스 기여 보상! +200 P · +400 XP · 경험사탕M','loot',q)
     }
    }
-   this.note(p.region.nameKo+' · '+raid.mon.spec.nameKo+' 토벌! 막타: '+p.name,'legend')
+   this.note(p.region.nameKo+' · '+raid.mon.spec.nameKo+' 토벌! 막타: '+p.name+(mvpPlayer!==p?' (최다 딜: '+mvpPlayer.name+')':''),'legend')
    this.gmaxRaid=null
   }
   this.battlePresentation([p])
@@ -3452,7 +3611,7 @@ export class Match{
    const open=this.safe.filter(z=>!z.closed&&!z.warn&&!usedRegions.has(z.id)&&!this.isRaidZone(z)&&noLegend(z))
    const pref=open.filter(z=>gym.preferredRegions?.includes(z.id))
    const fallback=this.safe.filter(z=>!z.closed&&!usedRegions.has(z.id)&&!this.isRaidZone(z))
-   const region=this.pick(pref.length?pref:open.length?open:fallback)
+   const region=this.pickColdZone(pref.length?pref:open.length?open:fallback)
    if(!region)break
    usedRegions.add(region.id)
    picked.push({regionId:region.id,gymId:gym.id,type:gym.type,typeKo:gym.typeKo,badgeId:gym.badgeId,nameKo:gym.nameKo,avatar:gym.avatar,gen:gym.gen,cleared:false,clearedBy:null,lockedBy:null})
@@ -4723,56 +4882,6 @@ export class Match{
    this.note(this.gmaxRaid.region.nameKo+' · 거다이맥스 폭주가 가라앉았다.','legend')
    this.gmaxRaid=null
   }
-  if(this.faction?.id==='yell_macro'&&!this.round){
-   for(const t of [180000,540000,900000])if(this.time===t&&!this.gmaxSpawnsDone.has(t)){
-    this.gmaxSpawnsDone.add(t);this.spawnGmaxRaid()
-   }
-  }
-  if(this.faction?.id==='flare'&&!this.round&&this.time>=this.nextMegaSpotAt&&this.safe.length){
-   const zSpot=this.pick(this.safe.filter(z=>!this.isRaidZone(z)))
-   if(zSpot){
-    this.megaSpot={regionId:zSpot.id,until:this.time+120000}
-    this.nextMegaSpotAt=this.time+150000
-    const victimWilds=this.wild.filter(m=>m.region===zSpot&&!m.event&&!m.ub&&!m.sycamore&&!m.lock).slice(0,2)
-    if(victimWilds.length){
-     const vs=new Set(victimWilds)
-     this.wild=this.wild.filter(m=>!vs.has(m))
-     const [,min,max]=phase(this.g.wild.levelBands,this.time)
-     for(let i=0;i<victimWilds.length;i++)this.spawnWildInRegion(zSpot,min,max)
-    }
-    this.note(zSpot.nameKo+' · 메가 스팟 발현! (메가진화 계열 야생 출현율↑)','legend')
-   }
-  }
-  if(this.faction?.id==='skull_aether'&&!this.ubSpawned&&this.time>=120000){
-   this.ubSpawned=true;this.spawnUb()
-  }
-  if(!this.round&&!this.gymsSpawned&&this.time>=300000)this.spawnGyms()
-  if(!this.elitesSpawned&&this.time>=600000&&this.d.phase4?.eliteFour?.length&&this.safe.length>=3){
-   this.elitesSpawned=true
-   const cores=['temple','plaza','ruins','hideout']
-   const chosenZones=[...this.safe.filter(z=>cores.includes(z.id)),...this.safe.filter(z=>!cores.includes(z.id))].slice(0,3)
-   const usedIds=new Set()
-   this.activeElites=chosenZones.map(z=>{
-    const cand=this.d.phase4.eliteFour.filter(e=>!usedIds.has(e.id))
-    const e=this.pick(cand.filter(x=>x.preferredRegions.includes(z.id)))||this.pick(cand)
-    if(e)usedIds.add(e.id)
-    return e?{regionId:z.id,eliteId:e.id}:null
-   }).filter(Boolean)
-   if(this.activeElites.length)this.note('포켓몬 리그 사천왕이 주요 거점에 배치되었다!','zoneWarning')
-  }
-  if(!this.round&&this.time>=45000&&this.time%22000===0&&this.faction){
-   for(const v of this.villains)if(!v.lock){
-    const next=this.pick(v.region.neighborIds.map(id=>this.zone.get(id)).filter(n=>n&&!n.closed&&!this.isRaidZone(n)))
-    if(next)v.region=next
-   }
-   while(this.villains.length<3)if(!this.spawnVillain())break
-  }
-  if(!this.round&&this.time%40000===0){
-   for(const ub of this.wild)if(ub.ub&&ub.hp&&!ub.lock){
-    const next=this.pick(ub.region.neighborIds.map(id=>this.zone.get(id)).filter(n=>n&&!n.closed&&!this.isRaidZone(n)))
-    if(next)ub.region=next
-   }
-  }
   const next=this.g.zone.schedule[this.stage]
   if(next&&!this.warning&&this.time>=next[0]-30000&&(next[1]>1||this.alive.length<=4)){
    const remain=[...this.safe]
@@ -4799,6 +4908,68 @@ export class Match{
    for(const g of this.activeGyms)if(!g.cleared&&this.zone.get(g.regionId)?.closed&&g.lockedBy==null)g.cleared=true
    this.activeElites=this.activeElites.filter(e=>!this.zone.get(e.regionId)?.closed)
    this.stage++;this.warning=null
+   this.regionHeat??={}
+   for(const k of Object.keys(this.regionHeat))this.regionHeat[k]=Math.floor(this.regionHeat[k]*0.96*100)/100
+   this.bulkRespawnAllSafe()
+   this.note('페이즈 '+this.stage+' 시작! 금지구역 확대 · 전 지역 야생 포켓몬 일괄 리스폰!','zoneWarning')
+  }
+  if(this.faction?.id==='yell_macro'&&!this.round){
+   for(const ph of [2,4,6])if(this.stage>=ph&&!this.gmaxSpawnsDone.has(ph)){
+    this.gmaxSpawnsDone.add(ph);this.spawnGmaxRaid()
+   }
+  }
+  if(this.faction?.id==='flare'&&!this.round&&this.time>=this.nextMegaSpotAt&&this.safe.length){
+   const zSpot=this.pickColdZone(this.safe.filter(z=>!this.isRaidZone(z)))
+   if(zSpot){
+    this.megaSpot={regionId:zSpot.id,until:this.time+120000}
+    this.nextMegaSpotAt=this.time+150000
+    if(this.zoneRespawnAt)delete this.zoneRespawnAt[zSpot.id]
+    const victimWilds=this.wild.filter(m=>m.region===zSpot&&!m.event&&!m.ub&&!m.sycamore&&!m.lock).slice(0,2)
+    if(victimWilds.length){
+     const vs=new Set(victimWilds)
+     this.wild=this.wild.filter(m=>!vs.has(m))
+    }
+    const target=this.g.wild.population.targetPerSafeRegion??3
+    const [,min,max]=phase(this.g.wild.levelBands,this.time)
+    let slots=Math.max(0,target-this.wild.filter(m=>m.region===zSpot&&!m.event&&!m.ub&&!m.sycamore).length)
+    while(slots-->0)if(!this.spawnWildInRegion(zSpot,min,max))break
+    this.note(zSpot.nameKo+' · 메가 스팟 발현! (메가 계열 야생 리스폰 · 스톤 드롭 3배)','legend')
+   }
+  }
+  if(this.faction?.id==='skull_aether'&&!this.ubSpawned&&this.time>=120000){
+   this.ubSpawned=true;this.spawnUb()
+  }
+  if(!this.round&&!this.gymsSpawned&&this.stage>=2)this.spawnGyms()
+  if(!this.elitesSpawned&&this.stage>=4&&this.d.phase4?.eliteFour?.length&&this.safe.length>=3){
+   this.elitesSpawned=true
+   const poolZones=[...this.safe],chosenZones=[]
+   while(chosenZones.length<3&&poolZones.length){
+    const z=this.pickColdZone(poolZones)
+    if(!z)break
+    chosenZones.push(z)
+    poolZones.splice(poolZones.indexOf(z),1)
+   }
+   const usedIds=new Set()
+   this.activeElites=chosenZones.map(z=>{
+    const cand=this.d.phase4.eliteFour.filter(e=>!usedIds.has(e.id))
+    const e=this.pick(cand.filter(x=>x.preferredRegions.includes(z.id)))||this.pick(cand)
+    if(e)usedIds.add(e.id)
+    return e?{regionId:z.id,eliteId:e.id}:null
+   }).filter(Boolean)
+   if(this.activeElites.length)this.note('포켓몬 리그 사천왕이 주요 거점에 배치되었다!','zoneWarning')
+  }
+  if(!this.round&&this.time>=45000&&this.time%22000===0&&this.faction){
+   for(const v of this.villains)if(!v.lock){
+    const next=this.pick(v.region.neighborIds.map(id=>this.zone.get(id)).filter(n=>n&&!n.closed&&!this.isRaidZone(n)))
+    if(next)v.region=next
+   }
+   while(this.villains.length<3)if(!this.spawnVillain())break
+  }
+  if(!this.round&&this.time%40000===0){
+   for(const ub of this.wild)if(ub.ub&&ub.hp&&!ub.lock){
+    const next=this.pick(ub.region.neighborIds.map(id=>this.zone.get(id)).filter(n=>n&&!n.closed&&!this.isRaidZone(n)))
+    if(next)ub.region=next
+   }
   }
   const matchesFactionLegend=e=>{
    if(!this.faction)return true
@@ -4817,7 +4988,7 @@ export class Match{
     if(planned.length){
      this.predecidedEvents=this.predecidedEvents.filter(x=>x.wave!==wave)
      for(const item of planned){
-      const z=(!item.z.closed&&!item.z.warn&&!used.has(item.z))?item.z:(this.pick(this.safe.filter(r=>!r.closed&&!r.warn&&!used.has(r)&&item.e.candidateRegionIds.includes(r.id)))||this.pick(this.safe.filter(r=>!r.closed&&!used.has(r)))||item.z)
+      const z=(!item.z.closed&&!item.z.warn&&!used.has(item.z))?item.z:(this.pickColdZone(this.safe.filter(r=>!r.closed&&!r.warn&&!used.has(r)&&item.e.candidateRegionIds.includes(r.id)))||this.pickColdZone(this.safe.filter(r=>!r.closed&&!r.warn&&!used.has(r)))||this.pickColdZone(this.safe.filter(r=>!r.closed&&!used.has(r)))||item.z)
       used.add(z)
       this.events.push({e:item.e,z,wave})
       this.note(z.nameKo+' · 30초 후 특별 출현','zoneWarning');this.scenes.push({kind:'legend',region:z,forecast:true})
@@ -4832,7 +5003,7 @@ export class Match{
      const e=this.pick(candidates.filter(x=>x.category===category))||this.pick(candidates)
      const eligible=zones.filter(r=>e.candidateRegionIds.includes(r.id))
      const separated=eligible.filter(r=>![...used].some(u=>r.neighborIds.includes(u.id)))
-     const z=this.pick(separated.length?separated:eligible)
+     const z=this.pickColdZone(separated.length?separated:eligible)
      used.add(z)
      this.events.push({e,z,wave})
      this.note(z.nameKo+' · 30초 후 특별 출현','zoneWarning');this.scenes.push({kind:'legend',region:z,forecast:true})
@@ -4841,7 +5012,7 @@ export class Match{
   }
   for(const {e,z,wave} of this.events)if(this.time===wave.atMs){
    const noGym=r=>!this.activeGyms.some(g=>!g.cleared&&g.regionId===r.id)
-   const region=(z.closed||this.isRaidZone(z)||!noGym(z))?(this.pick(this.safe.filter(r=>!this.isRaidZone(r)&&noGym(r)&&e.candidateRegionIds.includes(r.id)&&!this.wild.some(m=>m.region===r&&m.event&&m.hp&&m.expiry>this.time)))||this.pick(this.safe.filter(r=>!this.isRaidZone(r)&&e.candidateRegionIds.includes(r.id)))):z
+   const region=(z.closed||this.isRaidZone(z)||!noGym(z))?(this.pickColdZone(this.safe.filter(r=>!this.isRaidZone(r)&&noGym(r)&&e.candidateRegionIds.includes(r.id)&&!this.wild.some(m=>m.region===r&&m.event&&m.hp&&m.expiry>this.time)))||this.pickColdZone(this.safe.filter(r=>!this.isRaidZone(r)&&e.candidateRegionIds.includes(r.id)))||this.pickColdZone(this.safe.filter(r=>!this.isRaidZone(r)&&noGym(r)))||this.pickColdZone(this.safe)):z
    if(!region)continue
    this.wild.push(Object.assign(this.create(e.pokemonId,wave.level),{region,expiry:this.time+wave.lifeMs,event:e,held:e.rewardItemId,healAt:this.time+15000}))
    const species=this.d.pokemonById.get(e.pokemonId)
@@ -4859,7 +5030,7 @@ export class Match{
     for(const m of stale)if(m.region&&!m.region.closed)this.spawnWildInRegion(m.region,min,max)
    }
   }
-  if(this.time%24000===0)this.refill()
+  if(this.time%1000===0)this.refill()
   if(this.time>=this.g.zone.schedule.at(-1)[0]&&this.alive.length>=2&&this.alive.length<=4){
    if(!this.finalPending){
     this.finalPending=true
@@ -5013,8 +5184,18 @@ export class Match{
     ev.progress=Math.min(100,(ev.elapsed/3000)*100)
     if(ev.elapsed>=3000){
      p.regionEvent=null
+     const prevRevealed=this.ruinsMural?.revealedCount??0
      const m=this.advanceRuinsMural(p)
-     if(this.observed(p))this.note('고대 유적 · 벽화 복원을 도왔다! ('+(m?.revealedCount??9)+'/9)','ready',p)
+     const muralXp=Math.round(phase(this.g.exploration.xp.baseByElapsed,this.time)[1]*2.0)
+     const muralCoins=60
+     this.xp(p,muralXp);p.coins+=muralCoins
+     if(p.stats)p.stats.coinsEarned+=muralCoins
+     if(m&&prevRevealed<9&&m.revealedCount===9){
+      p.coins+=120
+      if(p.stats)p.stats.coinsEarned+=120
+      p.cynthiaProphecy=[{pokemonId:m.pokemonId,nameKo:m.nameKo,regionId:m.regionId,regionKo:m.regionKo,atMs:m.atMs}]
+      if(this.observed(p))this.note('고대 유적 · 벽화 9/9 완성! +'+(muralCoins+120)+' P · +'+muralXp+' XP · 다음 전설('+m.nameKo+')은 '+m.regionKo+'에 출현 예정!','ready',p)
+     }else if(this.observed(p))this.note('고대 유적 · 벽화 복원 보상! +'+muralCoins+' P · +'+muralXp+' XP ('+(m?.revealedCount??9)+'/9)','ready',p)
     }
    }
    if(p.regionEvent&&this.time>=p.regionEvent.deadline){
@@ -5035,7 +5216,7 @@ export class Match{
    if(p.fight?.deadline<=this.time)this.resolve(p.fight)
   }
   if(this.round&&this.time>=this.deadline)this.finalTurn()
-  if(this.time%10000===0)this.pulse()
+  if(this.time%10000===0){this.regionHeat??={};for(const pl of this.alive)if(pl.region)this.regionHeat[pl.region.id]=(this.regionHeat[pl.region.id]||0)+1;this.pulse()}
   for(const f of new Set(this.alive.map(p=>p.fight).filter(f=>f?.activeUid&&!f.ended)))if(f.phase==='turn'&&f.players.some(p=>!this.activeMon(p)?.hp))this.nextFightTurn(f)
   this.promotions=[]
   for(const p of this.players){
@@ -5056,7 +5237,7 @@ export class Match{
    if(p.region.weather==='sun')for(const m of live)delete m.status.freeze
   }
   const er=this.d.rules.growth?.earlyRevive||{untilMs:480000,delayMs:45000,hpRatio:.35}
-  if(!this.round&&!this.done&&this.time===er.untilMs)this.note('8분 경과 · 초반 자동 응급 소생이 종료되었습니다.','zoneWarning')
+  if(!this.round&&!this.done&&this.time===er.untilMs)this.note('페이즈 3 진입 · 초반 자동 응급 소생이 종료되었습니다.','zoneWarning')
   if(!this.round&&!this.done&&this.time<=er.untilMs){
    for(const p of this.alive)if(!p.out&&!p.fight){
     for(const m of p.team)if(!m.hp&&m.faintedAt!=null&&this.time-m.faintedAt>=er.delayMs){
