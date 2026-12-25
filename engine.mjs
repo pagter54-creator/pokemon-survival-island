@@ -1,4 +1,4 @@
-import {resolveBotProfile,decideBot,normalizeDifficulty,aiPickMoveSlot,aiChooseNpcAction} from './ai-brain.mjs?v=110'
+import {resolveBotProfile,decideBot,normalizeDifficulty,aiPickMoveSlot,aiChooseNpcAction} from './ai-brain.mjs?v=130'
 const HIGH_CRIT_MOVES=new Set(['karate-chop','razor-leaf','crabhammer','slash','aeroblast','cross-chop','blaze-kick','air-cutter','poison-tail','leaf-blade','night-slash','shadow-claw','psycho-cut','cross-poison','stone-edge','attack-order','spacial-rend','drill-run','snipe-shot','dire-claw','stone-axe','triple-arrows','ceaseless-edge','esper-wing','aqua-cutter','ivy-cudgel'])
 const ALWAYS_CRIT_MOVES=new Set(['flower-trick','frost-breath','storm-throw','wicked-blow','surging-strikes'])
 const FIXED_DAMAGE_MOVES=new Set(['seismic-toss','night-shade','sonic-boom','dragon-rage','super-fang','natures-madness','ruination','endeavor','final-gambit'])
@@ -182,6 +182,7 @@ export class Match{
   this.wild=[]
   this.events=[]
   this.predecidedEvents=[]
+  this.ruinsMural=null
   this.finalBattle=null
   this.noises=[]
   this.log=[]
@@ -944,6 +945,78 @@ export class Match{
   if(!z)return null
   usedDex.add(e.dex);usedZones.add(z)
   return {e,z,wave}
+ }
+ ensureRuinsMural(){
+  const waves=this.g.events?.waves||[]
+  if(!waves.length)return null
+  const activeIdx=waves.findIndex(w=>this.time<w.atMs)
+  if(activeIdx<0){
+   if(this.ruinsMural&&this.time>=this.ruinsMural.atMs)this.ruinsMural=null
+   return null
+  }
+  const wave=waves[activeIdx]
+  if(this.ruinsMural&&this.ruinsMural.waveIndex===activeIdx){
+   this.syncRuinsMural()
+   return this.ruinsMural
+  }
+  let planned=this.predecidedEvents.find(x=>x.wave===wave)
+  if(!planned){
+   const evMatch=this.events.find(x=>x.wave===wave)
+   if(evMatch){
+    planned={e:evMatch.e,z:evMatch.z,wave}
+   }else{
+    planned=this.pickLegendForWave(wave)
+    if(planned)this.predecidedEvents.push(planned)
+   }
+  }
+  if(!planned)return null
+  const startMs=activeIdx===0?0:waves[activeIdx-1].atMs
+  const fullAtMs=Math.max(startMs+1000,wave.atMs-30000)
+  const tileOrder=[0,1,2,3,4,5,6,7,8]
+  for(let i=tileOrder.length-1;i>0;i--){
+   const j=Math.floor(this.random()*(i+1))
+   ;[tileOrder[i],tileOrder[j]]=[tileOrder[j],tileOrder[i]]
+  }
+  const spec=this.d.pokemonById.get(planned.e.pokemonId)
+  this.ruinsMural={
+   waveIndex:activeIdx,
+   pokemonId:planned.e.pokemonId,
+   dex:planned.e.dex,
+   nameKo:spec?.nameKo||planned.e.pokemonId,
+   regionId:planned.z.id,
+   regionKo:planned.z.nameKo,
+   startMs,
+   fullAtMs,
+   atMs:wave.atMs,
+   tileOrder,
+   autoTiles:0,
+   manualTiles:0,
+   revealedCount:0,
+   revealed:[],
+   sprite:spec?.assets?.front||('sprites/gen5/'+planned.e.pokemonId+'.png')
+  }
+  this.syncRuinsMural()
+  return this.ruinsMural
+ }
+ syncRuinsMural(){
+  const m=this.ruinsMural
+  if(!m)return null
+  const span=Math.max(1,m.fullAtMs-m.startMs)
+  m.autoTiles=this.time>=m.fullAtMs?9:clamp(Math.floor(((this.time-m.startMs)/span)*9),0,9)
+  m.revealedCount=clamp(m.autoTiles+(m.manualTiles||0),0,9)
+  m.revealed=m.tileOrder.slice(0,m.revealedCount)
+  return m
+ }
+ advanceRuinsMural(player){
+  const m=this.ensureRuinsMural()
+  if(!m)return null
+  if(m.revealedCount<9){
+   m.manualTiles=(m.manualTiles||0)+1
+   this.syncRuinsMural()
+   this.note('고대 벽화 복원 +1 ('+m.revealedCount+'/9)'+(player?.name?' · '+player.name:''),'ready')
+   if(m.revealedCount===9)this.note('고대 벽화 복원 완료! 곧 전설의 실루엣이 드러난 장소에 나타난다.','zoneWarning')
+  }
+  return m
  }
  brineyTargets(p){
   const ring=this.g.field?.coastalRing||[]
@@ -2139,17 +2212,20 @@ export class Match{
    if(this.observed(p))this.note('화산 · 키아웨를 만났다!','menu',p)
    return true
   }
-  if(z.id==='ruins'&&ready('cynthia')&&this.undecidedLegendWaves().length>0&&this.random()<.18){
-   p.regionEvent={
-    kind:'cynthia',regionId:z.id,deadline:this.time+15000,deciphering:false,
-    npcName:'난천',npcSprite:'sprites/trainers/cynthia.png',
-    title:'고대 유적의 난천',
-    quote:'“이 고대 유적의 안농문자… 곧 이 섬에 나타날 전설의 포켓몬에 대한 기록이야. 함께 해독해 볼래?”',
-    text:'안농문자 해독(5~15초, 중간에 떠날 수 있음). 완료 시 다음 등장 예정 전설 포켓몬 2마리의 정보를 미리 확인한다.'
+  if(z.id==='ruins'&&this.random()<.09){
+   const mural=this.ensureRuinsMural()
+   if(mural&&mural.revealedCount<9){
+    p.regionEvent={
+     kind:'cynthia',regionId:z.id,deadline:this.time+15000,restoring:false,progress:0,elapsed:0,
+     npcName:'난천',npcSprite:'sprites/trainers/cynthia.png',
+     title:'고대 유적의 난천',
+     quote:'“이 벽화, 곧 섬에 나타날 전설의 포켓몬을 새겨 둔 것 같아. 지금 '+mural.revealedCount+'/9조각이 드러났어… 잠시만 함께 복원해 볼래?”',
+     text:'고대 벽화 복원 돕기(3초, 중간 취소 가능). 완료 시 모든 플레이어에게 공유되는 벽화가 +1칸 즉시 복원됩니다. (쿨타임 없음 · 재조우 가능)'
+    }
+    this.cancelAction(p);p.think=this.time+(p.ai?.reactionMs??this.decisionMs)
+    if(this.observed(p))this.note('고대 유적 · 난천을 만났다!','menu',p)
+    return true
    }
-   this.cancelAction(p);p.think=this.time+(p.ai?.reactionMs??this.decisionMs)
-   if(this.observed(p))this.note('고대 유적 · 난천을 만났다!','menu',p)
-   return true
   }
   if(z.id==='plaza'&&ready('ballguy')&&this.random()<.16){
    const balls=this.stage>=3?['poke-ball','great-ball','great-ball','ultra-ball']:['poke-ball','poke-ball','great-ball']
@@ -2567,12 +2643,12 @@ export class Match{
    return true
   }
   if(ev.kind==='cynthia'){
-   if(choice?.kind==='start'&&!ev.deciphering){
-    p.regionEvent={...ev,deciphering:true,progress:0,elapsed:0,rate:10,nextShiftAt:this.time+1500,deadline:this.time+20000,quote:'“좋아, 차근차근 안농문자를 읽어보자…”'}
-    if(this.observed(p))this.note('고대 유적 · 난천과 안농문자 해석 시작!','menu',p)
+   if(choice?.kind==='start'&&!ev.restoring){
+    p.regionEvent={...ev,restoring:true,progress:0,elapsed:0,deadline:this.time+5000,quote:'“고마워! 조심스럽게 먼지를 털어내면… 곧 실루엣이 드러날 거야.”'}
+    if(this.observed(p))this.note('고대 유적 · 난천과 고대 벽화 복원 시작! (3초)','menu',p)
     return true
    }
-   if(this.observed(p))this.note('안농문자 해석을 멈추고 고대 유적을 떠났다.',null,p)
+   if(this.observed(p))this.note('벽화 복원을 멈추고 고대 유적을 떠났다.',null,p)
    return true
   }
   if(ev.kind==='brycen'){
@@ -3408,7 +3484,8 @@ export class Match{
   const [,min,max]=phase(this.g.wild.levelBands,this.time),lv=clamp(Math.round((min+max)/2)+5,36,this.g.levelCurve.cap)
   return this.startLeagueFight(p,{role:'elite',id:elite.id,bgmId:elite.id,nameKo:elite.nameKo,avatar:elite.avatar,gen:elite.gen,regionId:p.region.id,team:this.buildNpcTeam(elite.team,elite.sets,lv)})
  }
- startChampion(p){
+ peekChampion(){const gens=this.faction?.generations||[4];const gen=gens[Math.abs(this.seed)%gens.length]||4;return this.d.championsByGen?.get(gen)||this.d.championsByGen?.get(4)||null}
+ startChampion(p,fixedGen=null){
   if(!this.done||this.winner!==p||this.championDone||p.fight||this.inPresentation(p)||!p.team.length)return false
   const gen=this.pick(this.faction?.generations||[4])||4
   const champ=this.d.championsByGen?.get(gen)||this.d.championsByGen?.get(4)
@@ -4732,21 +4809,22 @@ export class Match{
   }
   const factionLegPool=this.d.legendaryEvents.filter(matchesFactionLegend)
   const allowedLegends=factionLegPool.length?factionLegPool:this.d.legendaryEvents
+  if(!this.done&&!this.round&&!this.tutorialScripted&&this.time>=100)this.ensureRuinsMural()
   for(const wave of this.g.events.waves){
    if(this.time===wave.atMs-30000){
     const planned=this.predecidedEvents.filter(x=>x.wave===wave)
+    const used=new Set()
     if(planned.length){
      this.predecidedEvents=this.predecidedEvents.filter(x=>x.wave!==wave)
      for(const item of planned){
-      const z=(!item.z.closed&&!item.z.warn)?item.z:(this.pick(this.safe.filter(r=>!r.closed&&!r.warn&&item.e.candidateRegionIds.includes(r.id)))||this.pick(this.safe.filter(r=>!r.closed))||item.z)
+      const z=(!item.z.closed&&!item.z.warn&&!used.has(item.z))?item.z:(this.pick(this.safe.filter(r=>!r.closed&&!r.warn&&!used.has(r)&&item.e.candidateRegionIds.includes(r.id)))||this.pick(this.safe.filter(r=>!r.closed&&!used.has(r)))||item.z)
+      used.add(z)
       this.events.push({e:item.e,z,wave})
       this.note(z.nameKo+' · 30초 후 특별 출현','zoneWarning');this.scenes.push({kind:'legend',region:z,forecast:true})
      }
-     continue
     }
-    const amount=this.random()<.22?2:1
-    const used=new Set()
-    for(let i=0;i<amount;i++){
+    const amount=Math.max(planned.length,this.random()<.22?2:1)
+    for(let i=planned.length;i<amount;i++){
      const category=this.key(wave.categoryWeights)
      const zones=this.safe.filter(z=>!z.warn&&!used.has(z)&&!this.isRaidZone(z)&&!this.activeGyms.some(g=>!g.cleared&&g.regionId===z.id)&&!this.wild.some(m=>m.region===z&&m.event&&m.hp&&m.expiry>this.time))
      const candidates=allowedLegends.filter(x=>!this.events.some(y=>y.e.dex===x.dex)&&zones.some(z=>x.candidateRegionIds.includes(z.id)))
@@ -4928,49 +5006,15 @@ export class Match{
   for(const p of this.alive){
    for(const t of p.traces)if(t.region!==p.region||(t.team?!total(t):!t.hp||!this.wild.includes(t)||t.expiry<=this.time))p.traces.delete(t)
    if(p.pending.length&&count(p)<24)this.add(p,p.pending.shift())
-   if(p.regionEvent?.kind==='cynthia'&&p.regionEvent.deciphering){
+   if(p.regionEvent?.kind==='cynthia'&&p.regionEvent.restoring){
     const ev=p.regionEvent
     const step=this.g.clock.stepMs||100
-    ev.elapsed+=step
-    ev.progress+=ev.rate*(step/1000)
-    if(this.time>=ev.nextShiftAt&&ev.elapsed<14500){
-     const tier=this.pick(['slow','normal','fast'])
-     if(tier==='slow'){
-      ev.rate=4+this.random()*3
-      ev.quote='“잠깐, 이 문양은 상당히 난해하네… 조금 더 신중히 살펴보자.”'
-     }else if(tier==='normal'){
-      ev.rate=9+this.random()*4
-      ev.quote='“음, 조금씩 흐름이 보이기 시작했어!”'
-     }else{
-      ev.rate=16+this.random()*8
-      ev.quote='“그래, 이 문맥이야! 해석이 순조롭게 빨라지고 있어!”'
-     }
-     ev.nextShiftAt=this.time+1600+Math.floor(this.random()*1400)
-     if(this.observed(p))this.note('난천: '+ev.quote,null,p)
-    }
-    if(ev.elapsed<5000)ev.progress=Math.min(ev.progress,96)
-    if(ev.elapsed>=15000)ev.progress=100
-    if(ev.progress>=100){
+    ev.elapsed=(ev.elapsed||0)+step
+    ev.progress=Math.min(100,(ev.elapsed/3000)*100)
+    if(ev.elapsed>=3000){
      p.regionEvent=null
-     p.eventCd??={};p.eventCd.cynthia=this.time+NPC_COOLDOWN_MS
-     const waves=this.undecidedLegendWaves()
-     const usedDex=new Set(),usedZones=new Set(),picked=[]
-     if(waves.length>=2){
-      const a=this.pickLegendForWave(waves[0],usedDex,usedZones)
-      if(a)picked.push(a)
-      const b=this.pickLegendForWave(waves[1],usedDex,usedZones)
-      if(b)picked.push(b)
-     }else if(waves.length===1){
-      for(let i=0;i<2;i++){
-       const x=this.pickLegendForWave(waves[0],usedDex,usedZones)
-       if(x)picked.push(x)
-      }
-     }
-     for(const item of picked)this.predecidedEvents.push(item)
-     p.cynthiaProphecy=picked.map(({e,z,wave})=>({pokemonId:e.pokemonId,nameKo:this.d.pokemonById.get(e.pokemonId)?.nameKo||e.pokemonId,regionId:z.id,regionKo:z.nameKo,atMs:wave.atMs}))
-     const fmtTime=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-     const summary=p.cynthiaProphecy.map(x=>`${x.nameKo}(${x.regionKo} · ${fmtTime(x.atMs)})`).join(', ')
-     if(this.observed(p))this.note('고대 유적 · 난천의 안농문자 해독 완료! 다음 전설 예고: '+(summary||'없음'),'ready',p)
+     const m=this.advanceRuinsMural(p)
+     if(this.observed(p))this.note('고대 유적 · 벽화 복원을 도왔다! ('+(m?.revealedCount??9)+'/9)','ready',p)
     }
    }
    if(p.regionEvent&&this.time>=p.regionEvent.deadline){

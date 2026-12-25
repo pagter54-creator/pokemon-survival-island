@@ -1,13 +1,19 @@
-import {theme,music,rogueDir,cryFile} from './rogue.mjs?v=110'
-import {animateMove,mapPins,weatherIcons,rear,backMon,narrate,film,stepFile,cueDuration,teraClass,hudName} from './cinema.mjs?v=110'
-import {loadContent} from './SurvivalIsland-v1/load-content.mjs?v=110'
-import {Match,heroProfiles,heroGroups,stats,living,count,statusNames} from './engine.mjs?v=110'
+import {theme,music,rogueDir,cryFile,championTheme,villainTheme} from './rogue.mjs?v=130'
+import {animateMove,mapPins,weatherIcons,rear,backMon,narrate,film,stepFile,cueDuration,teraClass,hudName} from './cinema.mjs?v=130'
+import {loadContent} from './SurvivalIsland-v1/load-content.mjs?v=130'
+import {decodeMatch,encodeSoloSave,decodeSoloSave} from './network.mjs?v=130'
+import {Match,heroProfiles,heroGroups,stats,living,count,statusNames} from './engine.mjs?v=130'
+const IS_REAL_BROWSER=typeof window!=='undefined'&&typeof window.requestAnimationFrame==='function'&&typeof Image!=='undefined'
+const META_KEY='survival-island-meta-v1'
+const SOLO_SAVE_KEY='survival-island-solo-save-v1'
 const $=s=>document.querySelector(s),root=$('main')
-let gameScale=1
+let gameScale=1,tutScale=1
+const activeScale=()=>gameScale*(tut&&IS_REAL_BROWSER&&!tut.complete?tutScale:1)
 const gameWidth=()=>window.innerWidth/gameScale,gameHeight=()=>window.innerHeight/gameScale
 function logicalBox(box){
- if(!box||gameScale===1)return box
- return Object.fromEntries(['left','right','top','bottom','width','height'].map(k=>[k,box[k]/gameScale]))
+ if(!box||activeScale()===1)return box
+ const s=activeScale()
+ return Object.fromEntries(['left','right','top','bottom','width','height'].map(k=>[k,box[k]/s]))
 }
 function sizeIsland(){
  const html=document.documentElement
@@ -34,12 +40,23 @@ if(typeof window!=='undefined'&&window.matchMedia){
  },{capture:true,passive:false})
 }
 const d=await loadContent()
-const SOLO_ONLY=true;const decodeMatch=()=>null;const createCloudTransport=()=>({request:async()=>({status:403,body:{}}),modeFor:()=>'solo',isHosting:()=>false})
+const SOLO_ONLY=true;const createCloudTransport=()=>({request:async()=>({status:403,body:{}}),modeFor:()=>'solo',isHosting:()=>false})
 const cloudTransport=SOLO_ONLY?{request:async()=>({status:403,body:{error:'솔로 전용 웹 버전입니다'}}),modeFor:()=>'solo',isHosting:()=>false}:createCloudTransport(d)
 const SOUND_KEY='survival-island-sound-v1'
+const HUD_LAYOUT_KEY='survival-island-hud-layout-v1'
 const DEFAULT_VOL={master:.8,bgm:.35,move:.65,step:.55,cry:.75}
 const soundVol={...DEFAULT_VOL}
-let soundOpen=false,mute=false
+let soundOpen=false,mute=false,hudLayout='overlay',bagDrawerOpen=false,battleMapOpen=false,battleBagOpen=false
+function loadHudLayout(){
+ try{
+  const v=globalThis.localStorage?.getItem?.(HUD_LAYOUT_KEY)
+  if(v==='overlay'||v==='cinematic')hudLayout=v
+ }catch{}
+}
+function saveHudLayout(){
+ try{globalThis.localStorage?.setItem?.(HUD_LAYOUT_KEY,hudLayout)}catch{}
+}
+loadHudLayout()
 function loadSoundPrefs(){
  try{
   const raw=globalThis.localStorage?.getItem?.(SOUND_KEY)
@@ -57,7 +74,7 @@ function saveSoundPrefs(){
 loadSoundPrefs()
 const effVol=k=>mute?0:Math.max(0,Math.min(1,soundVol.master*(soundVol[k]??1)))
 let hovered=null,shop=false,book=null,landing=null,place=null,pop=null,musicState='',movie,walkKey,stepIndex=0,g,p,avatar=0,starter=0,mode='physical',level='normal',nickname='지우',paused=false,speed=1,sel,item,ball,target,previous,hold
-let factionOpen=false,narrExpanded=false,narrAtBottom=true,narrScrollTop=0,hoverTimer=null,dragging=false,captureSwapUid=null,nOfferId=null,nGiveUid=null,toastSeq=0,toastTimer=null,bagMode='bag',sellCart={},mapZoomOpen=false,tutMin=false,teachUi=null,abilityUi=null,battleInfoOpen=false,calloutQueue=[],calloutSeq=0,calloutTimer=null,lastSidePageTick=0
+let factionOpen=false,muralOpen=false,narrExpanded=false,narrAtBottom=true,narrScrollTop=0,hoverTimer=null,dragging=false,captureSwapUid=null,nOfferId=null,nGiveUid=null,toastSeq=0,toastTimer=null,bagMode='bag',sellCart={},mapZoomOpen=false,tutMin=false,teachUi=null,abilityUi=null,battleInfoOpen=false,calloutQueue=[],calloutSeq=0,calloutTimer=null,lastSidePageTick=0
 const RANK_ORDER=[['atk','공'],['def','방'],['spa','특공'],['spd','특방'],['spe','스피드'],['acc','명중'],['eva','회피']]
 const SIDE_PER_PAGE=5
 const abilityNameKo=id=>d.battle2AbilitiesById?.get(id)?.nameKo||d.fieldAbilitiesById.get(id)?.nameKo||'특성 없음'
@@ -154,10 +171,11 @@ const types=s=>s.types.map(t=>`<i class="${t}">${d.typesById.get(t).nameKo}</i>`
 const it=id=>d.itemsById.get(id),mon=id=>d.pokemonById.get(id)||d.megasById?.get(id)||d.gmaxById?.get(id)
 function soundPopoverHtml(){
  const rows=[['master','전체'],['bgm','음악'],['move','기술'],['step','걸음'],['cry','울음']]
- return `<div class="sound-pop" role="dialog" aria-label="소리 세부 설정">
-  <div class="sound-pop-head"><strong>🔊 소리 세부 설정</strong>${btn('mute',mute?'🔇 음소거 해제':'🔊 음소거',mute,false,'sound-mute-btn')}</div>
+ return `<div class="sound-pop" role="dialog" aria-label="환경 및 소리 설정">
+  <div class="sound-pop-head"><strong>⚙ 환경 · 소리 설정</strong>${btn('mute',mute?'🔇 음소거 해제':'🔊 음소거',mute,false,'sound-mute-btn')}</div>
+  <div class="hud-layout-picker"><span class="hud-pick-lbl">인게임 UI 배치</span><div class="hud-pick-row">${btn('hud-layout:overlay','시안 A · 오버레이',hudLayout==='overlay',false,'hud-pick-btn')}${btn('hud-layout:cinematic','시안 C · 시네마틱',hudLayout==='cinematic',false,'hud-pick-btn')}</div></div>
   <div class="sound-sliders">${rows.map(([k,label])=>`<label class="sound-row${k==='master'?' is-master':''}"><span>${label}</span><input type="range" min="0" max="100" data-vol-key="${k}" value="${Math.round(soundVol[k]*100)}"><span class="vol-pct">${Math.round(soundVol[k]*100)}%</span></label>`).join('')}</div>
-  <div class="sound-pop-foot">${btn('sound-reset','기본값')}${btn('sound-toggle','닫기')}</div>
+  <div class="sound-pop-foot">${btn('sound-reset','소리 기본값')}${btn('sound-toggle','닫기')}</div>
  </div>`
 }
 const sound=()=>btn("dex","포켓몬 도감")+btn("itemsDex","도구 도감")+'<div class="sound-wrap">'+btn('sound-toggle',(mute||soundVol.master===0?'🔇':'🔊')+' 소리 설정',soundOpen,false,'sound-btn')+(soundOpen?soundPopoverHtml():'')+'</div>'
@@ -170,6 +188,29 @@ function factionPopoverHtml(){
   <div class="faction-pop-head"><strong>⚑ ${esc(f.nameKo)}</strong><span>${f.genLabel?esc(f.genLabel):''}</span></div>
   <p>${esc(f.ruleShort)}</p>
   ${legs.length?'<small>전설 후보: '+esc(legs.join(' · '))+'</small>':''}
+ </div>`
+}
+function ruinsMuralGridHtml(m,compact=false){
+ if(!m)return ''
+ const openSet=new Set(m.revealed||[])
+ const cells=Array.from({length:9},(_,i)=>openSet.has(i)?'<span class="mural-cell is-open"></span>':'<span class="mural-cell is-stone"><i>?</i></span>').join('')
+ return `<div class="mural-slab${compact?' is-compact':''}">
+  <img class="mural-sil" src="${esc(m.sprite)}" alt="고대 벽화 실루엣" draggable="false">
+  <div class="mural-grid">${cells}</div>
+ </div>`
+}
+function muralPopoverHtml(m){
+ if(!m)return ''
+ const cnt=m.revealedCount||0
+ const fullLeft=m.fullAtMs>g.time?'전체 공개까지 '+secs(m.fullAtMs):'실루엣 완성!'
+ return `<div class="mural-pop" role="dialog" aria-label="고대 벽화 현황">
+  <div class="mural-pop-head"><strong>🏛 고대 벽화</strong><span class="mural-cnt${cnt>=9?' is-full':''}">${cnt}/9 복원</span></div>
+  ${ruinsMuralGridHtml(m,false)}
+  <div class="mural-pop-meta">
+   <b>${esc(fullLeft)}</b>
+   <span>출현 예정 ${time(m.atMs)}</span>
+  </div>
+  <small>${cnt>=9?'전체 실루엣이 드러났습니다. 곧 전설의 포켓몬이 나타납니다!':'모든 플레이어에게 공유됩니다. 고대 유적에서 난천을 도우면 +1칸 복원됩니다.'}</small>
  </div>`
 }
 
@@ -197,6 +238,371 @@ function showStatusBlock(status,text,uid=null){
 }
 let roomTransport=location.protocol==='http:'?'lan':'cloud',roomHostInput='',hostAddresses=[],hostInfoState='idle'
 let room=null,roomError='',roomPending=false,roomTimer=null,remoteGame=null,copiedKey='',copiedTimer=null,helpDialog=null
+let screenMode='setup',setupStep=0,bootProgress=0,bootLeaving=false,bootTimer=null,bootDone=false,tutLorePage=-1,champCutscene=null,champVsTimer=null,endStinger=null,endStingerShown=false,endStingerTimer=null,hofCeremony=null,hofTimer=null,hofShutter=false,hofRecordedForGame=null,hofReturnToGallery=false,factionIntro=null,factionIntroTimer=null,factionIntroShownForMatch=null,factionShutter=null,factionShutterTimer=null,lastAutoSaveAt=0,lastAutoRegion='',lastAutoFight=false,titleRoster=null,multiModalOpen=false
+const FACTION_INTRO_DATA={
+ rocket:{
+  bg:'SurvivalIsland-v1/assets/battle-backgrounds/bg-hideout-v2.webp',
+  c1:'#241418',c2:'#7a1820',accent:'#ff5a5f',
+  bgmTitle:'로켓단 보스 테마',cam:'cam-zoom',
+  bosses:['giovanni'],grunts:['rocketgrunt','rocketgruntf'],
+  speaker:'로켓단 보스 비주기',
+  headline:'로켓단이 섬을 점령했다!',
+  quote:'“후후후… 이 섬의 모든 상권과 포켓몬은 이제 우리 <b>로켓단</b>의 손아귀에 들어왔다!”',
+  ruleBanner:'섬의 상점 가격이 20% 할인되고, 배틀·조무래기 코인 보상이 40% 증가합니다!'
+ },
+ aqua_magma:{
+  bg:'SurvivalIsland-v1/assets/battle-backgrounds/bg-volcano-v2.webp',
+  c1:'#7d2116',c2:'#114478',accent:'#ff9c42',
+  bgmTitle:'마그마·아쿠아단 리더 테마',cam:'cam-pan-lr',
+  bosses:['maxie-gen6','archie-gen6'],grunts:['magmagrunt','aquagrunt'],
+  speaker:'마적 & 아강',
+  headline:'마그마단 & 아쿠아단이 섬에 상륙했다!',
+  quote:'“작열하는 대지냐, 끝없는 바다냐! 이 섬의 하늘과 <b>날씨</b>를 우리가 지배하겠다!”',
+  ruleBanner:'섬의 쾌청·비 날씨 출현 빈도가 2.5배 높아지고, 날씨 지속시간이 40% 길어집니다!'
+ },
+ galactic:{
+  bg:'SurvivalIsland-v1/assets/battle-backgrounds/bg-ruins-v2.webp',
+  c1:'#121736',c2:'#21537a',accent:'#5ce1e6',
+  bgmTitle:'갤럭시단 보스 테마',cam:'cam-rise',
+  bosses:['cyrus'],grunts:['galacticgrunt','galacticgruntf'],
+  speaker:'갤럭시단 보스 태홍',
+  headline:'갤럭시단이 시공간 균열을 열었다!',
+  quote:'“불완전한 세계는 끝났다… 시공의 틈을 열어 <b>새로운 세계</b>를 창조하리라!”',
+  ruleBanner:'섬 전역에 시공간 균열이 열려, 9세대 패러독스 포켓몬이 야생으로 출현합니다!'
+ },
+ plasma:{
+  bg:'SurvivalIsland-v1/assets/battle-backgrounds/bg-temple-v2.webp',
+  c1:'#172536',c2:'#2a5c80',accent:'#8fd3ff',
+  bgmTitle:'플라즈마단 게치스 테마',cam:'cam-zoom',
+  bosses:['ghetsis'],grunts:['plasmagrunt','plasmagruntf'],
+  speaker:'플라즈마단 게치스',
+  headline:'플라즈마단이 섬에 포고령을 내렸다!',
+  quote:'“어리석은 트레이너들이여! 이 섬을 다스릴 진정한 왕은 오직 <b>플라즈마단</b>뿐이다!”',
+  ruleBanner:'섬의 야생 포획률이 20%, 포획 경험치가 25% 상승하고 몬스터볼 수급이 늘어납니다!'
+ },
+ flare:{
+  bg:'SurvivalIsland-v1/assets/battle-backgrounds/bg-laboratory-v2.webp',
+  c1:'#5c120d',c2:'#b33e15',accent:'#ffb347',
+  bgmTitle:'플레어단 보스 테마',cam:'cam-diag',
+  bosses:['lysandre'],grunts:['flaregrunt','flaregruntf'],
+  speaker:'플레어단 보스 플라드리',
+  headline:'플레어단이 섬을 불꽃으로 물들였다!',
+  quote:'“아름다운 세계를 위해, 선택받은 자들의 궁극의 힘—<b>메가진화</b>를 해방하겠다!”',
+  ruleBanner:'섬 곳곳에 순환 메가 스팟이 생성되어, 메가진화 계열 포켓몬이 대거 출현합니다!'
+ },
+ skull_aether:{
+  bg:'SurvivalIsland-v1/assets/battle-backgrounds/bg-harbor-v2.webp',
+  c1:'#221136',c2:'#66236b',accent:'#e47aff',
+  bgmTitle:'스컬단 보스 테마',cam:'cam-pan-lr',
+  bosses:['guzma','lusamine'],grunts:['skullgrunt','aetherfoundation'],
+  speaker:'구즈마 & 루자미네',
+  headline:'스컬단 & 에테르 재단이 섬을 장악했다!',
+  quote:'“이 섬은 이제 우리 놀이터야! <b>울트라홀 너머의 손님들</b>까지 잔뜩 불러 놓았지!”',
+  ruleBanner:'섬의 리전폼 출현율이 높아지고, 배회하는 울트라비스트가 섬에 나타납니다!'
+ },
+ yell_macro:{
+  bg:'SurvivalIsland-v1/assets/battle-backgrounds/bg-power-plant-v2.webp',
+  c1:'#1c1129',c2:'#8c1c4c',accent:'#ff5ca8',
+  bgmTitle:'매크로코스모스 보스 테마',cam:'cam-tilt',
+  bosses:['rose','marnie'],grunts:['yellgrunt','leaguestaff'],
+  speaker:'로즈 & 마리',
+  headline:'옐단 & 매크로코스모스가 거다이맥스를 개방했다!',
+  quote:'“가라르 입자를 섬 전역에 방출합니다! 폭주하는 <b>거다이맥스</b>의 열광을 맞이하십시오!”',
+  ruleBanner:'섬에 폭주 거다이맥스 레이드 존이 주기적으로 열려, 토벌·기여 시 고가치 보상이 주어집니다!'
+ },
+ star:{
+  bg:'SurvivalIsland-v1/assets/battle-backgrounds/bg-plaza-v2.webp',
+  c1:'#23102b',c2:'#941e42',accent:'#ffce54',
+  bgmTitle:'스타단 보스 테마',cam:'cam-diag',
+  bosses:['penny'],grunts:['stargrunt-s','stargruntf-v'],
+  speaker:'스타단 보스 모란',
+  headline:'스타단이 섬 전역에 집결했다!',
+  quote:'“스타단, 전원 집합! 이 섬 전체를 반짝이는 <b>테라스탈</b> 에너지로 물들여 버리자!”',
+  ruleBanner:'섬 전역의 야생 포켓몬들이 32% 확률로 테라스탈 상태로 출현합니다!'
+ }
+}
+function renderFactionShutter(){
+ let el=$('#shutter-layer')
+ if(!factionShutter){el?.remove?.();return}
+ if(!el&&typeof document.createElement==='function'&&document.body?.append){
+  el=document.createElement('div');el.id='shutter-layer';document.body.append(el)
+ }
+ if(!el)return
+ const fs=factionShutter
+ const stamp=fs.phase==='close'?`<div class="fi-shutter-stamp"><b>SURVIVAL START!</b><small>${esc(fs.zone||'서바이벌 아일랜드')}</small></div>`:''
+ el.innerHTML=`<div class="fi-shutter is-${fs.phase}" style="--fi-acc:${fs.accent||'#ffce54'}"><div class="fi-sh-top"></div><div class="fi-sh-bot"></div>${stamp}</div>`
+}
+function openFactionIntro(faction,autoMs=6200){
+ if(!faction||!IS_REAL_BROWSER)return
+ clearTimeout(factionIntroTimer)
+ const meta=FACTION_INTRO_DATA[faction.id]||FACTION_INTRO_DATA.rocket
+ factionIntro={faction,meta,leaving:false}
+ factionIntroShownForMatch=g
+ audio('legend')
+ const bKey=villainTheme(faction.bgmTeam||faction.id,'boss'),bVol=effVol('bgm')*.62
+ if(!mute){musicState=bKey+bVol;music(bKey,bVol)}
+ if(autoMs>0)factionIntroTimer=setTimeout(closeFactionIntro,autoMs)
+}
+function closeFactionIntro(){
+ clearTimeout(factionIntroTimer);clearTimeout(factionShutterTimer)
+ if(!factionIntro||factionIntro.leaving)return
+ const meta=factionIntro.meta
+ factionIntro.leaving=true
+ audio('ready')
+ const zoneName=p?.region?.nameKo||'서바이벌 아일랜드'
+ factionShutter={phase:'close',accent:meta.accent,zone:zoneName}
+ renderFactionShutter()
+ factionShutterTimer=setTimeout(()=>{
+  factionIntro=null
+  if(!room&&p&&!p.busy&&!p.fight&&!g.done&&!tut)g.action(p,'search')
+  musicState=''
+  if(p)syncMusic()
+  factionShutter={phase:'open',accent:meta.accent,zone:zoneName}
+  renderFactionShutter()
+  draw()
+  factionShutterTimer=setTimeout(()=>{
+   factionShutter=null
+   renderFactionShutter()
+  },360)
+ },340)
+}
+function factionBackdropHtml(fid){
+ if(fid==='rocket'){
+  const emblem='<svg class="fi-emblem" viewBox="0 0 32 32" shape-rendering="crispEdges"><path fill="#ff3b47" d="M8 5h14v2h2v2h2v6h-2v2h-2v2h-2v2h2v2h2v4h-5v-4h-2v-2h-2v-2h-2v8H8V5zm5 5v6h6v-2h2v-2h-2v-2h-6z"/></svg>'
+  return `${emblem}<div class="fi-fx fi-fx-rocket"><div class="fi-searchlight l"></div><div class="fi-searchlight r"></div><div class="fi-scan-soft"></div></div>`
+ }
+ if(fid==='aqua_magma'){
+  const embers=Array.from({length:16},(_,i)=>`<i class="fi-ember" style="left:${(i*17+5)%43+2}%;bottom:${(i*23+7)%62}%;animation-delay:${-(i%5)*.5}s"></i>`).join('')
+  const rain=Array.from({length:18},(_,i)=>`<i class="fi-rain" style="left:${54+(i*19+7)%41}%;top:${(i*29+3)%72}%;animation-delay:${-(i%6)*.28}s"></i>`).join('')
+  const emblem='<svg class="fi-emblem" viewBox="0 0 32 32" shape-rendering="crispEdges"><path fill="#ff6b35" d="M2 24l6-12 4 6 4-10v16H2z"/><path fill="#38a6ff" d="M16 14h4l3-4 4 4h3v10H16V14z"/><rect x="15" y="4" width="2" height="24" fill="#ffce54"/></svg>'
+  return `<div class="fi-split-glow"></div>${emblem}<div class="fi-fx">${embers}${rain}</div>`
+ }
+ if(fid==='galactic'){
+  const stars=Array.from({length:22},(_,i)=>`<i class="fi-star-dot" style="left:${(i*37+11)%88+6}%;top:${(i*53+9)%64+8}%;animation-delay:${-(i%5)*.55}s"></i>`).join('')
+  const emblem='<svg class="fi-emblem" viewBox="0 0 32 32" shape-rendering="crispEdges"><rect x="10" y="10" width="12" height="12" fill="#5ce1e6"/><rect x="12" y="8" width="8" height="16" fill="#5ce1e6"/><rect x="8" y="12" width="16" height="8" fill="#5ce1e6"/><path fill="#ffce54" d="M3 18h26v2H3v-2zm3-2h6v2H6v-2zm14 4h6v2h-6v-2z"/></svg>'
+  return `${emblem}<div class="fi-fx fi-fx-galactic"><div class="fi-rift l"></div><div class="fi-rift r"></div>${stars}</div>`
+ }
+ if(fid==='plasma'){
+  const gems=Array.from({length:12},(_,i)=>`<i class="fi-ice-dia" style="left:${(i*37+11)%84+8}%;top:${(i*53+7)%56+12}%;animation-delay:${-(i%4)*.7}s"></i>`).join('')
+  const emblem='<svg class="fi-emblem" viewBox="0 0 32 32" shape-rendering="crispEdges"><path fill="#8fd3ff" d="M7 5h18v12h-2v4h-2v3h-3v3h-4v-3h-3v-3H9v-4H7V5zm4 4v8h2v3h6v-3h2V9H11z"/></svg>'
+  return `${emblem}<div class="fi-fx"><div class="fi-beam-col" style="left:14%"></div><div class="fi-beam-col" style="right:14%"></div>${gems}</div>`
+ }
+ if(fid==='flare'){
+  const sparks=Array.from({length:18},(_,i)=>`<i class="fi-ember" style="left:${(i*37+11)%88+6}%;bottom:${(i*53+9)%58}%;background:#ffb347;animation-delay:${-(i%5)*.45}s"></i>`).join('')
+  const emblem='<svg class="fi-emblem" viewBox="0 0 32 32" shape-rendering="crispEdges"><path fill="#ff8a33" d="M14 3h4v6h4v4h4v4h-4v4h-4v8h-4v-8h-4v-4H6v-4h4v-4h4V3z"/><rect x="13" y="13" width="6" height="6" fill="#fff3b0"/></svg>'
+  return `${emblem}<div class="fi-fx"><div class="fi-mega-ring r1"></div><div class="fi-mega-ring r2"></div>${sparks}</div>`
+ }
+ if(fid==='skull_aether'){
+  const orbs=Array.from({length:14},(_,i)=>`<i class="fi-aura-dot" style="left:${(i*37+11)%88+6}%;top:${(i*53+9)%64+10}%;animation-delay:${-(i%5)*.5}s"></i>`).join('')
+  return `<div class="fi-fx"><div class="fi-wormhole w1"></div><div class="fi-wormhole w2"></div><div class="fi-wormhole w3"></div>${orbs}</div>`
+ }
+ if(fid==='yell_macro'){
+  const sparks=Array.from({length:18},(_,i)=>`<i class="fi-ember" style="left:${(i*37+11)%88+6}%;bottom:${(i*53+9)%60}%;background:#ff5ca8;animation-delay:${-(i%5)*.4}s"></i>`).join('')
+  return `<div class="fi-fx"><div class="fi-dmax-col" style="left:11%"></div><div class="fi-dmax-col" style="left:31%"></div><div class="fi-dmax-col" style="right:31%"></div><div class="fi-dmax-col" style="right:11%"></div><div class="fi-dmax-cloud"></div>${sparks}</div>`
+ }
+ const cols=['#ffce54','#ff73a5','#5ce1e6','#fff9e6']
+ const shards=Array.from({length:18},(_,i)=>`<i class="fi-tera-shard" style="left:${(i*37+11)%88+6}%;top:${(i*53+9)%64+8}%;background:${cols[i%cols.length]};animation-delay:${-(i%6)*.45}s"></i>`).join('')
+ const emblem='<svg class="fi-emblem" viewBox="0 0 32 32" shape-rendering="crispEdges"><path fill="#ffce54" d="M14 3h4l3 7h7l-5 5 2 8-9-5-9 5 2-8-5-5h7l3-7z"/><rect x="13" y="13" width="6" height="6" fill="#fff9e6"/></svg>'
+ return `${emblem}<div class="fi-fx">${shards}</div>`
+}
+function renderFactionIntro(){
+ if(!factionIntro)return ''
+ const {faction,meta}=factionIntro
+ const isDual=(meta.bosses?.length||0)>=2
+ const bosses=(meta.bosses||[]).map(av=>`<img class="fi-boss${isDual?' is-dual':''}" src="sprites/trainers/${esc(av)}.png" alt="">`).join('')
+ const leftG=meta.grunts?.[0]?`<img class="fi-grunt left" src="sprites/trainers/${esc(meta.grunts[0])}.png" alt="">`:''
+ const rightG=meta.grunts?.[1]?`<img class="fi-grunt right" src="sprites/trainers/${esc(meta.grunts[1])}.png" alt="">`:''
+ return `<div class="faction-intro" data-a="faction-intro-close" style="--fi-c1:${meta.c1};--fi-c2:${meta.c2};--fi-acc:${meta.accent}">
+  <div class="fi-bg ${meta.cam||'cam-zoom'}" style="background-image:url('${meta.bg}')"></div>
+  <div class="fi-vignette"></div>
+  ${factionBackdropHtml(faction.id)}
+  <div class="fi-bar top"><span>◆ WARNING · ISLAND OCCUPIED · ${esc(faction.nameKo)} ◆</span><span class="fi-bgm-pill"><span class="fi-eq"><i></i><i></i><i></i><i></i></span>♪ ${esc(meta.bgmTitle||'조직 보스 테마')}</span></div>
+  <div class="fi-content">
+   <div class="fi-head">
+    <span class="fi-kicker">이번 판 점령 악의 조직</span>
+    <h1>${esc(meta.headline)}</h1>
+   </div>
+   <div class="fi-stage">
+    <div class="fi-dais"></div>
+    <div class="fi-cast">${leftG}<div class="fi-boss-row">${bosses}</div>${rightG}</div>
+   </div>
+   <div class="pk-win fi-rule-card">
+    <span class="fi-rule-badge">⚑ 특수 규칙</span>
+    <div class="fi-rule-copy">
+     <strong>${esc(meta.ruleBanner)}</strong>
+     <small>${esc(faction.ruleShort||'')}</small>
+    </div>
+   </div>
+   <div class="fi-msg-wrap">
+    <div class="pk-msg pk-win-dark">
+     <div class="pk-msg-name">${esc(meta.speaker)}</div>
+     <p>${meta.quote}</p>
+     <div class="pk-msg-foot"><span>아무 곳이나 클릭하거나 Enter로 즉시 시작</span>${btn('faction-intro-close','▶ 서바이벌 개시!',false,false,'pk-btn gold')}</div>
+    </div>
+   </div>
+  </div>
+ </div>`
+}
+const ROAM_SPOTS=[
+ {left:'14%',top:'27%',h:98,flip:true,delay:'0s'},
+ {left:'82%',top:'24%',h:108,flip:false,delay:'-1.1s'},
+ {left:'10%',top:'61%',h:102,flip:true,delay:'-2.0s'},
+ {left:'28%',top:'75%',h:112,flip:true,delay:'-0.6s'},
+ {left:'70%',top:'74%',h:106,flip:false,delay:'-2.8s'},
+ {left:'87%',top:'56%',h:102,flip:false,delay:'-1.7s'}
+]
+const CHAMPION_INTRO_DATA={
+ red:{role:'관동지방 전설',aceId:'charizard',quote:'“……<br>…………!<br>(<b>최후의 승자</b>를 바라보며 말없이 몬스터볼을 꺼내 들었다!)”'},
+ lance:{role:'성도·관동 챔피언',aceId:'dragonite',quote:'“드래곤과 함께 살아남은 용맹함이 보이는군.<br>진정한 <b>챔피언의 자리</b>를 걸고 승부하자!”'},
+ steven:{role:'호연지방 챔피언',aceId:'metagross-mega',quote:'“광산에서 만났을 때부터 예감하고 있었어.<br>결국 <b>가장 강하고 멋진 트레이너</b>가 누구인지, 여기서 증명해 보자!”'},
+ cynthia:{role:'신오지방 챔피언',aceId:'garchomp',quote:'“이곳까지 살아남아 올라온 것을 진심으로 축하해.<br>하지만 내 앞에서 <b>포켓몬들의 진짜 힘</b>을 증명할 수 있을까? …자, <em>전력으로 상대해 주지!</em>”'},
+ iris:{role:'하나지방 챔피언',aceId:'haxorus',quote:'“우와, 여기까지 살아남다니 정말 대단해!<br>나랑 내 포켓몬들의 진심, <b>전력으로 받아 내 줘!</b>”'},
+ diantha:{role:'칼로스지방 챔피언',aceId:'gardevoir-mega',quote:'“훌륭한 여정이었어요.<br>당신과 파트너들이 쌓아 온 <b>유대의 빛</b>을 이 무대에서 보여 주세요.”'},
+ kukui:{role:'알로라 초대 챔피언',aceId:'incineroar',quote:'“강의실에서 만나던 그 트레이너가 여기까지 왔군!<br>이번엔 박사가 아니라 <b>챔피언</b>으로서 전력으로 맞붙어 주마!”'},
+ leon:{role:'가라르지방 챔피언',aceId:'charizard',quote:'“좋아, <b>챔피언 타임</b>이다!<br>이 섬에서 살아남은 너와 최고의 승부를 펼쳐 전당을 불태워 보자고!”'},
+ geeta:{role:'팔데아 톱챔피언',aceId:'glimmora',quote:'“당신의 실력을 시험할 시간입니다.<br>톱챔피언으로서 <b>한 치의 양보도 없이</b> 상대해 드리죠.”'}
+}
+const PROF_LORE_PAGES=[
+ {tag:'1 / 4 · 초대장',html:'“어이, 반갑다! 나는 <b>쿠쿠이 박사</b>!<br>이 섬의 이름은 <b>「서바이벌 아일랜드」</b> — 전설의 포켓몬이 깃든 20개 구역으로 이루어진 특별한 무대지.<br>전 세계에서 초청된 <b>8명의 트레이너</b>가 같은 날 이 섬에 내려 최후의 승자를 가린다!”'},
+ {tag:'2 / 4 · 이상 기류와 생존',html:'“시간이 지날수록 섬 외곽부터 <em>이상 기류(금지구역)</em>가 좁혀온다!<br>탐색으로 도구와 야생 포켓몬을 찾고, <b>악의 조직·체육관 관장·사천왕·전설의 포켓몬</b>에 맞서 파티를 키워라.<br>금지구역에서 지체하면 그대로 탈락하니, 늘 지도를 확인하는 게 핵심이야!”'},
+ {tag:'3 / 4 · Battle 2.0 규칙',html:'“이번 리그는 <b>Battle 2.0</b> 룰로 진행된다!<br>포켓몬마다 <b>2개의 기술</b>로 승부하며, 같은 타입 기술에는 <em>자속 1.2× 보너스</em>가 붙지.<br>레벨업으로 <b>[떠올림]</b>이 열리면 자력기를 교체하고, <b>만능 TM·특성 패치</b>로 나만의 파티를 완성해 보자!”'},
+ {tag:'4 / 4 · 챔피언의 방과 전당등록',html:'“8인 중 최후까지 살아남은 단 한 명만이 <b>챔피언의 방</b> 문을 열 수 있다.<br>그곳에서 9지방 챔피언 중 한 명과 전력 승부를 펼쳐 이기면… 너와 파트너의 이름이 <em>전당등록</em>에 영구히 새겨진다!<br>자, 이제 실전 강의로 들어가 볼까?”'}
+]
+const DIFF_LABELS={tutorial:'튜토리얼',youngster:'반바지 꼬마 급',easy:'조무래기 급',normal:'엘리트 트레이너 급',hard:'관장 급',elite4:'사천왕 급',champion:'챔피언 급'}
+function loadMeta(){
+ try{
+  const raw=globalThis.localStorage?.getItem?.(META_KEY)
+  if(raw){const m=JSON.parse(raw);if(m&&typeof m==='object')return {hofRecords:Array.isArray(m.hofRecords)?m.hofRecords:[],lastConfig:m.lastConfig||null}}
+ }catch{}
+ return {hofRecords:[],lastConfig:null}
+}
+function saveMeta(m){
+ try{globalThis.localStorage?.setItem?.(META_KEY,JSON.stringify(m))}catch{}
+}
+function loadSoloSave(){
+ try{
+  const raw=globalThis.localStorage?.getItem?.(SOLO_SAVE_KEY)
+  if(!raw)return null
+  const s=JSON.parse(raw)
+  return s?.version===1&&s.payload?s:null
+ }catch{return null}
+}
+function clearSoloSave(){
+ try{globalThis.localStorage?.removeItem?.(SOLO_SAVE_KEY)}catch{}
+}
+function saveSoloMatch(silent=false){
+ if(room||tut||!g||!p||g.done||p.out)return false
+ try{
+  const payload=encodeSoloSave(g)
+  const dt=new Date()
+  const pad=n=>String(n).padStart(2,'0')
+  const savedAt=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`
+  const summary={
+   name:p.name,avatar:p.avatar,level:g.difficultyKey||'normal',
+   regionName:p.region?.nameKo||'',timeMs:g.time,aliveCount:g.alive?.length||0,
+   coins:p.coins||0,badgeType:p.badgeType||null,
+   team:(p.team||[]).slice(0,6).map(m=>({id:m.spec?.id||'',level:m.level||1,icon:m.spec?.assets?.front||''}))
+  }
+  globalThis.localStorage?.setItem?.(SOLO_SAVE_KEY,JSON.stringify({version:1,savedAt,summary,payload}))
+  lastAutoSaveAt=Date.now()
+  if(!silent){pushGlobalToast('<div class="toast-item"><b>솔로 진행 데이터를 저장했습니다!</b></div>',1800);audio('selectConfirm');draw()}
+  return true
+ }catch{
+  if(!silent){pushGlobalToast('<div class="toast-item"><b>저장 공간이 부족해 저장하지 못했습니다.</b></div>',2200);audio('error');draw()}
+  return false
+ }
+}
+function resumeSoloMatch(){
+ const save=loadSoloSave()
+ if(!save)return false
+ try{
+  const ng=new Match(d)
+  decodeSoloSave(ng,save.payload)
+  g=ng;p=g.me;room=null;tut=null;paused=false;speed=1;landing=null;pop=place=item=null;teachUi=abilityUi=null
+  champCutscene=null;endStinger=null;hofCeremony=null;endStingerShown=false;hofRecordedForGame=null;clearTimeout(factionIntroTimer);factionIntro=null;factionIntroShownForMatch=g
+  sel=g.activeMon(p)||p.team[0];previous=null;lastAutoRegion=p.region?.id||'';lastAutoFight=!!p.fight
+  lastAutoSaveAt=Date.now()
+  audio('ready')
+  draw()
+  return true
+ }catch(err){
+  console.warn('resume failed',err)
+  clearSoloSave()
+  pushGlobalToast('<div class="toast-item"><b>저장 데이터를 불러오지 못해 초기화했습니다.</b></div>',2400)
+  screenMode='hub';renderCurrentFrontScreen()
+  return false
+ }
+}
+function makeHofRecord(game,player){
+ const tm=(player.team||[]).slice(0,6).map(m=>({
+  id:m.spec?.id||'pikachu',
+  nameKo:hudName(m.spec,!!m.megaForm),
+  level:m.level||1,
+  gender:m.gender||'',
+  types:game.activeTypes?game.activeTypes(m):(m.spec?.types||['normal']),
+  abilityNameKo:abilityNameKo(m.abilityId),
+  heldId:m.held||null,
+  heldNameKo:m.held?(it(m.held)?.nameKo||m.held):'없음',
+  megaForm:!!m.megaForm,
+  moves:(m.moves||[]).slice(0,2).map(s=>{const mv=game.getMove?.(s.id)||d.battle2MovesById?.get(s.id);return {nameKo:mv?.nameKo||s.id,type:mv?.type||'normal'}})
+ }))
+ const dt=new Date(),pad=n=>String(n).padStart(2,'0')
+ return {
+  id:'hof-'+Date.now(),
+  date:`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`,
+  name:player.name,avatar:player.avatar,trainerId:trainerIdNumber(game,player),
+  timeMs:game.time,championId:game.championInfo?.id||'cynthia',
+  championNameKo:game.championInfo?.nameKo||'챔피언',
+  difficulty:DIFF_LABELS[game.difficultyKey||'normal']||'엘리트 트레이너 급',
+  factionNameKo:game.faction?.nameKo||'',
+  badgeType:player.badgeType||null,
+  team:tm
+ }
+}
+function recordHallOfFame(game,player){
+ if(!game?.hallOfFame||!player||hofRecordedForGame===game)return null
+ hofRecordedForGame=game
+ const rec=makeHofRecord(game,player)
+ const meta=loadMeta()
+ meta.hofRecords=[rec,...(meta.hofRecords||[])].slice(0,20)
+ saveMeta(meta)
+ titleRoster=null
+ return rec
+}
+function pickTitleRoster(forceDemo=false){
+ if(titleRoster&&!forceDemo)return titleRoster
+ const meta=loadMeta()
+ const latest=meta.hofRecords?.[0]
+ if(latest?.team?.length){
+  titleRoster=latest.team.slice(0,6).map(m=>m.id).filter(Boolean)
+  while(titleRoster.length<6)titleRoster.push('pikachu')
+  return titleRoster
+ }
+ if(forceDemo){
+  titleRoster=['typhlosion','lucario','milotic','gardevoir','dragonite','gengar']
+  return titleRoster
+ }
+ const pool=['pikachu','dragonite','lapras','arcanine','gengar','eevee','bulbasaur','charmander','squirtle','chikorita','cyndaquil','totodile','lucario','gardevoir','milotic','typhlosion','flygon','snorlax','gyarados','scizor','absol','umbreon','espeon','ampharos','charizard','blastoise','venusaur','garchomp','metagross','togekiss']
+ const out=[]
+ const copy=[...pool]
+ while(out.length<6&&copy.length){
+  out.push(copy.splice(Math.floor(Math.random()*copy.length),1)[0])
+ }
+ titleRoster=out
+ return titleRoster
+}
+const DEMO_HOF_RECORD={
+ id:'demo-hof',date:'2026-12-25',name:'골드',avatar:'ethan',trainerId:'48291',timeMs:1294000,
+ championId:'cynthia',championNameKo:'챔피언 난천',difficulty:'관장 급',factionNameKo:'로켓단',badgeType:'fire',
+ team:[
+  {id:'typhlosion',nameKo:'블레이범',level:70,gender:'male',types:['fire'],abilityNameKo:'맹화',heldId:'choice-specs',heldNameKo:'구애안경',moves:[{nameKo:'분화',type:'fire'},{nameKo:'화염방사',type:'fire'}]},
+  {id:'lucario',nameKo:'루카리오',level:68,gender:'male',types:['fighting','steel'],abilityNameKo:'정신력',heldId:'life-orb',heldNameKo:'생명의구슬',moves:[{nameKo:'인파이트',type:'fighting'},{nameKo:'불릿펀치',type:'steel'}]},
+  {id:'milotic',nameKo:'밀로틱',level:66,gender:'female',types:['water'],abilityNameKo:'이상한비늘',heldId:'focus-sash',heldNameKo:'기합의띠',moves:[{nameKo:'파도타기',type:'water'},{nameKo:'냉동빔',type:'ice'}]},
+  {id:'gardevoir',nameKo:'가디안',level:65,gender:'female',types:['psychic','fairy'],abilityNameKo:'트레이스',heldId:'focus-sash',heldNameKo:'기합의띠',moves:[{nameKo:'문포스',type:'fairy'},{nameKo:'사이코키네시스',type:'psychic'}]},
+  {id:'dragonite',nameKo:'망나뇽',level:67,gender:'male',types:['dragon','flying'],abilityNameKo:'멀티스케일',heldId:'life-orb',heldNameKo:'생명의구슬',moves:[{nameKo:'신속',type:'normal'},{nameKo:'역린',type:'dragon'}]},
+  {id:'gengar',nameKo:'팬텀',level:64,gender:'male',types:['ghost','poison'],abilityNameKo:'저주받은바디',heldId:'life-orb',heldNameKo:'생명의구슬',moves:[{nameKo:'섀도볼',type:'ghost'},{nameKo:'오물폭탄',type:'poison'}]}
+ ]
+}
 const TUTORIAL_TOPICS=['탐색','아이템 사용','도구 건네주기','아이템 판매','아이템 구매','이동','날씨 시스템','전투 규칙 이해','야생 포켓몬 전투','포획','악의 조직 전투','플레이어 조우','관장전','전설 이벤트']
 const TUTORIAL_SCENARIO=[
  {id:'intro',topic:'개요',panel:'stage',title:'튜토리얼에 오신 것을 환영합니다!',body:'서바이벌 아일랜드는 8명의 트레이너가 섬을 누비며 성장하고 최종 우승자를 가리는 실시간 포켓몬 서바이벌 게임입니다. 지금부터 14가지 핵심 시스템을 하나씩 직접 조작하며 배워봅시다. (조작 전까지 시간은 일시정지됩니다)',prompt:'아래 [튜토리얼 시작 ▶] 버튼을 눌러 첫 번째 실습을 시작하세요.',selector:'[data-a="tut-continue"]',cta:'튜토리얼 시작 ▶'},
@@ -207,16 +613,35 @@ const TUTORIAL_SCENARIO=[
  {id:'buy-item',topic:'아이템 구매',panel:'bag',title:'5. 아이템 구매',body:'진주를 팔아 100 P가 모였습니다! 상점에서는 지역과 단계(1~5단계)에 따라 몬스터볼·회복약·장비·특수 도구를 구입할 수 있습니다.',prompt:'상점 아래 [구매] 목록에서 [몬스터볼]을 구매해 보세요.',selector:'[data-a="buy:poke-ball"]'},
  {id:'move',topic:'이동',panel:'map',title:'6. 섬 지도 & 지역 이동',body:'서바이벌 아일랜드는 20개 지역으로 이루어져 있습니다. 주황색은 곧 폐쇄될 지역, 어두운 색은 금지구역입니다. 현재 위치와 연결된 밝은 색 지역을 눌러 이동할 수 있습니다.',prompt:()=>{const dest=g.zones[tut.moveTargetIdx];return '우측 섬 지도에서 밝은 색 인접 지역 ['+(dest?.nameKo||'인접 지역')+']을 클릭해 이동하세요.'},selector:()=>'[data-a="move:'+tut.moveTargetIdx+'"]'},
  {id:'weather',topic:'날씨 시스템',panel:'stage',title:'7. 날씨 & 필드 시스템',body:'지금 지역에 비(🌧️)가 내리고 있습니다! 지도 아이콘과 화면 연출로 날씨를 확인할 수 있습니다. [쾌청] 불꽃 1.2× / [비] 물 1.2× / [모래바람] 바위 특방↑ / [싸라기눈] 얼음 방어↑ / [눈보라] 매 턴 피해 효과가 적용되며, 각 지역 고유 필드 보정도 존재합니다.',prompt:'상단 화면과 지도의 🌧️ 비 표시를 확인한 뒤 [확인하고 다음 ▶]을 누르세요.',selector:'[data-a="tut-continue"]',cta:'확인하고 다음 ▶'},
- {id:'battle-rules',topic:'전투 규칙 이해',panel:'stage',title:'8. 전투 규칙 이해',body:'이 게임은 포켓몬당 4기술을 고르지 않습니다! 각 포켓몬의 물리/특수 성향과 현재 타입(단일/복합 50:50 분할 타격), 상단 중앙의 실시간 위력, [주는/받는 상성 배율]로 자동 공격합니다. 교전 중에는 선두가 최초로 출전하고 10초 안에 공격·교체·도구·도주를 선택합니다. 야생전은 몬스터볼도 사용할 수 있습니다.',prompt:'이브이 카드의 주는/받는 배율과 파티 카드를 살핀 뒤 [전투 해보기 ▶]를 누르세요.',selector:'[data-a="tut-continue"]',cta:'전투 해보기 ▶'},
- {id:'wild-battle',topic:'야생 포켓몬 전투',panel:'action',title:'9. 야생 포켓몬 전투',body:'현재 출전 중인 포켓몬은 [공격]을 누르면 공격합니다. 다른 포켓몬을 선택하고 [교체]를 누르면 출전 포켓몬이 바뀝니다. 상대보다 스피드가 빠르면 선공하며, 기술에 따라 전용기 또는 다채로운 공용 기술이 발동합니다.',prompt:'하단 중앙의 [공격] 버튼을 눌러 이브이를 공격하세요.',selector:'[data-a="confirm"]'},
+ {id:'battle-rules',topic:'전투 규칙 이해',panel:'stage',title:'8. Battle 2.0 전투 규칙 이해',body:'Battle 2.0에서는 포켓몬마다 2개의 기술로 직접 승부합니다! 포켓몬과 같은 타입 기술에는 자속 1.2× 보너스가 붙고, 물리/특수/변화 구분과 상성 배율이 적용됩니다. 레벨업 시 [떠올림]으로 자력기를 교체하거나 만능 TM·특성 패치로 전력을 다듬을 수 있으며, 교전 중에는 10초 안에 기술·교체·도구·도주를 선택합니다.',prompt:'이브이 카드의 상성 배율과 액션 바의 기술 2개를 살핀 뒤 [전투 해보기 ▶]를 누르세요.',selector:'[data-a="tut-continue"]',cta:'전투 해보기 ▶'},
+ {id:'wild-battle',topic:'야생 포켓몬 전투',panel:'action',title:'9. 야생 포켓몬 전투',body:'액션 바의 기술 버튼(2개 중 선택)을 눌러 상대를 공격하세요! 다른 포켓몬을 선택하고 [교체]를 누르면 출전 포켓몬이 바뀌며, 스피드가 빠르면 선공합니다.',prompt:'하단 액션 바의 첫 번째 기술 버튼을 눌러 이브이를 공격하세요.',selector:'[data-a="mv:0"],[data-a="confirm"]'},
  {id:'capture',topic:'포획',panel:'bag',title:'10. 포켓몬 포획',body:'상대 체력을 깎아 놓으니 포획 확률(가방 아이콘 옆 %)이 크게 올랐습니다! 야생전에서는 가방의 몬스터볼을 누르면 즉시 볼을 던져 동료로 영입할 수 있습니다. (6마리가 꽉 차면 교체 확인 팝업이 뜹니다)',prompt:'우측 가방에서 [몬스터볼]을 클릭해 이브이를 포획하세요!',selector:'[data-a="item:poke-ball"],[data-a="item:great-ball"],[data-a="item:ultra-ball"]'},
- {id:'villain',topic:'악의 조직 전투',panel:'stage',title:'11. 악의 조직 조우 및 토벌',body:'매 판 특정 악의 조직(로켓단 등)이 등장하며 조무래기→간부→보스가 지역을 배회합니다. 악의 조직과는 1:1 트레이너 룰로 싸우며, [도망간다]로 회피할 수도 있습니다.',prompt:'하단의 [공격] 버튼을 눌러 로켓단 조무래기를 쓰러뜨리세요.',selector:'[data-a="attack"]'},
- {id:'pvp',topic:'플레이어 조우',panel:'stage',title:'12. 다른 트레이너 (PvP) 조우',body:'같은 지역을 탐색하다 보면 다른 플레이어(또는 AI)와 마주칩니다. 포획할 수 없는 트레이너전에서는 공격·교체·도구·도주 중 한 행동을 선택합니다. 교전이 끝나면 서로 5초간 교전 보호를 얻습니다.',prompt:'[공격]을 눌러 라이벌 트레이너와 한 턴을 겨루세요.',selector:'[data-a="confirm"]'},
+ {id:'villain',topic:'악의 조직 전투',panel:'stage',title:'11. 악의 조직 조우 및 토벌',body:'매 판 특정 악의 조직(로켓단 등)이 등장하며 조무래기→간부→보스가 지역을 배회합니다. 악의 조직과는 1:1 트레이너 룰로 싸우며, [도망간다]로 회피할 수도 있습니다.',prompt:'하단의 기술 버튼을 눌러 로켓단 조무래기를 쓰러뜨리세요.',selector:'[data-a="mv:0"],[data-a="attack"]'},
+ {id:'pvp',topic:'플레이어 조우',panel:'stage',title:'12. 다른 트레이너 (PvP) 조우',body:'같은 지역을 탐색하다 보면 다른 플레이어(또는 AI)와 마주칩니다. 포획할 수 없는 트레이너전에서는 기술·교체·도구·도주 중 한 행동을 선택합니다. 교전이 끝나면 서로 5초간 교전 보호를 얻습니다.',prompt:'기술 버튼을 눌러 라이벌 트레이너와 한 턴을 겨루세요.',selector:'[data-a="mv:0"],[data-a="confirm"]'},
  {id:'gym-start',topic:'관장전',panel:'action',title:'13. 체육관 관장 도전',body:'중반 이후 각 지역에 체육관 4곳이 열립니다. [관장 도전]은 6마리 풀파티 1:1 룰로 진행되며, 최초 격파 시 220 P와 해당 타입 위력 +5 배지(1인 1개 한정)를 획득합니다.',prompt:'하단 중앙의 [🏅 노말 관장 도전 · 관장 청목] 버튼을 누르세요.',selector:'[data-a="gym-challenge"]'},
- {id:'gym-battle',topic:'관장전',panel:'action',title:'14. 관장전 & 최종 결전 1:1 룰',body:'관장전과 최후의 결전은 6마리 전체 파티를 쓰며 [공격 / 교체 / 도구 사용] 중 하나를 선택해 턴제로 겨룹니다. 출전 포켓몬이 상대를 공격하거나 교체·회복으로 승리를 노리세요!',prompt:'하단의 [공격] 버튼을 눌러 관장 청목을 격파하세요! (상대가 남으면 한 번 더 공격)',selector:'[data-a="attack"]'},
- {id:'legendary',topic:'전설 이벤트',panel:'action',title:'15. 전설의 포켓몬 이벤트',body:'경기 중 붉은 테두리 지역에 강력한 전설/환상 포켓몬이 출현합니다! 하이퍼볼로 포획해 전력으로 삼거나, 쓰러뜨려 막대한 경험치·특수 보상을 챙길 수 있습니다.',prompt:()=>!p.fight?.wild?'하단의 [✦ 전설의 포켓몬 조우하기] 버튼을 누르세요.':'가방의 [하이퍼볼]을 던져 포획하거나 [공격]으로 쓰러뜨리세요!',selector:()=>!p.fight?.wild?'[data-a="tut-legend"]':'[data-a="item:ultra-ball"],[data-a="confirm"]'},
+ {id:'gym-battle',topic:'관장전',panel:'action',title:'14. 관장전 & 최종 결전 1:1 룰',body:'관장전과 최후의 결전은 6마리 전체 파티를 쓰며 [기술 2개 / 교체 / 도구 사용] 중 하나를 선택해 턴제로 겨룹니다. 출전 포켓몬이 상대를 공격하거나 교체·회복으로 승리를 노리세요!',prompt:'하단의 기술 버튼을 눌러 관장 청목을 격파하세요! (상대가 남으면 한 번 더 공격)',selector:'[data-a="mv:0"],[data-a="attack"]'},
+ {id:'legendary',topic:'전설 이벤트',panel:'action',title:'15. 전설의 포켓몬 이벤트',body:'경기 중 붉은 테두리 지역에 강력한 전설/환상 포켓몬이 출현합니다! 하이퍼볼로 포획해 전력으로 삼거나, 쓰러뜨려 막대한 경험치·특수 보상을 챙길 수 있습니다.',prompt:()=>!p.fight?.wild?'하단의 [✦ 전설의 포켓몬 조우하기] 버튼을 누르세요.':'가방의 [하이퍼볼]을 던져 포획하거나 기술 버튼으로 쓰러뜨리세요!',selector:()=>!p.fight?.wild?'[data-a="tut-legend"]':'[data-a="item:ultra-ball"],[data-a="mv:0"],[data-a="confirm"]'},
  {id:'complete',topic:'완료',panel:'stage',title:'튜토리얼 완료!',body:'수고하셨습니다! 모든 핵심 시스템을 마스터했습니다. 이제 자유롭게 솔로 모드나 멀티플레이에서 우승과 전당등록에 도전해 보세요!',prompt:'중앙 완료 창에서 다음 행동을 선택하세요.',selector:'[data-a="tut-finish-play"]'}
 ]
+const TUTORIAL_GUIDES={
+ intro:{goal:'서바이벌 아일랜드의 기본 규칙과 화면 구성을 익힐 준비를 한다.',tip:['8인 실시간 생존전 · 20개 구역','조작 전까지 시간은 일시정지','강조된 버튼만 따라 눌러 진행']},
+ search:{goal:'현재 지역을 탐색해 아이템을 파밍하는 법을 익힌다.',tip:['탐색 4초 · 스태미너 8 소모','야생·도구·NPC·트레이너 조우','휴식으로 스태미너 회복']},
+ 'use-item':{goal:'가방의 회복 도구를 꺼내 다친 파트너를 치료한다.',tip:['가방 클릭 → [사용한다] → 대상 선택','전투 중에도 1턴 소비로 사용 가능','상처약은 HP를 즉시 회복']},
+ 'give-item':{goal:'지닐 수 있는 도구(기합의띠)를 파트너에게 장착한다.',tip:['가방 → [건네준다] 또는 드래그 장착','기합의띠는 풀피 일격 KO 방지','전투 종료 후 소모품 일부 복구']},
+ 'sell-item':{goal:'환금 도구(진주)를 판매해 코인(P)을 확보한다.',tip:['[판매] 탭에서 좌클릭 +1 예약','우클릭으로 개별 예약 취소 가능','[판매 확정] 시 즉시 코인 입금']},
+ 'buy-item':{goal:'벌어들인 코인으로 상점에서 몬스터볼을 구입한다.',tip:['지역·단계별 상점 품목 상이','배낭 24칸 초과 시 구매 불가','기합의띠 등 고급 장비는 고가']},
+ move:{goal:'섬 지도를 보고 인접한 안전 구역으로 이동한다.',tip:['주황 테두리는 폐쇄 임박 지역','어두운 지역은 금지구역(탈락 위험)','밝은 인접 노드를 눌러 이동']},
+ weather:{goal:'날씨·필드·룸 효과가 전투에 주는 변화를 확인한다.',tip:['쾌청 불꽃↑ · 비 물↑ · 모래 바위 특방↑','지역 날씨/필드/룸은 실시간 공유','상단 공유 바에서 상태 확인 가능']},
+ 'battle-rules':{goal:'Battle 2.0의 2기술·자속 1.2×·턴 제한 규칙을 이해한다.',tip:['포켓몬당 기술 2개 · 자속 1.2×','레벨업 시 [떠올림]으로 자력기 교체','만능 TM · 특성 패치로 전력 커스텀']},
+ 'wild-battle':{goal:'Battle 2.0 기술 버튼으로 야생 이브이를 공격해 본다.',tip:['액션 바의 기술 2개 중 직접 선택','물리/특수 아이콘과 상성 ◎/○/△/× 확인','스피드가 높은 쪽이 선공']},
+ capture:{goal:'HP가 낮아진 야생 포켓몬에게 몬스터볼을 던져 포획한다.',tip:['체력이 낮을수록 포획 확률 상승','야생전 가방 아이콘 옆에 확률(%) 표시','6마리 가득 시 교체 확인창 등장']},
+ villain:{goal:'섬을 배회하는 악의 조직 조무래기와 1:1 승부를 치른다.',tip:['조무래기 → 간부 → 보스 순 등장','도망간다 버튼으로 회피 가능','토벌 시 코인과 보상 획득']},
+ pvp:{goal:'다른 트레이너(PvP)와의 실시간 조우 전투를 체험한다.',tip:['트레이너전은 포획 불가','기술/교체/도구/도주 중 선택','종료 후 5초 교전 보호 부여']},
+ 'gym-start':{goal:'지역에 열린 체육관에 입장해 관장전을 시작한다.',tip:['6마리 풀파티 1:1 공식 룰','최초 격파 시 220 P + 배지(+5)','1인 1배지 한정 소유']},
+ 'gym-battle':{goal:'관장 청목의 파티를 쓰러뜨리고 체육관 배지를 얻는다.',tip:['공격·교체·도구 사용으로 승부','출전 포켓몬 상성 유리하게 유지','기절 전 미리 교체하는 게 핵심']},
+ legendary:{goal:'붉은 테두리 전설 출현 이벤트에서 썬더를 포획하거나 격파한다.',tip:['하이퍼볼로 포획 시 강력한 전력 합류','토벌해도 대량 XP와 특수 보상','제한 시간 지나면 소멸']},
+ complete:{goal:'모든 14가지 핵심 시스템 실습을 완료하고 실전에 출격한다.',tip:['이제 솔로/멀티 우승에 도전 가능','최후 1인은 챔피언의 방 진출','우승 후 전당등록 기록 영구 보존']}
+}
 const dropSig=r=>r?.drop?[Math.max(0,Math.ceil(r.drop.remainingMs/1000)),r.drop.selected,r.drop.confirmed,r.drop.confirmedCount,r.drop.totalHumans].join('/'):''
 function currentTutSpec(){return tut?TUTORIAL_SCENARIO[tut.step]:null}
 function tutorialStepTarget(){
@@ -377,7 +802,7 @@ function checkTutorialAdvance(){
 }
 function tutorialAllows(a,id){
  if(!tut||tut.complete)return true
- if(['sound-toggle','sound-reset','mute','dex','itemsDex','tut-skip','tut-finish-play','tut-min','home'].includes(a))return true
+ if(['sound-toggle','sound-reset','mute','hud-layout','battle-map-toggle','battle-bag-toggle','bag-drawer-toggle','dex','itemsDex','tut-skip','tut-finish-play','tut-min','home'].includes(a))return true
  if(!tut.waiting)return false
  const s=currentTutSpec()
  if(!s)return true
@@ -525,7 +950,7 @@ async function copyText(text,key){
 function diagnosticSummary(){
  const alerts=(room?.hostAlerts||[]).map(a=>`${a.code}(${a.ip}/${a.op})`).join(', ')
  return [
-  '서바이벌 아일랜드 1.1.0 LAN 진단',
+  '서바이벌 아일랜드 1.3.0 LAN 진단',
   '프로토콜: '+(location.protocol||'unknown'),
   '방식: '+(room?(room.cloud?'Supabase':'LAN')+' · 역할: '+(room.seat===0?'호스트(방장)':'게스트(P'+(room.seat+1)+')'):roomTransport.toUpperCase()),
   room?.code?'방 코드: '+room.code:'',
@@ -865,6 +1290,7 @@ function acceptMatch(snapshot){
  }
  if(movie)advanceMovie(true)
  if(!movie&&(!p.out||viewedPlayer()!==p))footsteps()
+ if(IS_REAL_BROWSER&&g.faction&&g.time<5000&&factionIntroShownForMatch!==g&&!p.out&&!g.done)openFactionIntro(g.faction,4200)
  draw()
 }
 let playQueue=Promise.resolve(),fieldCommandSeq=0
@@ -910,23 +1336,466 @@ async function leaveRoom(){
  room=null;remoteGame=null;roomError=''
  reset()
 }
+function startBootFlow(){
+ clearTimeout(bootTimer)
+ screenMode='boot';bootProgress=0;bootLeaving=false;bootDone=false
+ const roster=pickTitleRoster()
+ const urls=[
+  'SurvivalIsland-v1/assets/island/island-20.webp',
+  'sprites/trainers/kukui.png',
+  'sprites/itemicons/poke-ball.png',
+  ...roster.map(id=>'sprites/gen5ani/'+id+'.gif'),
+  ...roster.map(id=>'sprites/gen5/'+id+'.png')
+ ]
+ let loaded=0
+ const total=urls.length+1
+ const finish=()=>{
+  if(bootDone||screenMode!=='boot')return
+  bootDone=true;bootProgress=100;bootLeaving=true
+  renderBootScreen()
+  clearTimeout(bootTimer)
+  bootTimer=setTimeout(()=>{
+   bootLeaving=false
+   if(screenMode==='boot'){screenMode='title';renderCurrentFrontScreen()}
+  },460)
+ }
+ const minWait=Date.now()+1350
+ const checkDone=()=>{
+  bootProgress=Math.min(100,Math.round(loaded/total*100))
+  if(screenMode==='boot')renderBootScreen()
+  if(loaded>=total){
+   const wait=Math.max(0,minWait-Date.now())
+   clearTimeout(bootTimer)
+   bootTimer=setTimeout(finish,wait)
+  }
+ }
+ renderBootScreen()
+ for(const src of urls){
+  const im=new Image()
+  im.onload=im.onerror=()=>{loaded++;checkDone()}
+  im.src=src
+ }
+ if(document.fonts?.ready)document.fonts.ready.then(()=>{loaded++;checkDone()}).catch(()=>{loaded++;checkDone()})
+ else{loaded++;checkDone()}
+ bootTimer=setTimeout(finish,3600)
+}
+function renderBootScreen(){
+ root.className='boot-screen'
+ const filled=Math.round(bootProgress/5)
+ const bars=Array.from({length:20},(_,i)=>`<i class="${i<filled?(bootProgress>=100?'done':'on'):''}"></i>`).join('')
+ root.innerHTML=`<div class="boot-wrap${bootLeaving?' is-leaving':''}" data-a="boot-skip">
+  <div class="boot-kicker">NOTICE</div>
+  <h1 class="boot-main">본 게임은 비영리 2차 창작 팬 게임입니다.</h1>
+  <p class="boot-copy">© Pokémon / Nintendo / Creatures Inc. / GAME FREAK inc.<br>본 프로젝트는 상업적 목적 없이 제작되었으며, 원작의 권리는 각 원저작권자에게 있습니다.<small>리소스 출처: PokéRogue Assets (CC BY-NC-SA 4.0 / CC0) · Pokémon Showdown · PokéAPI · Galmuri (OFL 1.1)</small></p>
+  <div class="boot-loader">
+   <div class="boot-status"><span><img src="sprites/itemicons/poke-ball.png" class="pk-ico" alt="">메인 화면 리소스 불러오는 중…</span><b>${bootProgress}%</b></div>
+   <div class="boot-bar">${bars}</div>
+  </div>
+  <div class="boot-foot">페이드 인 / 페이드 아웃 후 타이틀 화면으로 이동합니다. (클릭하여 건너뛰기)</div>
+ </div>`
+}
+function renderTitleScreen(){
+ root.className='title-screen'
+ const roster=pickTitleRoster()
+ const roamHtml=roster.map((id,i)=>{
+  const sp=ROAM_SPOTS[i]||ROAM_SPOTS[0]
+  return `<div class="t-roam-mon${sp.flip?' flip':''}" style="left:${sp.left};top:${sp.top};animation-delay:${sp.delay}"><img src="sprites/gen5ani/${id}.gif" data-alt="sprites/gen5/${id}.png" style="height:${sp.h}px" alt=""></div>`
+ }).join('')
+ root.innerHTML=`<div class="t-bg" data-a="title-enter"></div>
+ <div class="px-cloud" style="top:13%;width:90px;animation-duration:36s;animation-delay:-8s"></div>
+ <div class="px-cloud" style="top:26%;width:72px;animation-duration:48s;animation-delay:-24s"></div>
+ <div class="t-top"><span class="t-tag">SURVIVAL ISLAND · v1.3.0${SOLO_ONLY?' · WEB':''}</span><span class="t-tag">BATTLE 2.0</span></div>
+ <div class="t-logo-wrap"><div class="t-logo-kicker">◆ POKÉMON SURVIVAL ISLAND ◆</div><h1 class="t-logo-h1">서바이벌 아일랜드</h1><div class="t-press">- PRESS ANY BUTTON / 화면 아무 곳이나 터치 -</div></div>
+ <div class="t-roam-layer">${roamHtml}</div>
+ <div class="t-legal">© Pokémon / Nintendo / Creatures Inc. / GAME FREAK inc. · 비영리 팬게임</div>`
+}
+function renderHubScreen(){
+ root.className='hub-screen'
+ const meta=loadMeta()
+ const save=loadSoloSave()
+ const hofCount=(meta.hofRecords||[]).length
+ const saveCard=save?(()=>{
+  const sm=save.summary||{}
+  const bItem=sm.badgeType&&it('badge-'+sm.badgeType)
+  const teamSlots=Array.from({length:6},(_,i)=>{
+   const tm=sm.team?.[i]
+   if(!tm)return '<div class="save-mon is-empty">＋</div>'
+   const src=tm.icon||('sprites/gen5/'+tm.id+'.png')
+   return `<div class="save-mon"><img src="${src}" data-alt="sprites/gen5/${tm.id}.png" alt=""><small>Lv.${tm.level}</small></div>`
+  }).join('')
+  return `<section class="pk-win save-card">
+   <div class="pk-win-head"><span>▶ 이어하기 (솔로 서바이벌 진행 중 데이터)</span><span style="color:#ffe69b;font-size:12px">저장 시각: ${esc(save.savedAt||'')}</span></div>
+   <div class="save-body">
+    <div class="mint-box save-port"><img src="sprites/trainers/${esc(sm.avatar||'ethan')}.png" alt=""></div>
+    <div class="save-info">
+     <div class="save-kv"><span>트레이너</span><b>${esc(sm.name||'지우')} (${esc(DIFF_LABELS[sm.level]||'보통')})</b></div>
+     <div class="save-kv"><span>현재 위치</span><b>${esc(sm.regionName||'-')}</b></div>
+     <div class="save-kv"><span>플레이 시간</span><b>${time(sm.timeMs||0)}</b></div>
+     <div class="save-kv"><span>생존 인원</span><b>${sm.aliveCount||0} / 8명</b></div>
+     <div class="save-kv"><span>소지금</span><b>${(sm.coins||0).toLocaleString()} P</b></div>
+     <div class="save-kv"><span>배지</span><b>${bItem?img(bItem.icon)+esc(d.typesById.get(sm.badgeType)?.nameKo||'')+' (+5)':'없음'}</b></div>
+    </div>
+    <div class="save-right">
+     <div class="save-team">${teamSlots}</div>
+     <div class="save-btns">${btn('hub-continue','▶ 이어서 플레이',false,false,'pk-btn gold')}${btn('hub-save-delete','삭제',false,false,'pk-btn danger')}</div>
+    </div>
+   </div>
+  </section>`
+ })():''
+ const multiModalHtml=multiModalOpen&&!SOLO_ONLY?`<div class="shade"><section class="pk-win" style="width:min(540px,92vw);padding:0;overflow:hidden"><div class="pk-win-head"><span>멀티플레이 연결 (최대 8인)</span>${btn('hub-multi-close','닫기',false,false,'pk-btn')}</div><div style="padding:18px 20px;display:flex;flex-direction:column;gap:12px"><label style="font-family:Galmuri14,sans-serif;font-size:13px">닉네임<input id="hub-nick" maxlength="8" value="${esc(nickname)}" style="width:100%;margin-top:4px;padding:8px;border:3px solid #132e42;border-radius:6px;font:14px Galmuri11,sans-serif"></label><select id="room-transport" aria-label="연결 방식" style="padding:8px;border:3px solid #132e42;border-radius:6px;font:14px Galmuri11,sans-serif"><option value="cloud" ${roomTransport==='cloud'?'selected':''}>Supabase (코드 간편)</option><option value="lan" ${roomTransport==='lan'?'selected':''}>LAN (IPv4:포트)</option></select>${roomTransport==='lan'?`<input id="room-host" placeholder="호스트 IP:포트 (예: 192.168.0.10:8137)" value="${esc(roomHostInput)}" autocomplete="off" style="padding:8px;border:3px solid #132e42;border-radius:6px;font:14px Galmuri11,sans-serif">`:''}<input id="room-code" maxlength="8" placeholder="방 코드" autocomplete="off" style="padding:8px;border:3px solid #132e42;border-radius:6px;font:14px Galmuri11,sans-serif"><div style="display:flex;gap:8px;justify-content:center">${btn('room-create','방 만들기',false,false,'pk-btn gold')}${btn('room-join','참가',false,false,'pk-btn sea')}${btn('lan-help','LAN 도움말',false,false,'pk-btn')}</div><small role="status" style="text-align:center;color:#b3322b">${esc(roomError)}</small></div></section></div>`:''
+ root.innerHTML=`<div class="hub-wrap">
+  <header class="hub-head">
+   <div class="hub-head-l"><img src="sprites/itemicons/poke-ball.png" alt=""><strong>SURVIVAL ISLAND</strong><small>BATTLE 2.0</small></div>
+   <div class="hub-head-r"><span class="hub-stat-box">전당등록 ${hofCount}회</span><div class="sound-wrap">${btn('sound-toggle',(mute||soundVol.master===0?'음향 OFF':'음향 ON'),soundOpen,false,'pk-btn sound-btn')}${soundOpen?soundPopoverHtml():''}</div></div>
+  </header>
+  ${saveCard}
+  <div class="hub-cmds">
+   <button class="cmd-item focus" data-a="hub-new-solo"><div class="cmd-ic"><img src="sprites/itemicons/poke-ball.png" alt=""></div><div><strong><span class="pk-cursor">▶</span>새 게임 (솔로 서바이벌)</strong><small>트레이너 · 파트너 · 투입 지역을 단계별로 설정해 출격</small></div></button>
+   ${SOLO_ONLY?'<button class="cmd-item" data-a="dex"><div class="cmd-ic"><img src="sprites/itemicons/data-card.png" alt=""></div><div><strong>포켓몬 · 기술 도감</strong><small>1,025종 포켓몬 종족값 · 상성 · 자력기 · 도구 도감</small></div></button>':'<button class="cmd-item" data-a="hub-multi"><div class="cmd-ic"><img src="sprites/itemicons/contest-pass.png" alt=""></div><div><strong>멀티플레이</strong><small>최대 8인 · Supabase 코드 간편 / LAN 직접 연결</small></div></button>'}
+   <button class="cmd-item" data-a="hub-tutorial"><div class="cmd-ic"><img src="sprites/itemicons/exp-share.png" alt=""></div><div><strong>박사의 서바이벌 강의</strong><small>세계관 오프닝 &amp; 14단계 Battle 2.0 3분할 실전 튜토리얼</small></div><span class="cmd-new">개편</span></button>
+   <button class="cmd-item" data-a="hub-hof"><div class="cmd-ic"><img src="sprites/itemicons/badge-dragon.png" alt=""></div><div><strong>전당 등록 기록 · 도감</strong><small>역대 우승 파티 저장소(${hofCount}/20) · 세레모니 다시 보기</small></div></button>
+   <button class="cmd-item cmd-wide" data-a="hub-settings"><div class="cmd-ic"><img src="sprites/itemicons/data-card.png" alt=""></div><div><strong>환경 설정 · 출처 · 권리 고지</strong><small>BGM/SE 음량, 저장 데이터 관리, 비영리 팬게임 출처 및 저작권 안내</small></div></button>
+  </div>
+  <footer class="hub-foot"><span>솔로 모드 한정: 자동 체크포인트 저장 및 수동 중간 저장 지원</span><span>비영리 팬 프로젝트 · Galmuri 픽셀 폰트</span></footer>
+ </div>${multiModalHtml}`
+}
+function renderProfLore(){
+ root.className='prof-lore-screen'
+ const pg=PROF_LORE_PAGES[Math.max(0,Math.min(PROF_LORE_PAGES.length-1,tutLorePage))]
+ root.innerHTML=`<div class="prof-lore-bg" data-a="lore-next"></div>
+ <div class="prof-top"><span class="prof-badge">PROLOGUE · 서바이벌 아일랜드의 비밀</span>${btn('lore-skip','실습으로 건너뛰기 ▶',false,false,'pk-btn')}</div>
+ <div class="pk-win prof-map-win"><div class="pk-win-head" style="padding:5px 10px;font-size:13px">섬 구역도 · 20지역</div><div class="prof-map-inner"><div class="prof-storm"></div><i class="p-dot" style="top:24%;left:26%"></i><i class="p-dot" style="top:22%;right:26%"></i><i class="p-dot" style="top:46%;left:18%"></i><i class="p-dot" style="top:48%;right:19%"></i><i class="p-dot" style="bottom:28%;left:32%"></i><i class="p-dot" style="bottom:26%;right:34%"></i><i class="p-dot" style="top:38%;left:48%"></i><i class="p-dot" style="bottom:36%;left:52%"></i></div><div class="prof-map-cap">트레이너 8인 · 붉은 선 안으로 생존!</div></div>
+ <div class="prof-pad"></div>
+ <div class="prof-cast"><img class="pet" src="sprites/gen5ani/rockruff.webp" data-alt="sprites/gen5/rockruff.png" alt="암멍이"><img class="prof" src="sprites/trainers/kukui.png" alt="쿠쿠이 박사"></div>
+ <div class="prof-msg-wrap" data-a="lore-next"><div class="pk-msg"><div class="pk-msg-name">쿠쿠이 박사 · 서바이벌 리그 위원장</div><p>${pg.html}</p><div class="pk-msg-foot"><span>오프닝 서사 [ ${pg.tag} ]</span><span>${tutLorePage>=PROF_LORE_PAGES.length-1?'실전 강의 시작':'계속'} <span class="pk-tri">▼</span></span></div></div></div>`
+}
+function startNewTutorialFlow(){
+ g=new Match(d)
+ level='tutorial';p=null;landing=null;tut=null;tutLorePage=0;screenMode='lore'
+ renderCurrentFrontScreen()
+}
+function launchRealTutorial(){
+ tutLorePage=-1
+ g=new Match(d);level='tutorial'
+ g.start(nickname.trim()||'지우',trainers[avatar],g.options[starter],mode,'tutorial','forest')
+ g.localCapturePresentation=true;landing=null;p=g.me
+ tut={step:0,waiting:true,complete:false}
+ prepareTutorialStep()
+ screenMode='setup'
+ draw()
+}
+function updateTutScale(){
+ if(!IS_REAL_BROWSER)return
+ const frame=root.querySelector?.('.tut2-game-frame')
+ const scaled=root.querySelector?.('.tut2-game-scale')
+ if(!frame||!scaled)return
+ const fw=frame.clientWidth||1064,fh=frame.clientHeight||676
+ const sx=fw/1330,sy=fh/845
+ tutScale=Math.max(.35,Math.min(1,Math.min(sx,sy)))
+ scaled.style.transform=`scale(${tutScale})`
+ scaled.style.left=Math.max(0,Math.floor((fw-1330*tutScale)/2))+'px'
+ scaled.style.top=Math.max(0,Math.floor((fh-845*tutScale)/2))+'px'
+}
+function tut2GuideHtml(){
+ const s=currentTutSpec()
+ if(!s)return ''
+ const total=TUTORIAL_SCENARIO.length-1
+ const gd=TUTORIAL_GUIDES[s.id]||{goal:s.body,tip:[]}
+ const blocks=Array.from({length:total+1},(_,i)=>`<i class="tut-blk${i<tut.step?' done':i===tut.step?' cur':''}"></i>`).join('')
+ const prompt=tutorialStepPrompt()
+ return `<div class="pk-win-head"><span>▶ 현재 단계 가이드</span><span style="color:#ffe69b">${tut.step+1} / ${total+1}</span></div>
+ <div class="tut2-guide-body">
+  <div class="tut2-stage-title"><strong>${esc(s.topic)}</strong><div class="tut-prog-blocks">${blocks}</div></div>
+  <div class="tut2-box"><span class="tut2-lbl">현재 목표</span><p>${esc(gd.goal)}</p></div>
+  <div><span class="tut2-lbl is-gold">지금 해야 할 행동</span><div class="tut2-steps"><div class="tut2-step cur"><span class="st-ic">▶</span><span>${esc(prompt)}</span></div></div></div>
+  <div class="tut2-tip"><strong>핵심 규칙</strong><ul>${(gd.tip||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>
+  <div class="tut2-guide-foot">${btn('tut-skip','튜토리얼 건너뛰기',false,false,'pk-btn')}</div>
+ </div>`
+}
+function tut2DialogHtml(){
+ const s=currentTutSpec()
+ if(!s)return ''
+ const nudging=tut.nudge&&tut.nudge>Date.now()
+ const actionRight=s.cta?btn('tut-continue',esc(s.cta),false,false,'pk-btn gold tut-spot'):`<span>계속 <span class="pk-tri">▼</span></span>`
+ return `<div class="pk-msg-name">쿠쿠이 박사 · Battle 2.0 실전 강의</div>
+ <p>${esc(nudging?'강조된 버튼을 먼저 조작해 보자! · ':'')+esc(s.body)}</p>
+ <div class="pk-msg-foot"><span>▶ 위 실게임 화면에서 직접 조작하면 다음 단계로 진행됩니다</span>${actionRight}</div>`
+}
+function champMetaOf(champ){
+ const id=champ?.id||'cynthia'
+ const info=CHAMPION_INTRO_DATA[id]||CHAMPION_INTRO_DATA.cynthia
+ const bgmPath=championTheme(champ?.gen||4,id)
+ return {id,nameKo:champ?.nameKo||'챔피언',avatar:champ?.avatar||id,gen:champ?.gen||4,role:info.role,aceId:info.aceId,quote:info.quote,bgmLabel:bgmPath.split('/').pop()}
+}
+function openChampIntro(demoChamp=null){
+ clearTimeout(champVsTimer)
+ const champ=demoChamp||g?.peekChampion?.()||{id:'cynthia',nameKo:'챔피언 난천',avatar:'cynthia',gen:4}
+ const meta=champMetaOf(champ)
+ champCutscene={phase:'dialogue',champ:meta}
+ const key=championTheme(meta.gen,meta.id)
+ if(!mute)music(key,effVol('bgm')*.55)
+ draw()
+}
+function launchChampBattle(){
+ clearTimeout(champVsTimer)
+ const cs=champCutscene
+ champCutscene=null
+ if(!cs)return draw()
+ if(p&&g&&g.done&&!g.championDone&&g.winner===p){
+  room?sendPlay('startChampion',[]):g.startChampion(p,cs.champ.gen)
+ }
+ draw()
+}
+function renderChampCutscene(){
+ if(!champCutscene)return ''
+ const c=champCutscene.champ
+ if(champCutscene.phase==='vs'){
+  const myAce=p?.team?.[0]?.spec?.id||'typhlosion'
+  const myAvatar=p?.avatar||trainers[avatar]||'ethan'
+  const myName=p?.name||nickname||'도전자'
+  return `<div class="champ-cutscene" data-a="champ-vs-skip"><div class="vs-wrap">
+   <div class="vs-bar top"><span>SURVIVAL ISLAND · CHAMPION BATTLE</span><span>BGM: ${esc(c.bgmLabel)}</span></div>
+   <div class="vs-left"><img class="vs-tr" src="sprites/trainers/${esc(myAvatar)}.png" alt=""><img class="vs-ace flip" src="sprites/gen5ani/${esc(myAce)}.gif" data-alt="sprites/gen5/${esc(myAce)}.png" alt=""></div>
+   <div class="vs-right"><img class="vs-ace" src="sprites/gen5ani/${esc(c.aceId)}.gif" data-alt="sprites/gen5/${esc(c.aceId)}.png" alt=""><img class="vs-tr" src="sprites/trainers/${esc(c.avatar)}.png" alt=""></div>
+   <div class="vs-divider"></div><div class="vs-badge">VS</div>
+   <div class="vs-bar bot"><div class="vs-plate"><small>최후의 생존자</small><strong>도전자 ${esc(myName)}</strong></div><div class="vs-plate r"><small>${esc(c.role)}</small><strong>${esc(c.nameKo)}</strong></div></div>
+  </div></div>`
+ }
+ return `<div class="champ-cutscene"><div class="ch-bg"></div><div class="ch-beam" style="left:16%"></div><div class="ch-beam" style="right:16%"></div>
+  <div class="ch-top"><div class="ch-crest">◆ CHAMPION'S CHAMBER · ${esc(c.role)} ◆</div><div class="ch-heal"><img src="sprites/itemicons/potion.png" class="pk-ico" alt="">파티 전원 HP · PP · 상태이상 완전 회복!</div></div>
+  <div class="ch-dais"></div>
+  <div class="ch-cast"><img class="tr" src="sprites/trainers/${esc(c.avatar)}.png" alt="${esc(c.nameKo)}"><img class="ace" src="sprites/gen5ani/${esc(c.aceId)}.gif" data-alt="sprites/gen5/${esc(c.aceId)}.png" alt=""></div>
+  <div class="ch-msg-wrap"><div class="pk-msg pk-win-dark"><div class="pk-msg-name">${esc(c.nameKo)}</div><p>${c.quote}</p><div class="pk-msg-foot"><span>BGM: ${esc(c.bgmLabel)}</span><div class="ch-msg-actions">${btn('champ-cancel','잠시 물러난다',false,false,'pk-btn')}${btn('champ-accept','▶ 승부를 받아들인다',false,false,'pk-btn gold')}</div></div></div></div>
+ </div>`
+}
+function triggerEndStinger(kind){
+ clearTimeout(endStingerTimer)
+ endStingerShown=true
+ endStinger={kind}
+ if(kind==='victory'){if(!mute)music('pokerogue audio asset/bw/victory_gym',effVol('bgm')*.55)}
+ else audio('faint')
+ endStingerTimer=setTimeout(()=>{endStinger=null;if(p)draw()},3800)
+}
+function renderEndStinger(){
+ if(!endStinger)return ''
+ const myAvatar=p?.avatar||trainers[avatar]||'ethan'
+ if(endStinger.kind==='victory'){
+  const cols=['#ffce54','#46dab6','#fff9e6','#f75231','#399cff']
+  const confetti=Array.from({length:28},(_,i)=>`<i class="confetti-sq" style="left:${(i*31+4)%96}%;background:${cols[i%cols.length]};animation-duration:${3+(i%4)*.6}s;animation-delay:${-(i%6)*.5}s"></i>`).join('')
+  const teamIds=(p?.team?.length?p.team.slice(0,4).map(m=>m.spec?.id):['typhlosion','milotic','lucario','garchomp'])
+  const leftMons=teamIds.slice(0,2).map((id,i)=>`<img class="vm" src="sprites/gen5ani/${id}.gif" data-alt="sprites/gen5/${id}.png" style="animation-delay:${i*.3}s" alt="">`).join('')
+  const rightMons=teamIds.slice(2,4).map((id,i)=>`<img class="vm" src="sprites/gen5ani/${id}.gif" data-alt="sprites/gen5/${id}.png" style="animation-delay:${.5+i*.3}s" alt="">`).join('')
+  return `<div class="end-stinger" data-a="stinger-skip"><div class="vic-bg"></div>${confetti}<div class="lb-bar top">SURVIVAL ISLAND · MATCH COMPLETE</div><div class="vic-center"><div class="vic-kicker">1ST PLACE · 8인 중 최후의 생존자</div><h1 class="vic-title">최후의 생존자!</h1><div class="vic-lineup">${leftMons}<img class="vt" src="sprites/trainers/${esc(myAvatar)}.png" alt="">${rightMons}</div><div class="pk-win vic-invite">▶ 챔피언의 방이 열렸습니다 — 전당등록에 도전하세요!</div></div><div class="lb-bar bot">아무 곳이나 클릭해 결과 요약으로 이동 ▼</div></div>`
+ }
+ const myRank=p&&g?computeRank(g,p):3
+ const survTxt=p&&g?time(p.outAt??g.time):'14:28'
+ const causeTxt=p?.outCause||'파티 전멸'
+ const leadId=p?.team?.[0]?.spec?.id||'typhlosion'
+ const rain=Array.from({length:30},(_,i)=>`<i class="rain-px" style="left:${(i*29+3)%96}%;animation-duration:${1.2+(i%4)*.3}s;animation-delay:${-(i%7)*.22}s"></i>`).join('')
+ return `<div class="end-stinger" data-a="stinger-skip"><div class="def-bg"></div>${rain}<div class="lb-bar top is-crimson">SURVIVAL ISLAND · ELIMINATED</div><div class="def-center"><div class="def-rank">FINAL RANK #${myRank} / ${g?.players?.length||8} · 생존 ${survTxt} · ${esc(causeTxt)}</div><h1 class="def-title">눈앞이 캄캄해졌다…</h1><div class="def-cast"><img class="dt" src="sprites/trainers/${esc(myAvatar)}.png" alt=""><img class="dm" src="sprites/gen5/${esc(leadId)}.png" alt=""></div><div class="pk-win-dark def-box">“더 이상 싸울 수 있는 포켓몬이 없다…”<br>잠시 후 경기 결과와 8인 순위표로 이동합니다.</div></div><div class="lb-bar bot is-crimson">아무 곳이나 클릭해 결과 보기 ▼</div></div>`
+}
+function openHofCeremony(record,startAct='machine',startIdx=0,returnToGal=false){
+ clearInterval(hofTimer)
+ if(!record?.team?.length)return
+ hofReturnToGallery=returnToGal
+ hofCeremony={record,act:startAct,idx:startIdx,entryNo:Math.max(1,(loadMeta().hofRecords||[]).length)}
+ hofShutter=startAct==='spotlight'
+ if(!mute)music('Hall of Fame',effVol('bgm')*.55)
+ if(startAct==='machine'){
+  audio('legend')
+  hofTimer=setTimeout(()=>advanceHofCeremony(),2200)
+ }else if(startAct==='spotlight'){
+  const sp=mon(record.team[startIdx]?.id)
+  if(sp)playCry(sp,120)
+  hofTimer=setTimeout(()=>advanceHofCeremony(),2400)
+ }
+ renderHofMount()
+}
+function advanceHofCeremony(){
+ clearTimeout(hofTimer)
+ if(!hofCeremony)return
+ const tm=hofCeremony.record.team||[]
+ if(hofCeremony.act==='machine'){
+  hofCeremony.act='spotlight';hofCeremony.idx=0;hofShutter=true
+  const sp=mon(tm[0]?.id);if(sp)playCry(sp,120)
+  hofTimer=setTimeout(()=>advanceHofCeremony(),2400)
+ }else if(hofCeremony.act==='spotlight'){
+  if(hofCeremony.idx+1<tm.length){
+   hofCeremony.idx++;hofShutter=true
+   const sp=mon(tm[hofCeremony.idx]?.id);if(sp)playCry(sp,120)
+   hofTimer=setTimeout(()=>advanceHofCeremony(),2400)
+  }else{
+   hofCeremony.act='finale';hofShutter=false
+  }
+ }
+ renderHofMount()
+}
+function renderHofMount(){
+ let el=$('#hof-layer')
+ if(!hofCeremony){el?.remove?.();return}
+ if(!el&&typeof document.createElement==='function'&&document.body?.append){
+  el=document.createElement('div');el.id='hof-layer';document.body.append(el)
+ }
+ if(el)el.innerHTML=renderHofCeremonyHtml()
+}
+function renderHofCeremonyHtml(){
+ if(!hofCeremony)return ''
+ const rec=hofCeremony.record,tm=rec.team||[]
+ const shutter=hofShutter?'<div class="hof-shutter"></div>':''
+ hofShutter=false
+ if(hofCeremony.act==='machine'){
+  const balls=Array.from({length:6},()=>`<div class="hof1-ball"><img src="sprites/itemicons/poke-ball.png" alt=""></div>`).join('')
+  return `<div class="hof-ceremony" data-a="hof-next"><div class="hof-top-bar"><strong>전당 기록 장치 기동 중…</strong><small>ACT 1 · HALL OF FAME ARCHIVE</small></div><div class="hof1-bg"></div><div class="hof1-col" style="left:8%"></div><div class="hof1-col" style="left:21%"></div><div class="hof1-col" style="right:21%"></div><div class="hof1-col" style="right:8%"></div><div class="hof1-deck">${balls}</div><div class="pk-win hof1-note">함께 싸운 ${tm.length}마리의 파트너를 전당에 영구히 기록합니다!</div></div>`
+ }
+ if(hofCeremony.act==='spotlight'){
+  const i=Math.max(0,Math.min(tm.length-1,hofCeremony.idx)),m=tm[i]
+  const pips=tm.map((x,k)=>`<div class="h2-pip ${k<i?'done':k===i?'cur':''}"><img src="sprites/gen5/${esc(x.id)}.png" alt=""></div>`).join('')
+  const sex=m.gender==='male'?' ♂':m.gender==='female'?' ♀':''
+  const typeBadges=(m.types||['normal']).map(t=>`<i class="${t}">${esc(d.typesById.get(t)?.nameKo||t)}</i>`).join('')
+  const heldIc=m.heldId&&it(m.heldId)?.icon?img(it(m.heldId).icon):''
+  const mv1=m.moves?.[0]?`${m.moves[0].nameKo} (${d.typesById.get(m.moves[0].type)?.nameKo||m.moves[0].type})`:'-'
+  const mv2=m.moves?.[1]?`${m.moves[1].nameKo} (${d.typesById.get(m.moves[1].type)?.nameKo||m.moves[1].type})`:'-'
+  const ribbonIc=rec.badgeType&&it('badge-'+rec.badgeType)?.icon?it('badge-'+rec.badgeType).icon:'sprites/itemicons/badge-dragon.png'
+  return `<div class="hof-ceremony" data-a="hof-next">${shutter}<div class="hof-top-bar"><strong>포켓몬리그 챔피언 전당 각인</strong><small>ACT 2 · INDIVIDUAL REGISTRY</small></div><div class="hof2-bg"></div><div class="hof2-pips">${pips}</div><div class="hof2-grid"><div class="hof2-ped"><div class="hof2-box-ring"></div><img class="mon" src="sprites/gen5ani/${esc(m.id)}.gif" data-alt="sprites/gen5/${esc(m.id)}.png" alt="${esc(m.nameKo)}"></div><div class="pk-win hof2-ledger"><span class="hof2-no">RECORD NO. 0${i+1} / 0${tm.length}</span><h2>${esc(m.nameKo)}${sex}<small>Lv.${m.level}</small></h2><div class="hof2-types">${typeBadges}</div><div class="hof2-cells"><div class="hof2-cell"><small>특성</small><b>${esc(m.abilityNameKo||'특성 없음')}</b></div><div class="hof2-cell"><small>지닌 도구</small><b>${heldIc}${esc(m.heldNameKo||'없음')}</b></div><div class="hof2-cell"><small>기술 1</small><b>${esc(mv1)}</b></div><div class="hof2-cell"><small>기술 2</small><b>${esc(mv2)}</b></div></div><div class="hof2-ribbon"><img src="${ribbonIc}" alt=""><div><strong>서바이벌 아일랜드 챔피언 리본 각인</strong><span>격파: ${esc(rec.championNameKo)} · ID:${esc(rec.trainerId)}</span></div></div></div></div><div class="hof2-cap">클릭하여 다음 파트너 각인 (${i+1}/${tm.length})</div></div>`
+ }
+ const left=[4,2,0].map(k=>tm[k]).filter(Boolean)
+ const right=[1,3,5].map(k=>tm[k]).filter(Boolean)
+ const slot=(m,tier)=>`<div class="hof3-slot ${tier}"><img src="sprites/gen5ani/${esc(m.id)}.gif" data-alt="sprites/gen5/${esc(m.id)}.png" alt="${esc(m.nameKo)}"><span>${esc(m.nameKo)}<small>Lv.${m.level}</small></span></div>`
+ const leftHtml=left.map((m,idx)=>slot(m,'t'+(left.length-idx))).join('')
+ const rightHtml=right.map((m,idx)=>slot(m,'t'+(idx+1))).join('')
+ const sparks=Array.from({length:16},(_,i)=>`<i class="hof3-spark" style="left:${(i*21+6)%90+5}%;bottom:${18+(i*19)%58}%;animation-delay:${-(i%5)*.6}s"></i>`).join('')
+ return `<div class="hof-ceremony"><div class="hof-top-bar"><strong>포켓몬리그 챔피언을 축하합니다!</strong><small>서바이벌 아일랜드 전당등록 · ${esc(rec.championNameKo)} 격파</small></div><div class="hof3-bg"><div class="hof3-beam" style="left:10%;transform:rotate(-16deg)"></div><div class="hof3-beam" style="left:32%;transform:rotate(-6deg)"></div><div class="hof3-beam" style="right:32%;transform:rotate(6deg)"></div><div class="hof3-beam" style="right:10%;transform:rotate(16deg)"></div>${sparks}<div class="hof3-floor"></div></div><div class="hof3-lineup">${leftHtml}<div class="hof3-center"><img src="sprites/trainers/${esc(rec.avatar)}.png" alt=""><span>★ 챔피언 ${esc(rec.name)}</span></div>${rightHtml}</div><div class="hof3-bot"><div><strong>트레이너 ${esc(rec.name)} · ID:${esc(rec.trainerId)} · 제${hofCeremony.entryNo}회 전당등록</strong><span>플레이 시간: ${time(rec.timeMs)} · ${esc(rec.date||'')} · BGM: Hall of Fame</span></div><div class="hof3-btns">${btn('hof-export-png','기념 카드 저장',false,false,'pk-btn')}${btn('hof-replay','4막 다시 보기',false,false,'pk-btn sea')}${btn('hof-close',hofReturnToGallery?'기록장으로 돌아가기':'상세 결과 보기',false,false,'pk-btn gold')}</div></div></div>`
+}
+async function exportHofCardPng(){
+ const rec=hofCeremony?.record
+ if(!rec)return
+ try{
+  const cv=document.createElement('canvas');cv.width=1280;cv.height=720
+  const ctx=cv.getContext('2d')
+  ctx.fillStyle='#991010';ctx.fillRect(0,0,1280,720)
+  ctx.fillStyle='#b41515';for(let y=0;y<720;y+=16)ctx.fillRect(0,y,1280,8)
+  ctx.fillStyle='#09090c';ctx.fillRect(0,0,1280,88);ctx.fillRect(0,616,1280,104)
+  ctx.fillStyle='#ffce54';ctx.fillRect(0,88,1280,6);ctx.fillRect(0,610,1280,6)
+  ctx.textAlign='center';ctx.fillStyle='#fff9dc';ctx.font='bold 34px Galmuri14, sans-serif'
+  ctx.fillText('포켓몬리그 챔피언 전당등록 기념 카드',640,56)
+  ctx.fillStyle='#ffce54';ctx.font='20px Galmuri14, sans-serif'
+  ctx.fillText(`챔피언 ${rec.name} (ID:${rec.trainerId}) · 격파: ${rec.championNameKo} · ${time(rec.timeMs)}`,640,664)
+  ctx.fillStyle='#d6cba8';ctx.font='16px Galmuri11, sans-serif'
+  ctx.fillText((rec.team||[]).map(m=>`${m.nameKo} Lv.${m.level}`).join('  ·  '),640,694)
+  const loadIm=src=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src})
+  ctx.imageSmoothingEnabled=false
+  const tr=await loadIm('sprites/trainers/'+rec.avatar+'.png')
+  if(tr)ctx.drawImage(tr,550,230,180,180)
+  const xs=[110,290,440,840,990,1170],ys=[330,360,390,390,360,330]
+  for(let i=0;i<(rec.team||[]).length&&i<6;i++){
+   const im=await loadIm('sprites/gen5/'+rec.team[i].id+'.png')
+   if(im)ctx.drawImage(im,xs[i]-72,ys[i]-72,144,144)
+  }
+  const url=cv.toDataURL('image/png')
+  const a=document.createElement('a');a.href=url;a.download=`hall-of-fame-${rec.date||'run'}.png`;a.click()
+  pushGlobalToast('<div class="toast-item"><b>기념 카드 PNG를 저장했습니다!</b></div>',2000)
+ }catch{
+  pushGlobalToast('<div class="toast-item"><b>로컬 파일 보안 정책으로 PNG 내보내기가 제한됩니다.</b></div>',2400)
+ }
+}
+function openHofGallery(){
+ helpDialog?.close?.()
+ const dialog=document.createElement('dialog');helpDialog=dialog;dialog.className='hof-gallery-dialog'
+ document.body.append(dialog)
+ const recs=loadMeta().hofRecords||[]
+ const rows=recs.length?recs.map((r,idx)=>`<article class="hof-gal-card"><div class="mint-box"><img src="sprites/trainers/${esc(r.avatar)}.png" alt=""></div><div class="hof-gal-meta"><strong>제${recs.length-idx}회 · 챔피언 ${esc(r.name)} (ID:${esc(r.trainerId)})</strong><small>${esc(r.date||'')} · ${esc(r.championNameKo)} 격파 · ${time(r.timeMs)} · ${esc(r.difficulty||'')}</small><div class="hof-gal-mons">${(r.team||[]).map(m=>`<img src="sprites/gen5/${esc(m.id)}.png" title="${esc(m.nameKo)} Lv.${m.level}" alt="">`).join('')}</div></div>${btn('hof-gallery-play:'+idx,'4막 다시 보기',false,false,'pk-btn sea')}</article>`).join(''):'<div class="hof-gal-empty">아직 전당등록 기록이 없습니다.<br>최후의 생존자가 되어 챔피언에 도전해 보세요!</div>'
+ dialog.innerHTML=`<div class="pk-win-head"><span>전당 등록 기록장 · 도감</span>${btn('exit','닫기',false,false,'pk-btn')}</div><div class="hof-gal-body"><div class="hof-gal-tools">${btn('gal-dex','포켓몬 도감',false,false,'pk-btn gold')}${btn('gal-items','도구 도감',false,false,'pk-btn')}<span class="hof-gal-count">누적 전당등록 ${recs.length}회</span></div>${rows}</div>`
+ dialog.onclick=e=>{
+  if(e.target===dialog)return dialog.close()
+  const b=e.target.closest('button');if(!b)return
+  const [act,val]=(b.dataset.a||'').split(':')
+  if(act==='exit')return dialog.close()
+  if(act==='gal-dex'){dialog.close();return openBook('dex')}
+  if(act==='gal-items'){dialog.close();return openBook('itemsDex')}
+  if(act==='hof-gallery-play'){const r=recs[+val];if(r){dialog.close();openHofCeremony(r,'machine',0,true)}}
+ }
+ dialog.onclose=()=>{dialog.remove();if(helpDialog===dialog)helpDialog=null}
+ dialog.showModal()
+}
+function openHubSettings(){
+ helpDialog?.close?.()
+ const dialog=document.createElement('dialog');helpDialog=dialog;dialog.className='hub-settings-dialog'
+ document.body.append(dialog)
+ const paint=()=>{
+  dialog.innerHTML=`<div class="pk-win-head"><span>환경 설정 · 저장 데이터 · 출처</span>${btn('exit','닫기',false,false,'pk-btn')}</div><div class="hub-settings-body">${soundPopoverHtml()}<div class="hub-settings-actions">${btn('set-clear-save','솔로 중간 저장 삭제',false,!loadSoloSave(),'pk-btn danger')}${btn('set-credits','출처 · 권리 고지',false,false,'pk-btn')}</div></div>`
+ }
+ dialog.oninput=e=>{
+  if(e.target.dataset?.volKey){
+   const k=e.target.dataset.volKey
+   soundVol[k]=Math.max(0,Math.min(1,e.target.value/100));saveSoundPrefs()
+   const pct=e.target.nextElementSibling;if(pct)pct.textContent=e.target.value+'%'
+  }
+ }
+ dialog.onclick=e=>{
+  if(e.target===dialog)return dialog.close()
+  const b=e.target.closest('button');if(!b)return
+  const act=b.dataset.a
+  if(act==='exit'||act==='sound-toggle')return dialog.close()
+  if(act==='hud-layout:overlay'||act==='hud-layout:cinematic'){hudLayout=act.split(':')[1];bagDrawerOpen=false;saveHudLayout();audio('selectConfirm');paint();return}
+  if(act==='mute'){mute=!mute;saveSoundPrefs();paint()}
+  if(act==='sound-reset'){Object.assign(soundVol,DEFAULT_VOL);mute=false;saveSoundPrefs();paint()}
+  if(act==='set-clear-save'){clearSoloSave();paint();renderCurrentFrontScreen()}
+  if(act==='set-credits'){dialog.close();openCredits()}
+ }
+ dialog.onclose=()=>{dialog.remove();if(helpDialog===dialog)helpDialog=null}
+ paint();dialog.showModal()
+}
+function renderCurrentFrontScreen(){
+ if(screenMode==='boot')return renderBootScreen()
+ if(screenMode==='title')return renderTitleScreen()
+ if(screenMode==='hub')return renderHubScreen()
+ if(screenMode==='lore')return renderProfLore()
+ return lobby()
+}
 function lobby(){
- root.className='lobby'
  syncStarterToAvatar()
  const regLbl=REGION_GEN_LABEL[heroRegionPrefix(trainers[avatar])]||'파트너 3종'
- root.innerHTML=`<header><b>◈　SURVIVAL ISLAND <small>1.1.0${SOLO_ONLY?' · WEB':''}</small></b><div>${sound()}</div></header>
+ if(setupStep>=1){
+  root.className='setup-step-screen'
+  const stepper=`<div class="pk-stepper"><div class="st-step ${setupStep>1?'done':'cur'}">${setupStep===1?'▶ ':''}01 트레이너 · 난이도</div><div class="st-conn"></div><div class="st-step ${setupStep>2?'done':setupStep===2?'cur':''}">${setupStep===2?'▶ ':''}02 파트너 선택</div><div class="st-conn"></div><div class="st-step ${setupStep===3?'cur':''}">${setupStep===3?'▶ ':''}03 투입 지역 선택</div></div>`
+  const diffs=[['youngster','반바지 꼬마 급'],['easy','조무래기 급'],['normal','엘리트 트레이너 급'],['hard','관장 급'],['elite4','사천왕 급'],['champion','챔피언 급']]
+  let body='',foot=''
+  if(setupStep===1){
+   body=`<div class="setup-step1-grid"><section class="pk-win setup-step1-port"><div class="mint-box"><img src="sprites/trainers/${trainers[avatar]}.png" alt=""></div><div class="setup-step1-nav">${btn('prev','◀',false,false,'pk-btn')}<strong>${esc(heroProfiles[trainers[avatar]]||'')}</strong>${btn('next','▶',false,false,'pk-btn')}</div></section><section class="pk-win setup-step1-form"><h2><span>트레이너 · 난이도 설정</span><small style="font-size:12px;color:#3d5b6f">${regLbl}</small></h2><label>트레이너<select id="hero">${trainerOptionsHtml(avatar)}</select></label><label>닉네임<input maxlength="8" value="${esc(nickname)}"></label><label>봇 난이도<select id="bot-level">${diffs.map(([k,l])=>`<option value="${k}" ${level===k?'selected':''}>${l}</option>`).join('')}</select></label></section></div>`
+   foot=`${btn('setup-back-hub','◀ 메인 허브로',false,false,'pk-btn')}${btn('setup-step:2','다음: 파트너 선택 ▶',false,false,'pk-btn gold')}`
+  }else if(setupStep===2){
+   const trio=heroStarterIndices()
+   const cards=trio.map((optIdx,slot)=>{
+    const pk=mon(g.options[optIdx])
+    const ls=d.battle2LearnsetsByFormId?.get(pk.id)
+    const mvs=(ls?.levelUp||[]).filter(([,lv])=>lv<=10).slice(-2).map(([mid])=>d.battle2MovesById?.get(mid)).filter(Boolean)
+    return `<button class="s-card c${slot}${starter===optIdx?' on':''}" data-a="starter:${optIdx}"><div class="s-art">${art(pk)}</div><div class="s-name">${esc(hudName(pk))}</div><div>${types(pk)} <small style="color:#466275">· BST ${pk.bst}</small></div><div class="s-mvs">${mvs.map(mv=>`<div class="s-mv"><b>${esc(mv.nameKo)}${moveClassIcon(mv.damageClass)}</b><span>${esc(d.typesById.get(mv.type)?.nameKo||'')} ${mv.power?'· '+g.effectiveMovePower(mv,0):''}</span></div>`).join('')}</div><div class="s-stats"><div>공격<b>${pk.baseStats.A}</b></div><div>특공<b>${pk.baseStats.C}</b></div><div>스피드<b>${pk.baseStats.S}</b></div></div></button>`
+   }).join('')
+   const itemsHtml=Object.entries(d.rules.match.starter.items).map(([id,n])=>`<span class="s-item-chip">${img(it(id).icon)}${esc(it(id).nameKo)} ×${n}</span>`).join('')
+   body=`<div class="setup-grid"><aside class="pk-win setup-left"><strong style="color:var(--px-sea);font-size:13px">STEP 01 선택 요약</strong><div class="mint-box"><img src="sprites/trainers/${trainers[avatar]}.png" alt=""></div><h3>${esc(nickname||'지우')}</h3><div class="setup-kv"><div>지방: <b>${esc(regLbl)}</b></div><div>난이도: <b>${esc(DIFF_LABELS[level]||'엘리트 트레이너 급')}</b></div><div>규칙: <b>Battle 2.0 공정 AI</b></div></div><div class="setup-items"><small>기본 지급 시작 도구</small>${itemsHtml}</div></aside><section class="pk-win setup-right"><h2>파트너 포켓몬 선택 <small>${regLbl} · 풀 / 불 / 물 · Lv.10</small></h2><div class="setup-step2-trio">${cards}</div></section></div>`
+   foot=`${btn('setup-step:1','◀ 이전: 트레이너 설정',false,false,'pk-btn')}${btn('setup-step:3','다음: 투입 지역 선택 ▶',false,false,'pk-btn gold')}`
+  }else{
+   const zId=landing||'forest'
+   body=`<section class="pk-win setup-step3-panel"><h2 style="width:100%;margin:0;color:var(--px-sea)">투입 지역 선택 · <b>${esc(g.zone.get(zId)?.nameKo||'숲')}</b></h2><div class="atlas">${mapPins(g,null,false,zId)}</div>${landingTypes(zId)}</section>`
+   foot=`${btn('setup-step:2','◀ 이전: 파트너 선택',false,false,'pk-btn')}${btn('deploy',(g.zone.get(zId)?.nameKo||'숲')+'에 투입 ▶',false,false,'pk-btn gold')}`
+  }
+  root.innerHTML=`<div class="setup-wrap">${stepper}${body}<footer class="setup-foot">${foot}</footer></div>`
+  return
+ }
+ root.className='lobby'
+ root.innerHTML=`<header><b>◈　SURVIVAL ISLAND <small>1.3.0${SOLO_ONLY?' · WEB':''}</small></b><div>${sound()}</div></header>
  <div class="logo"><small>◆　 P O K É M O N　 S U R V I V A L 　◆</small><h1>서바이벌 아일랜드</h1><span>8인 생존전　·　트레이너 1명 + 봇 7명</span></div>
  <div class="lobby-deck">
   <section class="lobby-trainer-card"><h2><span>01　트레이너</span><span class="region-pill">${regLbl}</span></h2><div class="portrait">${btn('prev','◀')}${img('sprites/trainers/'+trainers[avatar]+'.png')}${btn('next','▶')}</div>
   <label>트레이너<select id="hero">${trainerOptionsHtml(avatar)}</select></label>
-  <label>닉네임<input maxlength="8" value="${esc(nickname)}"></label><label>봇 난이도<select>${[['tutorial','튜토리얼 (입문)'],['youngster','반바지 꼬마 급'],['easy','조무래기 급'],['normal','엘리트 트레이너 급'],['hard','관장 급'],['elite4','사천왕 급'],['champion','챔피언 급']].map(([k,l])=>`<option value="${k}" ${level===k?'selected':''}>${l}</option>`).join('')}</select></label></section>
+  <label>닉네임<input maxlength="8" value="${esc(nickname)}"></label><label>봇 난이도<select id="bot-level">${[['tutorial','튜토리얼 (입문)'],['youngster','반바지 꼬마 급'],['easy','조무래기 급'],['normal','엘리트 트레이너 급'],['hard','관장 급'],['elite4','사천왕 급'],['champion','챔피언 급']].map(([k,l])=>`<option value="${k}" ${level===k?'selected':''}>${l}</option>`).join('')}</select></label></section>
   <section class="lobby-partner-card"><h2>02　파트너 선택 <small>${regLbl} · 풀 / 불 / 물 · Lv.10</small></h2>
   ${starterPanelHtml(false,false)}</section>
  </div>
  ${SOLO_ONLY?'':`<section class="lan-join"><div class="lan-join-head"><h2>멀티플레이</h2>${btn('lan-help','?',false,false,'help-btn'+(roomError.includes('[LAN-')?' has-alert':''))}</div><select id="room-transport" aria-label="연결 방식"><option value="cloud" ${roomTransport==='cloud'?'selected':''}>Supabase (코드 간편)</option><option value="lan" ${roomTransport==='lan'?'selected':''}>LAN (IPv4:포트)</option></select>${roomTransport==='lan'?`<input id="room-host" placeholder="호스트 IP:포트 (예: 192.168.0.10:8137)" value="${esc(roomHostInput)}" autocomplete="off">`:''}<input id="room-code" maxlength="8" placeholder="방 코드" autocomplete="off">${btn("room-create","방 만들기")}${btn("room-join","참가")}<small role="status">${esc(roomError)}</small></section>`}
  <footer class="lobby-legal"><div class="legal-lines"><strong>비영리 팬게임 · 상업적 이용 금지</strong><span>© Pokémon / Nintendo / Creatures Inc. / GAME FREAK inc. 비공식 팬 프로젝트 · 리소스 출처: <a href="https://github.com/pagefaultgames/pokerogue-assets" target="_blank" rel="noopener noreferrer">PokéRogue Assets</a> (CC BY-NC-SA 4.0 / CC0) · <a href="https://play.pokemonshowdown.com/sprites/gen5/" target="_blank" rel="noopener noreferrer">Pokémon Showdown / Smogon</a> · PokéAPI · Galmuri (OFL 1.1)</span></div>${btn('credits','출처 · 권리 고지',false,false,'legal-btn')}</footer>${landing?landingMenu():''}`
 }
-function reset(){shiftMode=null;meterPinned=false;watchSeat=null;lastCountdown='';pendingChoice=null;hovered=null;setBagMode('bag');book=null;helpDialog?.close?.();helpDialog=null;copiedKey='';clearTimeout(copiedTimer);roomDropPick='';lastDropSec='';tut=null;dotFlashes.clear();statusAlert=null;clearTimeout(dotFlashTimer);clearTimeout(statusAlertTimer);clearTimeout(hoverTimer);clearTimeout(toastTimer);globalToasts.length=0;factionOpen=false;narrExpanded=false;narrAtBottom=true;narrScrollTop=0;dragging=false;captureSwapUid=null;mapZoomOpen=false;tutMin=false;resultTab='summary';resultLogFilter='all';resultLogAsc=false;hofReplayKey=0;landing=null;place=pop=null;musicState='';music('',0);movie=null;walkKey='';g=new Match(d);p=null;paused=false;speed=1;starter=0;syncStarterToAvatar();previous=null;lobby()}
+function reset(){clearTimeout(factionIntroTimer);clearTimeout(factionShutterTimer);factionIntro=null;factionShutter=null;factionIntroShownForMatch=null;$('#shutter-layer')?.remove?.();clearTimeout(champVsTimer);clearTimeout(endStingerTimer);clearTimeout(hofTimer);champCutscene=null;endStinger=null;endStingerShown=false;hofCeremony=null;hofRecordedForGame=null;hofReturnToGallery=false;multiModalOpen=false;tutLorePage=-1;tutScale=1;lastAutoRegion='';lastAutoFight=false;$('#hof-layer')?.remove?.();shiftMode=null;meterPinned=false;watchSeat=null;lastCountdown='';pendingChoice=null;hovered=null;setBagMode('bag');bagDrawerOpen=false;battleMapOpen=false;battleBagOpen=false;book=null;helpDialog?.close?.();helpDialog=null;copiedKey='';clearTimeout(copiedTimer);roomDropPick='';lastDropSec='';tut=null;dotFlashes.clear();statusAlert=null;clearTimeout(dotFlashTimer);clearTimeout(statusAlertTimer);clearTimeout(hoverTimer);clearTimeout(toastTimer);globalToasts.length=0;factionOpen=false;muralOpen=false;narrExpanded=false;narrAtBottom=true;narrScrollTop=0;dragging=false;captureSwapUid=null;mapZoomOpen=false;tutMin=false;resultTab='summary';resultLogFilter='all';resultLogAsc=false;hofReplayKey=0;landing=null;place=pop=null;musicState='';music('',0);movie=null;walkKey='';g=new Match(d);p=null;paused=false;speed=1;starter=0;syncStarterToAvatar();previous=null;if(IS_REAL_BROWSER&&screenMode==='hub')renderHubScreen();else{setupStep=0;screenMode='setup';lobby()}}
 function mapZoomModal(view,locked){
  return `<div class="shade"><section class="landing map-zoom-modal"><div class="mz-head"><h2>🗺 서바이벌 아일랜드 전체 지도</h2>${btn('map-zoom-close','✕ 닫기',false,false,'copy-btn')}</div><div class="mz-legend"><span><i class="lg-cur"></i>현재 위치</span><span>점선 · 수로/지름길　♪ 소음　가스 · 특성 억제</span><span><i class="lg-road"></i>이동 가능</span><span><i class="lg-warn"></i>폐쇄 임박</span><span><i class="lg-shut"></i>금지구역</span><span>⚡레이드 · 🏅체육관 · ★사천왕 · ☠악의조직 · ✦메가스팟 · ◆전설</span></div><div class="atlas atlas-zoom">${mapPins(g,view,locked)}</div></section></div>`
 }
@@ -1258,34 +2127,49 @@ function stageSharedBarHtml(z,f,r,view){
  return `<div class="battle-shared-bar"><div class="bshared-pills">${pills.join('')}</div>${btn('battle-info',battleInfoOpen?'📋 정보 접기':'📋 배틀 정보',battleInfoOpen,false,'battle-info-btn')}</div>`
 }
 function draw(){
- if(!movie&&!g.scenes.some(c=>c.kind==='hit'||c.kind==='throw'))syncMusic()
+ if(!movie&&!factionIntro&&!g.scenes.some(c=>c.kind==='hit'||c.kind==='throw'))syncMusic()
  const view=viewedPlayer(),spectating=view!==p
  const z=view.region,f=view.fight,r=g.round,a=view.busy,presenting=g.inPresentation(view),locked=spectating||presenting||!!(a&&a.kind!=='search'||f||r||view.regionEvent),stamp=[view.i,f?.start,f?.sequence,r,g.done].join('/')
  if(shiftMode&&(spectating||!p.team.some((_,i)=>canShift(shiftMode,i))))shiftMode=null
  if(stamp!==previous){
   hovered=null
   place=pop=null
-  if(!f&&!r){battleInfoOpen=false;calloutQueue=calloutQueue.filter(c=>c.scope==='field')}
+  if(!f&&!r){battleInfoOpen=false;battleMapOpen=false;battleBagOpen=false;calloutQueue=calloutQueue.filter(c=>c.scope==='field')}
   narrAtBottom=true
   previous=stamp
   sel=g.activeMon(p)||p.team[0]
   target=item=ball=null
  }
- if(p.out){place=pop=null;mapZoomOpen=false;setBagMode('bag');factionOpen=false}
+ if(p.out){place=pop=null;mapZoomOpen=false;setBagMode('bag');factionOpen=false;muralOpen=false;bagDrawerOpen=false;battleMapOpen=false;battleBagOpen=false}
  if(f||r||p.regionEvent||g.done||paused)mapZoomOpen=false
  if(p.regionEvent?.kind!=='captureSwap')captureSwapUid=null
  else if(captureSwapUid!=null&&!p.team.some(m=>m.uid===captureSwapUid&&!(m.hp&&m.status?.trap)))captureSwapUid=null
  if(!p.team.includes(sel))sel=p.team[0]
  if(!p.bag[item])item=null
- if(!root.className.split(' ').includes('play')){
- root.className='play'
- root.innerHTML='<header id="top"></header><div class="layout"><div id="stage"></div><section id="action"></section><section id="party"></section><section id="map"></section><section id="bag"></section></div><div id="feedback"></div><div id="modal"></div>'
+ const useTut2=IS_REAL_BROWSER&&tut&&!room&&!g.done&&!tut.complete
+ if(useTut2){
+  if(!root.className.split(' ').includes('is-tut2')){
+   root.className='play is-tut2'
+   root.innerHTML='<div class="tut2-shell"><div class="tut2-top"><div class="tut2-game-frame"><div class="tut2-game-scale"><header id="top"></header><div class="layout"><div id="stage"></div><section id="action"></section><section id="party"></section><section id="map"></section><section id="bag"></section></div><div id="feedback"></div><div id="modal"></div></div></div><aside id="tut2-guide" class="pk-win tut2-guide"></aside></div><div class="tut2-bottom"><div class="mint-box tut2-prof"><img src="sprites/trainers/kukui.png" alt="쿠쿠이 박사"></div><div id="tut2-dialog" class="pk-msg tut2-msg"></div></div></div>'
+  }
+ }else if(!root.className.split(' ').includes('play')||root.className.split(' ').includes('is-tut2')){
+  tutScale=1
+  root.className='play'
+  root.innerHTML='<header id="top"></header><div class="layout"><div id="stage"></div><section id="action"></section><section id="party"></section><section id="map"></section><section id="bag"></section></div><div id="feedback"></div><div id="modal"></div>'
  }
  root.classList?.toggle?.('zone-closed',!g.done&&!p.out&&!spectating&&z.closed===true)
  root.classList?.toggle?.('zone-warning',!g.done&&!p.out&&!spectating&&z.warn===true&&!z.closed)
  root.classList?.toggle?.('is-spectating',spectating)
+ const inBattle=!!(f||r)
  const tutSpec=tut&&!room&&!g.done&&!tut.complete?currentTutSpec():null
  const tutFocusTarget=tutSpec?.panel||''
+ const effectiveBagOpen=bagDrawerOpen||bagMode!=='bag'||tutFocusTarget==='bag'
+ root.classList?.toggle?.('hud-overlay',hudLayout!=='cinematic')
+ root.classList?.toggle?.('hud-cinematic',hudLayout==='cinematic')
+ root.classList?.toggle?.('is-battle',inBattle)
+ root.classList?.toggle?.('bag-open',hudLayout==='cinematic'&&effectiveBagOpen&&!inBattle)
+ root.classList?.toggle?.('battle-map-open',inBattle&&battleMapOpen)
+ root.classList?.toggle?.('battle-bag-open',inBattle&&battleBagOpen)
  for(const id of ['map','stage','bag','action','party'])$('#'+id)?.classList?.toggle?.('tut-focus',tutFocusTarget===id)
  if(!movie)spriteDot()
  spriteToasts()
@@ -1295,7 +2179,7 @@ function draw(){
  const alertHtml=statusAlert&&statusAlert.until>nowMs?'<div class="status-alert st-alert-'+statusAlert.status+'" role="alert">'+esc(statusAlert.text)+'</div>':''
  const zoneBannerHtml=!p.out&&!spectating&&(z.warn||z.closed)?'<div class="zone-banner">'+(z.closed?'금지구역 · '+(view.closedBudget/1000).toFixed(1)+'초':'지역 폐쇄까지 '+secs(g.warning.at))+'</div>':''
  const stageAlerts='<div class="stage-alerts">'+zoneBannerHtml+alertHtml+'</div>'
- put('feedback',(a?.kind==='useItem'?'<div class="using">'+img(it(a.item).icon)+it(a.item).nameKo+' 사용 중</div>':'')+toastHtml+(room&&!room.cloud&&roomError?'<div class="lan-error-banner"><span>'+esc(roomError)+'</span>'+btn('lan-help','?',false,false,'help-btn has-alert')+'</div>':'')+(tut&&!room&&!g.done&&!tut.complete?tutorialCardHtml():''))
+ put('feedback',(a?.kind==='useItem'?'<div class="using">'+img(it(a.item).icon)+it(a.item).nameKo+' 사용 중</div>':'')+toastHtml+(room&&!room.cloud&&roomError?'<div class="lan-error-banner"><span>'+esc(roomError)+'</span>'+btn('lan-help','?',false,false,'help-btn has-alert')+'</div>':'')+(tut&&!useTut2&&!room&&!g.done&&!tut.complete?tutorialCardHtml():''))
  const fBadge=g.faction?'<div class="faction-wrap">'+btn('faction-toggle','⚑ '+esc(g.faction.nameKo)+' ▾',factionOpen,false,'faction-pill')+(factionOpen?factionPopoverHtml():'')+'</div>':''
  const bItem=view.badgeType&&it('badge-'+view.badgeType)
  const bPill=bItem?'<span class="badge-pill">'+img(bItem.icon)+d.typesById.get(view.badgeType).nameKo+' (+5)</span>':''
@@ -1306,11 +2190,13 @@ function draw(){
  const spHide=g.isSpecialHidden?.(view)
  const stealthPill=spHide?'<span class="stealth-pill" title="트레이너 조우 대폭 감소 · 행동 소음 0 · 탐색/야생 조우로 미해제">🥷 특별 은신 '+secs(view.specialHidden)+'</span>':''
  const eggPill=view.pendingEgg?'<span class="egg-pill" title="2분 뒤 희귀 등급 Lv.1 포켓몬 부화">🥚 희귀 알 '+secs(view.pendingEgg.hatchAt)+'</span>':''
- const proList=view.cynthiaProphecy
- const prophecyPill=proList?.length?'<span class="prophecy-pill" title="'+esc(proList.map(x=>`${x.nameKo} (${x.regionKo} · ${time(x.atMs)})`).join(' / '))+'">📜 예언: '+esc(proList.map(x=>`${x.nameKo}(${x.regionKo})`).join(' · '))+'</span>':''
- put('top',`<div class="top-metrics"><span class="top-chip top-clock">${time(g.time)}</span><span class="top-chip">${g.stage}단계 · 위력 <b>${f?.basePower??g.finalPower??g.basePower()}</b></span><span class="top-chip">생존 <b>${g.alive.length}/8</b></span></div><div class="top-tags">${fBadge}${bPill}${dnPill}${scPill}${stealthPill}${eggPill}${prophecyPill}</div><div class="top-tools">${tut&&!room&&!g.done?btn('tut-skip','튜토리얼 나가기'):''}${inGameSound()}${room?btn('room-leave','나가기'):btn('speed',speed+'×',false,!!f||!!r,'top-icon-btn')+btn('pause',paused?'▶':'Ⅱ',paused,false,'top-icon-btn')}</div>`)
+ const mural=g.ruinsMural
+ const muralBadge=mural?'<div class="mural-wrap">'+btn('mural-toggle','🏛 벽화 '+(mural.revealedCount||0)+'/9 ▾',muralOpen,false,'mural-pill'+(mural.revealedCount>=9?' is-full':''))+(muralOpen?muralPopoverHtml(mural):'')+'</div>':''
+ const saveBtn=!room&&!tut&&!g.done&&!p.out?btn('solo-save','💾 저장',false,false,'top-icon-btn'):''
+ put('top',`<div class="top-metrics"><span class="top-chip top-clock">${time(g.time)}</span><span class="top-chip">${g.stage}단계 · 위력 <b>${f?.basePower??g.finalPower??g.basePower()}</b></span><span class="top-chip">생존 <b>${g.alive.length}/8</b></span></div><div class="top-tags">${fBadge}${muralBadge}${bPill}${dnPill}${scPill}${stealthPill}${eggPill}</div><div class="top-tools">${tut&&!room&&!g.done?btn('tut-skip','튜토리얼 나가기'):''}${saveBtn}${inGameSound()}${room?btn('room-leave','나가기'):btn('speed',speed+'×',false,!!f||!!r,'top-icon-btn')+btn('pause',paused?'▶':'Ⅱ',paused,false,'top-icon-btn')}</div>`)
  const inspected=!dragging&&view.team.find(x=>x.uid===hovered)
- put('map',`<h2><span>섬 지도</span>${btn('map-zoom','🔍 확대',mapZoomOpen,false,'map-zoom-btn')}<small>${g.warning?'폐쇄 '+secs(g.warning.at):g.safe.length+'개 지역'}</small></h2><div class="atlas">${mapPins(g,view,locked)}</div><small class="${view.bound>g.time?'bound-warn':''}">${view.bound>g.time?'⛓ 구속 · 제한 '+secs(view.bound)+' · 금지 여유 '+(view.closedBudget/1000).toFixed(1)+'초':'이동 '+g.fieldDuration(view,'move',g.g.actions.definitions.move.durationMs)/1000+'초 · 금지 여유 '+((view.closedBudget??0)/1000).toFixed(1)+'초'}</small>`)
+ const battleMapControls=inBattle&&!useTut2?`<span class="battle-dock-toggles">${!spectating&&!p.out?btn('battle-bag-toggle',battleBagOpen?'가방 닫기':'가방',battleBagOpen,false,'battle-dock-btn is-bag'):''}${btn('battle-map-toggle',battleMapOpen?'지도 접기':'지도 펼치기',battleMapOpen,false,'battle-dock-btn')}</span>`:''
+ put('map',`<h2><span class="map-title-main">섬 지도</span>${battleMapControls}${btn('map-zoom','🔍 확대',mapZoomOpen,false,'map-zoom-btn')}<small>${g.warning?'폐쇄 '+secs(g.warning.at):g.safe.length+'개 지역'}</small></h2><div class="atlas">${mapPins(g,view,locked)}</div><small class="${view.bound>g.time?'bound-warn':''}">${view.bound>g.time?'⛓ 구속 · 제한 '+secs(view.bound)+' · 금지 여유 '+(view.closedBudget/1000).toFixed(1)+'초':'이동 '+g.fieldDuration(view,'move',g.g.actions.definitions.move.durationMs)/1000+'초 · 금지 여유 '+((view.closedBudget??0)/1000).toFixed(1)+'초'}</small>`)
  const q=f?.players.find(u=>u!==view),oppParty=f?.villain||f?.league
  const opponents=r?g.alive.filter(u=>u!==view).map(u=>card(u.team[0],true,u)).join(''):q?card(g.activeMon(q),true,q):oppParty?card(living(oppParty)[0]||oppParty.team[0],true):f?card(f.wild,true):''
  $('#stage').style.backgroundImage='url("'+z.battleBackground+'")'
@@ -1388,7 +2274,7 @@ function draw(){
   }else if(ev.kind==='canari'){
    commands=ev.started?'<div class="field-pair">'+btn('revent-canari-answer:true','⭕',false,false,'gold ox-btn')+btn('revent-canari-answer:false','❌',false,false,'ox-btn')+'</div>':'<div class="field-pair">'+btn('revent-canari-start','퀴즈 도전!',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
   }else if(ev.kind==='cynthia'){
-   commands=ev.deciphering?`<div class="cast">안농문자 해독 중 · ${Math.floor(ev.progress)}% (${(ev.elapsed/1000).toFixed(1)}초)<div class="hp"><div style="width:${Math.min(100,ev.progress)}%"></div></div></div>`+btn('revent-cancel','중간에 떠난다'):'<div class="field-pair">'+btn('revent-cynthia-start','안농문자 해독',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
+   commands=ev.restoring?`<div class="cast">고대 벽화 복원 중 · ${Math.floor(ev.progress||0)}% (${((ev.elapsed||0)/1000).toFixed(1)}초)<div class="hp"><div style="width:${Math.min(100,ev.progress||0)}%"></div></div></div>`+btn('revent-cancel','중간에 떠난다'):'<div class="field-pair">'+btn('revent-cynthia-start','벽화 복원 돕기 (+1칸 · 3초)',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
   }else if(ev.kind==='brycen'){
    commands='<div class="field-pair">'+btn('revent-brycen-challenge','도전한다',false,false,'gold')+btn('revent-cancel','떠난다')+'</div>'
   }else if(ev.kind==='janine'){
@@ -1438,11 +2324,13 @@ function draw(){
  const prevMode=bagEl?.dataset?.mode||'bag'
  const bagN=count({bag:bagObj}),bagMax=bagN>24?bagN:24
  const modeTabs=!f&&!r&&!spectating?btn('bag-mode:buy','구매',bagMode==='buy',false,'bag-tab-btn')+btn('bag-mode:sell','판매',bagMode==='sell',false,'bag-tab-btn'):''
- const bagHeader=`<h2><span>가방</span>${modeTabs}<small>${view.coins??0} P · ${bagN} / ${bagMax}${bagN>24?' <span class="bag-over" title="배지 획득으로 임시 확장됨 · 아이템 1칸을 비우면 24칸으로 복귀">(배지 +1)</span>':''}</small></h2>`
+ const battleBagClose=inBattle&&battleBagOpen?btn('battle-bag-toggle','✕',false,false,'bag-close-btn'):''
+ const bagHeader=`<h2><span>가방</span>${modeTabs}<small>${view.coins??0} P · ${bagN} / ${bagMax}${bagN>24?' <span class="bag-over" title="배지 획득으로 임시 확장됨 · 아이템 1칸을 비우면 24칸으로 복귀">(배지 +1)</span>':''}</small>${battleBagClose}</h2>`
+ const bagDrawerBar=hudLayout==='cinematic'&&!inBattle&&!p.out?`<div class="bag-drawer-bar">${btn('bag-drawer-toggle',effectiveBagOpen?'▼ 가방 · 상점 접기 (B)':'▲ 가방 · 상점 열기 (B) · '+(view.coins??0)+' P · '+bagN+'/'+bagMax,effectiveBagOpen,false,'bag-drawer-btn')}</div>`:''
  if(bagMode==='buy'){
-  put('bag',bagHeader+buyShopView())
+  put('bag',bagHeader+buyShopView()+bagDrawerBar)
  }else if(bagMode==='sell'){
-  put('bag',bagHeader+sellBagView(ids,bagObj,tr,!!a&&a.kind!=='search'))
+  put('bag',bagHeader+sellBagView(ids,bagObj,tr,!!a&&a.kind!=='search')+bagDrawerBar)
  }else{
   const bulkBtn=!f&&!r&&!spectating&&tr.n?btn('sell-treasures','💰 환금 일괄 판매 ('+tr.n+'개) +'+tr.sum+' P',false,!!a&&a.kind!=='search','bulk-sell-btn'):''
   put('bag',bagHeader+bulkBtn+`<div class="items bag-scroll-area">${ids.map(id=>{
@@ -1452,7 +2340,7 @@ function draw(){
   const button=btn('item:'+id,img(it(id).icon)+'<div class="tile-meta"><span class="bag-name" title="'+esc(it(id).nameKo)+'">'+esc(it(id).nameKo)+'</span><small>'+(drink?(f||r?'전투 중 사용 불가':view.stamina2>=maxSt2?'스태미너 가득 참':'+'+it(id).effect.amount+' · '+it(id).manualUseMs/1000+'초')+' ×'+bagObj[id]:rate+' ×'+bagObj[id])+'</small></div>',!spectating&&item===id,disItem,'bag-tile')
   if(drink)return button.replace('<button','<button title="'+esc(drinkReason)+'"')
   return spectating||isBadge?button:button.replace('<button','<button draggable="true" data-item="'+id+'"')
-  }).join('')||'<p class="bag-empty">비어 있음</p>'}</div>`)
+  }).join('')||'<p class="bag-empty">비어 있음</p>'}</div>`+bagDrawerBar)
  }
  if(bagEl){
   bagEl.dataset??={}
@@ -1472,8 +2360,19 @@ function draw(){
  if(tut&&!g.done&&checkTutorialAdvance())return draw()
  if(tut&&!g.done&&!p.busy&&!p.choice&&!tut.complete)tut.waiting=true
  if(room&&g.sounds?.length)g.sounds.splice(0).forEach(audio)
+ if(g.done&&!p.fight?.league){
+  if(!room&&!tut&&(g.winner!==p||g.championDone))clearSoloSave()
+  if(g.hallOfFame&&g.winner===p&&!room&&!tut){
+   const rec=recordHallOfFame(g,p)
+   if(IS_REAL_BROWSER&&rec&&!hofCeremony)openHofCeremony(rec,'machine',0,false)
+  }else if(IS_REAL_BROWSER&&!endStingerShown&&!room&&!tut&&!champCutscene&&!hofCeremony){
+   triggerEndStinger(g.winner===p?'victory':'defeat')
+  }
+ }
  if(p?.regionEvent?.kind!=='nNpc'){nOfferId=null;nGiveUid=null}
- put('modal',!spectating&&teachUi?moveTeachModal():!spectating&&abilityUi?abilityChangeModal():!spectating&&p.regionEvent&&!isStageNpcEvent(p.regionEvent)?regionEventModal(p.regionEvent):place?placementPopup():pop?popup():mapZoomOpen?mapZoomModal(view,locked):g.done&&!p.fight?.league?resultModal():tut?.complete?tutorialCompleteModal():paused?`<div class="shade"><section><h1>일시정지</h1><p>${time(g.time)}　·　포획 ${p.caught}　·　생존 ${g.alive.length}명</p>${btn('pause','계속하기',true)+' '+btn('home','로비로')}</section></div>`:'')
+ const pauseButtons=btn('pause','계속하기',true)+(!room&&!tut?' '+btn('solo-save-exit','저장 후 메인으로'):'')+' '+btn('home','로비로')
+ put('modal',factionIntro?renderFactionIntro():champCutscene?renderChampCutscene():endStinger?renderEndStinger():!spectating&&teachUi?moveTeachModal():!spectating&&abilityUi?abilityChangeModal():!spectating&&p.regionEvent&&!isStageNpcEvent(p.regionEvent)?regionEventModal(p.regionEvent):place?placementPopup():pop?popup():mapZoomOpen?mapZoomModal(view,locked):g.done&&!p.fight?.league?resultModal():tut?.complete?tutorialCompleteModal():paused?`<div class="shade"><section><h1>일시정지</h1><p>${time(g.time)}　·　포획 ${p.caught}　·　생존 ${g.alive.length}명</p>${pauseButtons}</section></div>`:'')
+ if(useTut2){put('tut2-guide',tut2GuideHtml());put('tut2-dialog',tut2DialogHtml());updateTutScale()}
  applyTutorialHighlights()
 }
 function trainerIdNumber(game,player){
@@ -1643,7 +2542,7 @@ function regionNpcMeta(ev){
  if(ev.kind==='elm')return {sprite:ev.npcSprite||'sprites/trainers/elm.png',companion:ev.companionSprite||'sprites/gen5/egg.png',companionFallback:ev.companionFallback||'sprites/itemicons/mystery-egg.png',companionSize:'small',speaker:ev.npcName||'공박사',quote:ev.quote||'“아, 마침 잘 왔네! 연구 중 발견한 귀한 알인데, 2분 정도 데리고 다니면 분명 멋진 포켓몬이 태어날 거야.”'}
  if(ev.kind==='erika')return {sprite:ev.npcSprite||'sprites/trainers/erika.png',speaker:ev.npcName||'민화',quote:ev.quote||'“어머, 싱그러운 풀타입 포켓몬과 함께 계시군요. 꽃향기로 만든 향수 하나를 골라 보시겠어요?”'}
  if(ev.kind==='kiawe')return {sprite:ev.npcSprite||'sprites/trainers/kiawe.png',speaker:ev.npcName||'키아웨',quote:ev.quote||'“화산의 열기가 느껴지시나요? 저와 함께 열정의 춤을 출 포켓몬을 골라 주세요!”'}
- if(ev.kind==='cynthia')return {sprite:ev.npcSprite||'sprites/trainers/cynthia.png',speaker:ev.npcName||'난천',quote:ev.quote||'“이 고대 유적의 안농문자… 곧 이 섬에 나타날 전설의 포켓몬에 대한 기록이야. 함께 해독해 볼래?”'}
+ if(ev.kind==='cynthia')return {sprite:ev.npcSprite||'sprites/trainers/cynthia.png',speaker:ev.npcName||'난천',quote:ev.quote||'“이 벽화, 곧 섬에 나타날 전설의 포켓몬을 새겨 둔 것 같아. 잠시만 함께 복원해 볼래?”'}
  if(ev.kind==='brycen')return {sprite:ev.npcSprite||'sprites/trainers/brycen.png',speaker:ev.npcName||'담죽',quote:ev.quote||'“눈보라 속에서도 흔들리지 않는 마음을 지녔는가? 내 얼음 타입 포켓몬들과 겨뤄 보겠나.”'}
  if(ev.kind==='janine')return {sprite:ev.npcSprite||'sprites/trainers/janine.png',speaker:ev.npcName||'도희',quote:ev.quote||'“후훗, 닌자의 비술이 필요하신가요? 150 P만 주시면 90초 동안 기척과 소음을 감춰 드릴게요.”'}
  if(ev.kind==='nNpc')return {sprite:ev.npcSprite||'sprites/trainers/n.png',speaker:ev.npcName||'N',quote:ev.quote||'“여기 있는 세 친구는 내가 보호하던 소중한 포켓몬들이야. 네 동료 하나와 교환해 줄래? 거절한다면… 내 친구들과 함께 승부할게.”'}
@@ -2050,10 +2949,11 @@ root.oninput=e=>{
   }
   return
  }
+ if(e.target.id==='hub-nick'){nickname=e.target.value;return}
  if(e.target.id==='hero'){avatar=Number(e.target.value);syncStarterToAvatar();audio('dial');lobby();return}
  if(e.target.id==='room-hero'){avatar=Number(e.target.value);syncStarterToAvatar();audio('dial');if(room&&!p&&!room.drop)roomRequest('profile',{avatar:trainers[avatar]});return}
  if(e.target.id==='room-name'){nickname=e.target.value;return}
- if(e.target.id==='room-transport'){roomTransport=e.target.value;roomError='';lobby();return}
+ if(e.target.id==='room-transport'){roomTransport=e.target.value;roomError='';p?draw():screenMode==='hub'?renderHubScreen():lobby();return}
  if(e.target.id==='room-host'){roomHostInput=e.target.value;return}
  if(e.target.id==='room-code')return
  if(e.target.matches('input'))nickname=e.target.value
@@ -2075,13 +2975,59 @@ root.onclick=e=>{
   return
  }
  if(meterPinned){meterPinned=false;updateMeter()}
- const curScreen=()=>p?draw():room?roomScreen():lobby()
+ const curScreen=()=>p?draw():room?roomScreen():renderCurrentFrontScreen()
+ if(!p&&!room){
+  const frontBtn=e.target.closest?.('[data-a]')
+  const fa=(frontBtn?.dataset?.a||'').split(':')[0],fv=(frontBtn?.dataset?.a||'').split(':')[1]
+  if(screenMode==='boot'){clearTimeout(bootTimer);bootDone=true;bootLeaving=false;screenMode='title';return renderCurrentFrontScreen()}
+  if(screenMode==='title'){audio('selectConfirm');screenMode='hub';if(!mute)music('field/beach',effVol('bgm')*.4);return renderCurrentFrontScreen()}
+  if(fa==='hub-new-solo'){audio('selectConfirm');setupStep=1;screenMode='setup';landing='forest';return lobby()}
+  if(fa==='hub-continue'){return resumeSoloMatch()}
+  if(fa==='hub-save-delete'){clearSoloSave();audio('selectConfirm');return renderHubScreen()}
+  if(fa==='hub-multi'){multiModalOpen=true;roomError='';audio('menu');return renderHubScreen()}
+  if(fa==='hub-multi-close'){multiModalOpen=false;audio('selectConfirm');return renderHubScreen()}
+  if(fa==='hub-tutorial'){audio('selectConfirm');return startNewTutorialFlow()}
+  if(fa==='hub-hof'){audio('menu');return openHofGallery()}
+  if(fa==='hub-settings'){audio('menu');return openHubSettings()}
+  if(fa==='setup-back-hub'){audio('selectConfirm');setupStep=0;screenMode='hub';return renderHubScreen()}
+  if(fa==='setup-step'){audio('selectConfirm');setupStep=Math.max(1,Math.min(3,+fv||1));if(setupStep===3&&!landing)landing='forest';return lobby()}
+  if(fa==='lore-skip'){audio('selectConfirm');return launchRealTutorial()}
+  if(screenMode==='lore'){
+   if(tutLorePage<PROF_LORE_PAGES.length-1){tutLorePage++;audio('selectConfirm');return renderProfLore()}
+   audio('ready');return launchRealTutorial()
+  }
+ }
+ if(hofCeremony){
+  const hb=e.target.closest?.('button')?.dataset?.a||e.target.closest?.('[data-a]')?.dataset?.a||''
+  if(hb==='hof-export-png'){exportHofCardPng();return}
+  if(hb==='hof-replay'){openHofCeremony(hofCeremony.record,'machine',0,hofReturnToGallery);return}
+  if(hb==='hof-close'){clearTimeout(hofTimer);const backGal=hofReturnToGallery;hofCeremony=null;renderHofMount();if(backGal)openHofGallery();else if(p)draw();else renderCurrentFrontScreen();return}
+  if(hb==='hof-next'&&hofCeremony.act!=='finale'){advanceHofCeremony();return}
+  return
+ }
+ if(factionIntro){
+  closeFactionIntro();return
+ }
+ if(champCutscene){
+  const cb=e.target.closest?.('button')?.dataset?.a||e.target.closest?.('[data-a]')?.dataset?.a||''
+  if(cb==='champ-cancel'){clearTimeout(champVsTimer);champCutscene=null;audio('selectConfirm');return draw()}
+  if(cb==='champ-accept'){champCutscene.phase='vs';audio('legend');champVsTimer=setTimeout(launchChampBattle,1700);return draw()}
+  if(cb==='champ-vs-skip'){return launchChampBattle()}
+  return
+ }
+ if(endStinger){
+  clearTimeout(endStingerTimer);endStinger=null;audio('selectConfirm');return draw()
+ }
  if(soundOpen&&!e.target.closest?.('.sound-wrap')){
   soundOpen=false
   if(!e.target.closest?.('button'))return curScreen()
  }
  if(factionOpen&&!e.target.closest?.('.faction-wrap')){
   factionOpen=false
+  if(!e.target.closest?.('button'))return curScreen()
+ }
+ if(muralOpen&&!e.target.closest?.('.mural-wrap')){
+  muralOpen=false
   if(!e.target.closest?.('button'))return curScreen()
  }
  const un=e.target.closest?.('[data-unequip]')
@@ -2091,10 +3037,15 @@ root.onclick=e=>{
  }
  let b=e.target.closest('button')
  const preAct=(b?.dataset?.a||'').split(':')[0]
- if(preAct==='sound-toggle'){soundOpen=!soundOpen;factionOpen=false;audio('menu');return curScreen()}
+ if(preAct==='sound-toggle'){soundOpen=!soundOpen;factionOpen=false;muralOpen=false;audio('menu');return curScreen()}
+ if(preAct==='hud-layout'){hudLayout=b.dataset.a.split(':')[1]==='cinematic'?'cinematic':'overlay';bagDrawerOpen=false;saveHudLayout();audio('selectConfirm');return curScreen()}
+ if(preAct==='battle-map-toggle'){battleMapOpen=!battleMapOpen;if(battleMapOpen)battleBagOpen=false;audio('menu');return draw()}
+ if(preAct==='battle-bag-toggle'){battleBagOpen=!battleBagOpen;if(battleBagOpen)battleMapOpen=false;audio('menu');return draw()}
+ if(preAct==='bag-drawer-toggle'){bagDrawerOpen=!bagDrawerOpen;if(!bagDrawerOpen&&bagMode!=='bag')setBagMode('bag');audio('menu');return draw()}
  if(preAct==='sound-reset'){Object.assign(soundVol,DEFAULT_VOL);mute=false;saveSoundPrefs();if(p)syncMusic();audio('selectConfirm');return curScreen()}
  if(preAct==='mute'){mute=!mute;saveSoundPrefs();if(p)syncMusic();audio('selectConfirm');return curScreen()}
- if(preAct==='faction-toggle'){factionOpen=!factionOpen;soundOpen=false;audio('menu');return curScreen()}
+ if(preAct==='faction-toggle'){factionOpen=!factionOpen;muralOpen=false;soundOpen=false;audio('menu');return curScreen()}
+ if(preAct==='mural-toggle'){muralOpen=!muralOpen;factionOpen=false;soundOpen=false;audio('menu');return curScreen()}
  if(preAct==='battle-info'){battleInfoOpen=!battleInfoOpen;audio('menu');return curScreen()}
  if(preAct==='battle-info-close'){battleInfoOpen=false;audio('selectConfirm');return curScreen()}
  if(e.target?.dataset?.a==='battle-info-close'&&e.target.classList?.contains('shade')){battleInfoOpen=false;return curScreen()}
@@ -2256,8 +3207,8 @@ root.onclick=e=>{
   if(a==='revent-cap-release'){g.resolveRegionEvent(p,{kind:'capture-release'});captureSwapUid=null;return draw()}
   return
  }
- if(a==='bag-mode'){setBagMode(bagMode===id?'bag':id);if(tut&&bagMode!=='bag')tut.usedBag=true;return draw()}
- if(a==='shop'){setBagMode(bagMode==='buy'?'bag':'buy');if(tut&&shop)tut.usedBag=true;return draw()}
+ if(a==='bag-mode'){setBagMode(bagMode===id?'bag':id);if(hudLayout==='cinematic'&&bagMode!=='bag')bagDrawerOpen=true;if(tut&&bagMode!=='bag')tut.usedBag=true;return draw()}
+ if(a==='shop'){setBagMode(bagMode==='buy'?'bag':'buy');if(hudLayout==='cinematic'&&shop)bagDrawerOpen=true;if(tut&&shop)tut.usedBag=true;return draw()}
  if(a==='sell-add'){
   const have=p?.bag[id]||0
   if(!(p.busy&&p.busy.kind!=='search')&&have>0&&it(id)?.category!=='badge')sellCart[id]=Math.min(have,(sellCart[id]||0)+1)
@@ -2276,12 +3227,23 @@ root.onclick=e=>{
  }
  if(a==='sell-treasures'){if(tut)tut.usedBag=true;g.sellTreasures(p);return draw()}
  if(a==='buy'||a==='sell'){if(tut&&a==='buy')tut.boughtCount=(tut.boughtCount||0)+1;g.trade(p,id,a==='buy');return draw()}
- if(a==='home')return room?leaveRoom():reset()
+ if(a==='home')return room?leaveRoom():(IS_REAL_BROWSER?(screenMode='hub',reset()):reset())
  if(a==='result-tab'){resultTab=id||'summary';return draw()}
  if(a==='result-log-filter'){resultLogFilter=id||'all';return draw()}
  if(a==='result-log-order'){resultLogAsc=!resultLogAsc;return draw()}
- if(a==='result-replay-hof'){hofReplayKey++;return draw()}
- if(a==='champ-start'){room?sendPlay('startChampion',[]):g.startChampion(p);return draw()}
+ if(a==='result-replay-hof'){
+  if(IS_REAL_BROWSER&&g.hallOfFame&&p){
+   const latest=loadMeta().hofRecords?.[0]||makeHofRecord(g,p)
+   return openHofCeremony(latest,'machine',0,false)
+  }
+  hofReplayKey++;return draw()
+ }
+ if(a==='solo-save'){return saveSoloMatch(false)}
+ if(a==='solo-save-exit'){saveSoloMatch(false);paused=false;screenMode='hub';return reset()}
+ if(a==='champ-start'){
+  if(IS_REAL_BROWSER&&!room)return openChampIntro()
+  room?sendPlay('startChampion',[]):g.startChampion(p);return draw()
+ }
  if(a==='watch'&&p?.out){
   watchSeat=+id
   movie=null;root.classList?.remove?.('screening');walkKey='';hovered=null;g.scenes.length=0;g.sounds.length=0
@@ -2314,7 +3276,7 @@ root.onclick=e=>{
  if(a!=='deploy'&&a!=='practice')return lobby()
  g.start(nickname.trim()||'지우',trainers[avatar],g.options[starter],mode,level,landing||'forest');g.localCapturePresentation=!room;landing=null;p=g.me
  tut=a==='deploy'&&level==='tutorial'?{step:0,waiting:true,complete:false}:null
- if(tut)prepareTutorialStep();else if(a==='practice')practice();else g.action(p,'search')
+ if(tut)prepareTutorialStep();else if(a==='practice')practice();else if(IS_REAL_BROWSER&&g.faction)openFactionIntro(g.faction);else g.action(p,'search')
  return draw()
  }
  if(a==='pause'){paused=!paused;syncMusic();return draw()}
@@ -2372,6 +3334,7 @@ root.onclick=e=>{
 setInterval(()=>{
  if(movie){if(!paused)advanceMovie();return}
  if(!p||paused||(g.done&&!g.championActive)||book||room)return
+ if(factionIntro&&!room)return
  if(tut&&tut.waiting)return
  if(g.done&&g.championActive){
   speed=1
@@ -2391,6 +3354,11 @@ setInterval(()=>{
  if((p.fight||g.round)&&!p.choice&&left>0&&left<=3000&&left%1000===0)audio('turnCountdown')
  if(g.scenes.length||g.done||f!==p.fight||seq!==f?.sequence||r!==g.round){speed=1;break}
  }
+ if(!room&&!tut&&!g.done&&!p.out){
+  const curReg=p.region?.id||'',curFight=!!p.fight
+  if((curReg!==lastAutoRegion||(lastAutoFight&&!curFight))&&Date.now()-lastAutoSaveAt>=8000)saveSoloMatch(true)
+  lastAutoRegion=curReg;lastAutoFight=curFight
+ }
  if(!g.scenes.length)g.sounds.splice(0).forEach(audio)
  const sideTick=Math.floor(Date.now()/5000)
  if(sideTick!==lastSidePageTick){lastSidePageTick=sideTick}
@@ -2398,16 +3366,50 @@ setInterval(()=>{
  draw()
 },100)
 window.addEventListener?.('keydown',e=>{
+ if(hofCeremony){
+  if(e.key==='Enter'||e.key===' '){
+   e.preventDefault()
+   if(hofCeremony.act!=='finale')advanceHofCeremony()
+   else{clearTimeout(hofTimer);const backGal=hofReturnToGallery;hofCeremony=null;renderHofMount();if(backGal)openHofGallery();else if(p)draw()}
+  }
+  return
+ }
+ if(factionIntro){
+  if(e.key==='Enter'||e.key===' '||e.key==='Escape'){e.preventDefault();closeFactionIntro()}
+  return
+ }
+ if(champCutscene){
+  if(champCutscene.phase==='vs'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();launchChampBattle()}
+  return
+ }
+ if(endStinger){
+  if(e.key==='Enter'||e.key===' '||e.key==='Escape'){e.preventDefault();clearTimeout(endStingerTimer);endStinger=null;draw()}
+  return
+ }
+ if(!p&&!room&&IS_REAL_BROWSER){
+  if(screenMode==='boot'){clearTimeout(bootTimer);bootDone=true;bootLeaving=false;screenMode='title';renderCurrentFrontScreen();return}
+  if(screenMode==='title'){audio('selectConfirm');screenMode='hub';if(!mute)music('field/beach',effVol('bgm')*.4);renderCurrentFrontScreen();return}
+  if(screenMode==='lore'&&(e.key==='Enter'||e.key===' ')){
+   e.preventDefault()
+   if(tutLorePage<PROF_LORE_PAGES.length-1){tutLorePage++;audio('selectConfirm');renderProfLore()}
+   else{audio('ready');launchRealTutorial()}
+   return
+  }
+ }
  if(e.key==='Escape'){
   if(e.defaultPrevented||document.querySelector('dialog[open]'))return
   if(shiftMode){shiftMode=null;return draw()}
   if(meterPinned||document.querySelector('#meter-tip')?.matches?.(':popover-open')){meterPinned=false;updateMeter(true);return}
   if(soundOpen){soundOpen=false;return p?draw():room?roomScreen():lobby()}
   if(factionOpen){factionOpen=false;return p?draw():null}
+  if(muralOpen){muralOpen=false;return p?draw():null}
   if(battleInfoOpen){battleInfoOpen=false;return p?draw():null}
   if(pop){pop=item=null;return p?draw():null}
   if(mapZoomOpen){mapZoomOpen=false;return p?draw():null}
   if(place){place=null;return p?draw():null}
+  if(battleBagOpen){battleBagOpen=false;return p?draw():null}
+  if(battleMapOpen){battleMapOpen=false;return p?draw():null}
+  if(bagDrawerOpen){bagDrawerOpen=false;if(bagMode!=='bag')setBagMode('bag');return p?draw():null}
   if(bagMode!=='bag'){setBagMode('bag');return p?draw():null}
   return
  }
@@ -2415,8 +3417,9 @@ window.addEventListener?.('keydown',e=>{
  if(shiftMode||!p||g.done||book||helpDialog)return
  const k=e.key?.toLowerCase()
  if(k==='n'){narrExpanded=!narrExpanded;draw();return}
- if(k==='m'&&!p.fight&&!g.round){mapZoomOpen=!mapZoomOpen;draw();return}
+ if(k==='m'){if(p.fight||g.round){battleMapOpen=!battleMapOpen;if(battleMapOpen)battleBagOpen=false}else mapZoomOpen=!mapZoomOpen;draw();return}
  if(p.out)return
+ if(k==='b'){if(p.fight||g.round){battleBagOpen=!battleBagOpen;if(battleBagOpen)battleMapOpen=false;draw();return}if(hudLayout==='cinematic'){bagDrawerOpen=!bagDrawerOpen;if(!bagDrawerOpen&&bagMode!=='bag')setBagMode('bag');draw();return}}
  if(k==='p'&&!room){paused=!paused;syncMusic();draw();return}
  if(movie||paused||p.regionEvent||(tut&&!tut.complete))return
  if(k==='s'&&!p.fight&&!g.round){setBagMode(bagMode==='buy'?'bag':'buy');draw();return}
@@ -2442,7 +3445,77 @@ root.oncontextmenu=e=>{
   draw()
  }
 }
-reset()
+if(!IS_REAL_BROWSER){
+ reset()
+}else{
+ window.addEventListener('resize',()=>{if(tut&&!tut.complete)updateTutScale()})
+ const qs=new URLSearchParams(location.search||''),sc=qs.get('screen'),hofDemo=qs.get('hofDemo')==='1'
+ const savedSession=SOLO_ONLY?null:loadSession()
+ if(savedSession?.code&&savedSession?.token){
+  reset()
+ }else if(sc){
+  g=new Match(d);syncStarterToAvatar()
+  if(hofDemo){
+   const meta=loadMeta()
+   if(!meta.hofRecords.length){meta.hofRecords=[DEMO_HOF_RECORD];saveMeta(meta)}
+   if(!loadSoloSave()){
+    const demoG=new Match(d,777);demoG.start('골드','ethan',demoG.options[0],'physical','hard','forest');demoG.time=684000;demoG.me.coins=420;demoG.me.badgeType='fire'
+    try{globalThis.localStorage?.setItem?.(SOLO_SAVE_KEY,JSON.stringify({version:1,savedAt:'2026-12-25 10:42',summary:{name:'골드',avatar:'ethan',level:'hard',regionName:'깊은 숲',timeMs:684000,aliveCount:5,coins:420,badgeType:'fire',team:DEMO_HOF_RECORD.team.map(m=>({id:m.id,level:m.level,icon:'sprites/gen5/'+m.id+'.png'}))},payload:encodeSoloSave(demoG)}))}catch{}
+   }
+   titleRoster=null
+  }
+  if(sc==='boot'){screenMode='boot';bootProgress=75;bootLeaving=false;renderBootScreen()}
+  else if(sc==='title'){screenMode='title';renderTitleScreen()}
+  else if(sc==='hub'){screenMode='hub';renderHubScreen()}
+  else if(sc==='setup'){screenMode='setup';setupStep=+(qs.get('step')||2);landing='forest';lobby()}
+  else if(sc==='lore'){startNewTutorialFlow();tutLorePage=1;renderProfLore()}
+  else if(sc==='tutorial'){launchRealTutorial();tut.step=9;prepareTutorialStep();draw()}
+  else if(sc==='champ-intro'||sc==='champ-vs'){g.start('골드','ethan',g.options[4],'physical','hard','forest');p=g.me;g.done=true;g.winner=p;endStingerShown=true;openChampIntro({id:'cynthia',nameKo:'챔피언 난천',avatar:'cynthia',gen:4});if(sc==='champ-vs'){champCutscene.phase='vs';clearTimeout(champVsTimer);draw()}}
+  else if(sc==='stinger-win'||sc==='stinger-lose'){g.start('골드','ethan',g.options[4],'physical','hard','forest');p=g.me;g.done=true;g.winner=sc==='stinger-win'?p:g.players[1];if(sc==='stinger-lose'){p.out=true;p.outAt=868000;p.outCause='PvP 패배'}endStingerShown=true;endStinger={kind:sc==='stinger-win'?'victory':'defeat'};draw()}
+  else if(sc==='hof-1'||sc==='hof-2'||sc==='hof-3'){screenMode='hub';renderHubScreen();openHofCeremony(DEMO_HOF_RECORD,sc==='hof-1'?'machine':sc==='hof-2'?'spotlight':'finale',sc==='hof-2'?1:0,false);clearTimeout(hofTimer)}
+  else if(sc==='hof-gallery'){screenMode='hub';renderHubScreen();openHofGallery()}
+  else if(sc==='faction-intro'){const fid=qs.get('faction')||'rocket';g.start('골드','ethan',g.options[4],'physical','hard','forest',null,fid);p=g.me;openFactionIntro(g.faction,0);draw()}
+  else if(sc==='faction-transition'){const fid=qs.get('faction')||'rocket';g.start('골드','ethan',g.options[4],'physical','hard','forest',null,fid);p=g.me;const meta=FACTION_INTRO_DATA[fid]||FACTION_INTRO_DATA.rocket;factionShutter={phase:'close',accent:meta.accent,zone:p.region?.nameKo||'깊은 숲'};draw();renderFactionShutter()}
+  else if(sc==='mural'){const tiles=Math.max(0,Math.min(9,+(qs.get('tiles')??4)));const showPop=qs.get('pop')!=='0';g.start('골드','ethan',g.options[4],'physical','hard','ruins');p=g.me;g.time=140000;const m=g.ensureRuinsMural();if(m){m.manualTiles=Math.max(0,tiles-m.autoTiles);g.syncRuinsMural();if(tiles>=9){m.revealedCount=9;m.revealed=m.tileOrder.slice(0,9);g.time=m.fullAtMs;m.autoTiles=9}}p.region=g.zone.get('ruins');p.regionEvent={kind:'cynthia',regionId:'ruins',deadline:g.time+15000,restoring:false,progress:0,elapsed:0,npcName:'난천',npcSprite:'sprites/trainers/cynthia.png',title:'고대 유적의 난천',quote:`“이 벽화, 곧 섬에 나타날 전설의 포켓몬을 새겨 둔 것 같아. 지금 ${m?.revealedCount??tiles}/9조각이 드러났어… 잠시만 함께 복원해 볼래?”`,text:'고대 벽화 복원 돕기(3초, 중간 취소 가능). 완료 시 모든 플레이어에게 공유되는 벽화가 +1칸 즉시 복원됩니다.'};muralOpen=showPop;factionIntroShownForMatch=g;draw()}
+  else if(sc==='hud-a'||sc==='hud-a-battle'||sc==='hud-c'||sc==='hud-c-bag'||sc==='hud-settings'){
+   const isC=sc==='hud-c'||sc==='hud-c-bag'
+   hudLayout=isC?'cinematic':'overlay'
+   bagDrawerOpen=sc==='hud-c-bag'
+   battleMapOpen=false;battleBagOpen=false;soundOpen=sc==='hud-settings'
+   g.start('골드','ethan',g.options[4],'physical','hard',sc==='hud-a-battle'?'ruins':'forest')
+   p=g.me;g.time=258000;g.stage=2;p.coins=420;p.badgeType='fire'
+   p.team=[
+    Object.assign(g.create('typhlosion',46,{moves:['eruption','focus-blast']}),{held:'leftovers'}),
+    Object.assign(g.create('lucario',44,{moves:['aura-sphere','bullet-punch']}),{held:'focus-sash'}),
+    Object.assign(g.create('gyarados',43,{moves:['waterfall','dragon-dance']}),{held:'sitrus-berry'}),
+    g.create('gardevoir',42,{moves:['moonblast','psychic']}),
+    g.create('jolteon',41,{moves:['thunderbolt','volt-switch']})
+   ]
+   p.bag={'poke-ball':5,'great-ball':3,'ultra-ball':2,'super-potion':4,'hyper-potion':2,'sitrus-berry':3,'leftovers':1,'focus-sash':1,'badge-fire':1}
+   p.donutBuff={kind:'swift',nameKo:'신속 도넛',desc:'이동·탐색 속도 +25%',endsAt:g.time+214000}
+   const m=g.ensureRuinsMural();if(m){m.manualTiles=Math.max(0,5-m.autoTiles);g.syncRuinsMural()}
+   if(sc==='hud-a-battle'){
+    p.region=g.zone.get('ruins')
+    p.region.weather='sun';p.region.weatherOverride={endsAt:g.time+64000}
+    p.region.field='grassy';p.region.fieldOverride={endsAt:g.time+52000}
+    const chTeam=[g.create('garchomp',52,{moves:['earthquake','dragon-claw']}),g.create('spiritomb',50,{moves:['shadow-ball','dark-pulse']})]
+    chTeam[0].boosts={atk:2,spe:1}
+    p.team[0].boosts={spa:1}
+    chTeam[0].hp=Math.round(chTeam[0].max*.58)
+    p.fight={league:{nameKo:'챔피언 난천',avatar:'cynthia',role:'champion',team:chTeam},players:[p],wild:null,deadline:g.time+8000,phase:'turn',sequence:1,start:g.time,sides:{}}
+    p.message={text:'난천의 한카리아스가 지진을 준비하는 듯하다! 블레이범, 어떻게 할까?',until:g.time+9000}
+   }else{
+    p.region=g.zone.get('forest')
+    p.message={text:'깊은 숲 안개 너머에서 야생의 기운이 느껴진다! 주변을 탐색해 보자.',until:g.time+9000}
+   }
+   g.tick=()=>{};factionIntroShownForMatch=g;draw()
+  }
+  else startBootFlow()
+ }else{
+  g=new Match(d);syncStarterToAvatar()
+  startBootFlow()
+ }
+}
 const savedSession=SOLO_ONLY?null:loadSession()
 if(savedSession?.code&&savedSession?.token){
  room={code:savedSession.code,token:savedSession.token,origin:savedSession.origin,cloud:!!savedSession.cloud,seat:savedSession.seat??0,seq:0,players:[]}
@@ -2530,7 +3603,8 @@ function stageView(z,f,q,r,a,opponents,view=p){
  }
  let words={stealth:'숨을 죽이고 기척을 감추고 있다…',search:z.nameKo+' 주변을 살피고 있다…',move:a?.target?.nameKo+' 방향으로 이동하고 있다…',track:'남겨진 흔적을 따라가고 있다…',fieldSkill:a?.skillId?d.fieldSkillsById.get(a.skillId)?.nameKo+' 사용 중…':'',useItem:a?.item?it(a.item).nameKo+' 사용 중…':''}
  const npc=view?.regionEvent?regionNpcMeta(view.regionEvent):null
- const npcHtml=npc?`<div class="stage-npc-encounter${npc.companion?' has-companion':''}">${img(npc.sprite,'stage-npc-sprite')}${npc.companion?img(npc.companion,'stage-npc-companion'+(npc.companionSize?' comp-'+npc.companionSize:''),npc.companionFallback):''}</div>`:''
+ const muralPreview=view?.regionEvent?.kind==='cynthia'&&g.ruinsMural?`<div class="npc-mural-preview">${ruinsMuralGridHtml(g.ruinsMural,true)}<small>공유 벽화 ${g.ruinsMural.revealedCount}/9</small></div>`:''
+ const npcHtml=npc?`<div class="stage-npc-encounter${npc.companion?' has-companion':''}${muralPreview?' has-mural':''}">${muralPreview}${img(npc.sprite,'stage-npc-sprite')}${npc.companion?img(npc.companion,'stage-npc-companion'+(npc.companionSize?' comp-'+npc.companionSize:''),npc.companionFallback):''}</div>`:''
  const caption=z.closed?(view!==p?view.name+' · 금지구역!':'위험하다! 지금 바로 금지 구역을 벗어나자!'):npc?.quote?`${npc.speaker}: ${npc.quote}`:rawMsg||words[a?.kind]||'어디를 조사해 볼까?'
  return `<div class="land ${moving?'walking':''}" data-start="${moving?a.start:''}" style="--duration:${a?a.end-a.start:3000}ms;background-image:url(${z.battleBackground})"></div><div class="traveller ${moving?'stride':''}">${backMon(view.team.find(m=>m.hp)||view.team[0])}</div>${npcHtml}${narrationBarHtml(caption,view)}`
 }

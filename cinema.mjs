@@ -1,6 +1,6 @@
-import {movePool,moves,signatureMoves} from './moves.mjs?v=110'
-import {trail} from './rogue.mjs?v=110'
-import {battleCueDuration} from './engine.mjs?v=110'
+import {movePool,moves,signatureMoves} from './moves.mjs?v=130'
+import {trail} from './rogue.mjs?v=130'
+import {battleCueDuration} from './engine.mjs?v=130'
 export const island='SurvivalIsland-v1/assets/island/'
 const points=[[20,29],[36,29],[34,61],[59,85],[70,22],[57,36],[81,41],[43,18],[84,52],[69,48],[42,70],[55,78],[64,61],[74,72],[31,86],[53,52],[41,41],[20,74],[16,49],[85,65]]
 export const weatherIcons={sun:['☀️','쾌청'],rain:['🌧️','비'],sand:['🌪️','모래바람'],snow:['🌨️','싸라기눈'],blizzard:['❄️','눈보라']}
