@@ -158,6 +158,7 @@ const AI_PULSE_MOVES=new Set(['aura-sphere','dark-pulse','dragon-pulse','water-p
 const AI_SLICE_MOVES=new Set(['aerial-ace','air-cutter','air-slash','aqua-cutter','behemoth-blade','bitter-blade','ceaseless-edge','cross-poison','cut','fury-cutter','kowtow-cleave','leaf-blade','night-slash','population-bomb','psycho-cut','razor-leaf','razor-shell','sacred-sword','secret-sword','shadow-claw','slash','solar-blade','stone-axe','tachyon-cutter','x-scissor'])
 const AI_BALL_BOMB_MOVES=new Set(['acid-spray','aura-sphere','barrage','beak-blast','bullet-seed','egg-bomb','electro-ball','energy-ball','focus-blast','gyro-ball','ice-ball','magnet-bomb','mist-ball','mud-bomb','octazooka','pollen-puff','pyro-ball','rock-blast','rock-wrecker','searing-shot','seed-bomb','shadow-ball','sludge-bomb','syrup-bomb','weather-ball','zap-cannon'])
 const AI_SOUND_MOVES=new Set(['alluring-voice','boomburst','bug-buzz','chatter','clanging-scales','clangorous-soul','disarming-voice','echoed-voice','eerie-spell','grass-whistle','growl','heal-bell','hyper-voice','metal-sound','noble-roar','overdrive','parting-shot','perish-song','psychic-noise','relic-song','roar','round','screech','sing','snarl','snore','sparkling-aria','supersonic','torch-song','uproar'])
+const AI_WIND_MOVES=new Set(['air-cutter','bleakwind-storm','blizzard','fairy-wind','gust','heat-wave','hurricane','icy-wind','petal-blizzard','sandsear-storm','springtide-storm','tailwind','twister','whirlwind','wildbolt-storm','esper-wing','aeroblast','razor-wind','silver-wind','ominous-wind'])
 const AI_EXPLOSION_MOVES=new Set(['self-destruct','explosion','mind-blown','misty-explosion'])
 const AI_GROUND_HALVED_GRASSY=new Set(['earthquake','bulldoze','magnitude'])
 const AI_POWDER_MOVES=new Set(['poison-powder','sleep-powder','stun-spore','spore','cotton-spore','rage-powder','magic-powder'])
@@ -171,6 +172,7 @@ const AI_SETUP_KEY={
  'shell-smash':'atk','work-up':'atk','growth':'atk','victory-dance':'atk','agility':'spe','rock-polish':'spe','iron-defense':'def','acid-armor':'def'
 }
 const AI_RECOIL_MOVES=new Set(['double-edge','flare-blitz','brave-bird','volt-tackle','wild-charge','head-smash','wood-hammer','take-down','submission','wave-crash','head-charge','light-of-ruin','high-jump-kick','jump-kick'])
+const AI_HEAL_STATUS_MOVES=new Set(['recover','soft-boiled','milk-drink','slack-off','roost','synthesis','morning-sun','moonlight','shore-up','floral-healing','heal-order','life-dew','jungle-healing','lunar-blessing','rest','wish','purify','strength-sap','swallow'])
 
 function aiStageMult(stage){
  const s=Math.max(-6,Math.min(6,stage||0))
@@ -191,7 +193,10 @@ function aiKnownHeld(m,battle,know){
  if(!m||m.heldConsumedInBattle||(m.battleTemp?.embargoTurns||0)>0)return null
  const ab=aiKnownAbility(m,battle,know)
  if(ab==='klutz')return null
- if(know)return m.held||null
+ if(know){
+  if(m.battleTemp&&m.battleTemp.heldOverride!==undefined)return m.battleTemp.heldOverride||null
+  return m.held||null
+ }
  if(m.megaForm&&m.held)return m.held
  return battle?.revealed?.held?.[m.uid]||null
 }
@@ -220,8 +225,9 @@ export function aiEstStat(m,key,game,exact=false,battle=null){
  if(exact&&game.effectiveStat)return game.effectiveStat(m,key)
  if(exact&&m.stat?.[key])return game.stat(m,key)
  const base=m.spec.baseStats[key]
+ const rawBase=(key!=='H'&&m.battleTemp?.transformed?.stat?.[key])?m.battleTemp.transformed.stat[key]:null
  const n=Math.floor((2*base+31)*m.level/100)
- let v=key==='H'?(m.spec.hpOverride??n+m.level+10):n+5
+ let v=rawBase??(key==='H'?(m.spec.hpOverride??n+m.level+10):n+5)
  if(key==='H')return Math.max(1,v)
  const held=aiKnownHeld(m,battle,false)
  const ab=aiKnownAbility(m,battle,false)
@@ -238,8 +244,16 @@ export function aiEstStat(m,key,game,exact=false,battle=null){
  if(key==='A'&&ab==='hustle')v*=1.5
  if(key==='A'&&ab==='guts'&&hasMajor)v*=1.5
  if(key==='B'&&ab==='marvel-scale'&&hasMajor)v*=1.5
+ const reg=game.players?.find(pl=>pl.team?.includes(m))?.region||m.region
+ if(key==='A'&&ab==='orichalcum-pulse'&&reg?.weather==='sun')v*=1.33
+ if(key==='C'&&ab==='hadron-engine'&&reg?.field==='electric')v*=1.33
  if(key==='B'&&ab==='fur-coat')v*=2
  if(key==='D'&&ab==='ice-scales')v*=2
+ if(key==='B'&&ab==='grass-pelt'&&reg?.field==='grassy')v*=1.5
+ if((key==='A'||key==='D')&&ab==='flower-gift'&&reg?.weather==='sun')v*=1.5
+ if((key==='A'||key==='S')&&ab==='slow-start'&&(m.battleTemp?.slowStartTurns||0)>0)v*=0.5
+ if((key==='A'||key==='C')&&ab==='defeatist'&&m.hp<=m.max*0.5)v*=0.5
+ if(key==='A'&&ab==='gorilla-tactics')v*=1.5
  const stageKey=AI_STAGE_MAP[key]
  const stage=stageKey?(m.battleTemp?.stages?.[stageKey]||0):0
  v*=aiStageMult(stage)
@@ -277,6 +291,9 @@ export function aiEstSpeed(game,m,z,battle=null,exact=false,side=null){
 
 function aiMovesFirst(game,atk,def,z,battle,atkSide,defSide,prioA=0,prioD=0){
  if(prioA!==prioD)return prioA>prioD
+ const abA=aiKnownAbility(atk,battle,true),abD=aiKnownAbility(def,battle,false)
+ if(abA==='stall'&&abD!=='stall')return false
+ if(abD==='stall'&&abA!=='stall')return true
  const sA=aiEstSpeed(game,atk,z,battle,true,atkSide)
  const sD=aiEstSpeed(game,def,z,battle,false,defSide)
  if(sA===sD)return true
@@ -300,7 +317,8 @@ function aiEffectivePriority(game,atk,move,battle,knowAtk){
  const ab=aiKnownAbility(atk,battle,knowAtk)
  if(ab==='prankster'&&move.damageClass==='status')prio+=1
  if(ab==='gale-wings'&&move.type==='flying'&&atk.hp===atk.max)prio+=1
- if(ab==='triage'&&move.drainFraction>0)prio+=3
+ if(ab==='triage'&&(move.drainFraction>0||AI_HEAL_STATUS_MOVES.has(move.id)))prio+=3
+ if(ab==='mycelium-might'&&move.damageClass==='status')prio-=1
  return prio
 }
 
@@ -321,20 +339,29 @@ export function aiSimulateMove(game,atk,def,move,z,opts={}){
  const defGrounded=aiIsGrounded(game,def,defAb,defHeld,bypassDefAb)
  const atkGrounded=aiIsGrounded(game,atk,atkAb,atkHeld,false)
 
- // Psychic Terrain blocks positive priority moves vs grounded defender
- if(!isStruggle&&z?.field==='psychic'&&prio>0&&defGrounded)return {...zero,priority:prio}
+ // Psychic Terrain and priority-blocking abilities block positive priority moves
+ if(!isStruggle&&prio>0&&(z?.field==='psychic'&&defGrounded||!bypassDefAb&&['dazzling','queenly-majesty','armor-tail'].includes(defAb)))return {...zero,priority:prio}
  // Damp / Bulletproof / Soundproof immunities (only when defender ability is known/revealed)
  if(!bypassDefAb){
   if(AI_EXPLOSION_MOVES.has(move.id)&&(defAb==='damp'||atkAb==='damp'))return {...zero,priority:prio}
   if(AI_BALL_BOMB_MOVES.has(move.id)&&defAb==='bulletproof')return {...zero,priority:prio}
   if(move.id!=='perish-song'&&AI_SOUND_MOVES.has(move.id)&&defAb==='soundproof')return {...zero,priority:prio}
+  if(AI_WIND_MOVES.has(move.id)&&defAb==='wind-rider')return {...zero,priority:prio}
  }
- // Effective move type (Aerilate / Dragonize)
+ // Effective move type (skins / liquid-voice / normalize)
  let moveType=move.type
  let typeConvertBoost=1
- if(!isStruggle&&moveType==='normal'){
-  if(atkAb==='aerilate'){moveType='flying';typeConvertBoost=1.2}
-  else if(atkAb==='dragonize'){moveType='dragon';typeConvertBoost=1.2}
+ if(!isStruggle){
+  if(move.id==='aura-wheel'&&atkAb==='hunger-switch')moveType=atk.battleTemp?.hangryMode?'dark':'electric'
+  else if(atkAb==='normalize'){moveType='normal';typeConvertBoost=1.2}
+  else if(atkAb==='liquid-voice'&&AI_SOUND_MOVES.has(move.id)){moveType='water'}
+  else if(moveType==='normal'){
+   if(atkAb==='aerilate'){moveType='flying';typeConvertBoost=1.2}
+   else if(atkAb==='dragonize'){moveType='dragon';typeConvertBoost=1.2}
+   else if(atkAb==='pixilate'){moveType='fairy';typeConvertBoost=1.2}
+   else if(atkAb==='refrigerate'){moveType='ice';typeConvertBoost=1.2}
+   else if(atkAb==='galvanize'){moveType='electric';typeConvertBoost=1.2}
+  }
  }
  // Known/revealed type immunity & absorb abilities
  if(!isStruggle&&!bypassDefAb){
@@ -345,21 +372,27 @@ export function aiSimulateMove(game,atk,def,move,z,opts={}){
   if(moveType==='grass'&&defAb==='sap-sipper')return {...zero,priority:prio}
  }
  let v=isStruggle?1:game.versus(moveType,def)
- if(!isStruggle&&atkAb==='scrappy'&&(moveType==='normal'||moveType==='fighting')&&aiActiveTypes(game,def).includes('ghost')){
+ if(!isStruggle&&(atkAb==='scrappy'||atkAb==='minds-eye')&&(moveType==='normal'||moveType==='fighting')&&aiActiveTypes(game,def).includes('ghost')){
   v=aiActiveTypes(game,def).filter(t=>t!=='ghost').reduce((acc,t)=>acc*(game.d.typesById.get(moveType)?.versus?.[t]??1),1)
  }
  if(!isStruggle&&v>1&&defAb==='delta-stream'&&aiActiveTypes(game,def).includes('flying')&&['rock','electric','ice'].includes(moveType)){
   v=Math.max(1,v/2)
  }
  if(!isStruggle&&v===0)return {...zero,priority:prio}
+ if(!isStruggle&&moveType!=='typeless'&&!bypassDefAb&&defAb==='wonder-guard'&&v<=1)return {...zero,priority:prio}
 
  // Public Ice Face absorbs first physical hit
  const isPhys=move.damageClass==='physical'
  if(isPhys&&def.spec?.id==='eiscue-ice')return {...zero,priority:prio,immune:false}
 
  const noGuard=atkAb==='no-guard'||defAb==='no-guard'
- const diff=(atk.battleTemp?.stages?.acc||0)-(def.battleTemp?.stages?.eva||0)
- const acc=move.accuracy===null||isStruggle||noGuard?1:Math.max(.1,Math.min(1,(move.accuracy/100)*aiAccMult(diff)))
+ const diff=atkAb==='minds-eye'?(atk.battleTemp?.stages?.acc||0)-Math.min(0,def.battleTemp?.stages?.eva||0):(atk.battleTemp?.stages?.acc||0)-(def.battleTemp?.stages?.eva||0)
+ let accBase=move.accuracy===null||isStruggle||noGuard?1:(move.accuracy/100)*aiAccMult(diff)
+ if(!isStruggle&&!noGuard&&move.accuracy!==null){
+  if(atkAb==='victory-star')accBase*=1.1
+  if(defAb==='tangled-feet'&&!bypassDefAb&&def.status?.confusion)accBase*=0.5
+ }
+ const acc=move.accuracy===null||isStruggle||noGuard?1:Math.max(.1,Math.min(1,accBase))
 
  if(AI_OHKO_MOVES.has(move.id)){
   const valid=!isStruggle&&atk.level>=def.level&&!(defAb==='sturdy'&&!bypassDefAb)
@@ -381,8 +414,12 @@ export function aiSimulateMove(game,atk,def,move,z,opts={}){
   const weather=game.d.rules.weather.definitions[effWeather]||game.d.rules.weather.definitions.normal
   const field=game.d.rules.fields[z?.field||'normal']||game.d.rules.fields.normal
   const atkKey=isPhys?'A':'C',defKey=isPhys?'B':'D'
-  const attack=aiEstStat(atk,atkKey,game,knowAtk,battle)
+  let attack=aiEstStat(atk,atkKey,game,knowAtk,battle)
   let defense=aiEstStat(def,defKey,game,knowDef,battle)
+  if(isPhys&&defAb==='tablets-of-ruin'&&atkAb!=='tablets-of-ruin')attack*=0.75
+  if(!isPhys&&defAb==='vessel-of-ruin'&&atkAb!=='vessel-of-ruin')attack*=0.75
+  if(isPhys&&atkAb==='sword-of-ruin'&&defAb!=='sword-of-ruin')defense*=0.75
+  if(!isPhys&&atkAb==='beads-of-ruin'&&defAb!=='beads-of-ruin')defense*=0.75
   for(const t of aiActiveTypes(game,def))defense*=weather.defense?.[t]?.[defKey]||1
   let effPower=game.computeMoveBasePower?game.computeMoveBasePower(atk,def,move,null):(game.effectiveMovePower?game.effectiveMovePower(move):(move.power||50))
   if(atkAb==='technician'&&effPower<=60)effPower=Math.floor(effPower*1.5)
@@ -411,9 +448,35 @@ export function aiSimulateMove(game,atk,def,move,z,opts={}){
   if(atkAb==='sheer-force'&&move.secondary?.length)x*=1.3
   if(atkAb==='tinted-lens'&&v<1)x*=2
   if(atkAb==='sand-force'&&effWeather==='sand'&&['rock','ground','steel'].includes(moveType))x*=1.3
+  if((atkAb==='steelworker'||atkAb==='steely-spirit')&&moveType==='steel')x*=1.5
+  if(atkAb==='rocky-payload'&&moveType==='rock')x*=1.5
+  if(atkAb==='dragons-maw'&&moveType==='dragon')x*=1.5
+  if(atkAb==='transistor'&&moveType==='electric')x*=1.3
+  if(atkAb==='water-bubble'&&moveType==='water')x*=2
+  if(atkAb==='punk-rock'&&AI_SOUND_MOVES.has(move.id))x*=1.3
+  if(atkAb==='neuroforce'&&v>1)x*=1.25
+  if(atkAb==='toxic-boost'&&isPhys&&atk.status?.poison)x*=1.5
+  if(atkAb==='flare-boost'&&!isPhys&&atk.status?.burn)x*=1.5
+  if(atkAb==='supreme-overlord'&&game.faintedAllyCount){const fa=game.faintedAllyCount(atk,null,battle);if(fa>0)x*=1+0.1*fa}
+  if(atkAb==='stakeout'&&def.battleTemp?.switchedInThisTurn)x*=2
+  if(!isStruggle&&moveType==='electric'&&atk.battleTemp?.charged)x*=2
+  if(!isStruggle){
+   const auraBreak=atkAb==='aura-break'||defAb==='aura-break'
+   if(moveType==='fairy'&&(atkAb==='fairy-aura'||defAb==='fairy-aura'))x*=auraBreak?0.75:1.33
+   if(moveType==='dark'&&(atkAb==='dark-aura'||defAb==='dark-aura'))x*=auraBreak?0.75:1.33
+  }
   if(defAb==='dry-skin'&&!bypassDefAb&&moveType==='fire')x*=1.25
   if(defAb==='thick-fat'&&!bypassDefAb&&(moveType==='fire'||moveType==='ice'))x*=0.5
+  if(defAb==='fluffy'&&!bypassDefAb){
+   if(isContact)x*=0.5
+   if(moveType==='fire')x*=2
+  }
+  if(defAb==='heatproof'&&!bypassDefAb&&moveType==='fire')x*=0.5
+  if(defAb==='water-bubble'&&!bypassDefAb&&moveType==='fire')x*=0.5
+  if(defAb==='punk-rock'&&!bypassDefAb&&AI_SOUND_MOVES.has(move.id))x*=0.5
+  if(defAb==='purifying-salt'&&!bypassDefAb&&moveType==='ghost')x*=0.5
   if(defAb==='multiscale'&&!bypassDefAb&&def.hp===def.max)x*=0.5
+  if(defAb==='shadow-shield'&&def.hp===def.max)x*=0.5
   if(!bypassDefAb&&v>1&&(defAb==='filter'||defAb==='solid-rock'||defAb==='prism-armor'))x*=0.75
   if(atkAb!=='infiltrator'&&atkAb!=='piercing-drill'&&!['brick-break','psychic-fangs','raging-bull'].includes(move.id)&&defSide?.walls){
    const walled=defSide.walls.auroraVeil>0||(isPhys?defSide.walls.reflect>0:defSide.walls.lightScreen>0)

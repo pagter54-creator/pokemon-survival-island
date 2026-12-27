@@ -1,8 +1,8 @@
-import {theme,music,rogueDir,cryFile,championTheme,villainTheme} from './rogue.mjs?v=140'
-import {animateMove,mapPins,weatherIcons,rear,backMon,narrate,film,stepFile,cueDuration,teraClass,hudName} from './cinema.mjs?v=140'
-import {loadContent} from './SurvivalIsland-v1/load-content.mjs?v=140'
-import {decodeMatch,encodeSoloSave,decodeSoloSave} from './network.mjs?v=140'
-import {Match,heroProfiles,heroGroups,stats,living,count,statusNames} from './engine.mjs?v=140'
+import {theme,music,rogueDir,cryFile,championTheme,villainTheme} from './rogue.mjs?v=150'
+import {animateMove,mapPins,weatherIcons,rear,backMon,narrate,film,stepFile,cueDuration,teraClass,hudName} from './cinema.mjs?v=150'
+import {loadContent} from './SurvivalIsland-v1/load-content.mjs?v=150'
+import {decodeMatch,encodeSoloSave,decodeSoloSave} from './network.mjs?v=150'
+import {Match,heroProfiles,heroGroups,stats,living,count,statusNames} from './engine.mjs?v=150'
 const IS_REAL_BROWSER=typeof window!=='undefined'&&typeof window.requestAnimationFrame==='function'&&typeof Image!=='undefined'
 const META_KEY='survival-island-meta-v1'
 const SOLO_SAVE_KEY='survival-island-solo-save-v1'
@@ -950,7 +950,7 @@ async function copyText(text,key){
 function diagnosticSummary(){
  const alerts=(room?.hostAlerts||[]).map(a=>`${a.code}(${a.ip}/${a.op})`).join(', ')
  return [
-  '서바이벌 아일랜드 1.4.0 LAN 진단',
+  '서바이벌 아일랜드 1.5.0 LAN 진단',
   '프로토콜: '+(location.protocol||'unknown'),
   '방식: '+(room?(room.cloud?'Supabase':'LAN')+' · 역할: '+(room.seat===0?'호스트(방장)':'게스트(P'+(room.seat+1)+')'):roomTransport.toUpperCase()),
   room?.code?'방 코드: '+room.code:'',
@@ -1404,7 +1404,7 @@ function renderTitleScreen(){
  root.innerHTML=`<div class="t-bg" data-a="title-enter"></div>
  <div class="px-cloud" style="top:13%;width:90px;animation-duration:36s;animation-delay:-8s"></div>
  <div class="px-cloud" style="top:26%;width:72px;animation-duration:48s;animation-delay:-24s"></div>
- <div class="t-top"><span class="t-tag">SURVIVAL ISLAND · v1.4.0${SOLO_ONLY?' · WEB':''}</span><span class="t-tag">BATTLE 2.0</span></div>
+ <div class="t-top"><span class="t-tag">SURVIVAL ISLAND · v1.5.0${SOLO_ONLY?' · WEB':''}</span><span class="t-tag">BATTLE 2.0</span></div>
  <div class="t-logo-wrap"><div class="t-logo-kicker">◆ POKÉMON SURVIVAL ISLAND ◆</div><h1 class="t-logo-h1">서바이벌 아일랜드</h1><div class="t-press">- PRESS ANY BUTTON / 화면 아무 곳이나 터치 -</div></div>
  <div class="t-roam-layer">${roamHtml}</div>
  <div class="t-legal">© Pokémon / Nintendo / Creatures Inc. / GAME FREAK inc. · 비영리 팬게임</div>`
@@ -1783,7 +1783,7 @@ function lobby(){
   return
  }
  root.className='lobby'
- root.innerHTML=`<header><b>◈　SURVIVAL ISLAND <small>1.4.0${SOLO_ONLY?' · WEB':''}</small></b><div>${sound()}</div></header>
+ root.innerHTML=`<header><b>◈　SURVIVAL ISLAND <small>1.5.0${SOLO_ONLY?' · WEB':''}</small></b><div>${sound()}</div></header>
  <div class="logo"><small>◆　 P O K É M O N　 S U R V I V A L 　◆</small><h1>서바이벌 아일랜드</h1><span>8인 생존전　·　트레이너 1명 + 봇 7명</span></div>
  <div class="lobby-deck">
   <section class="lobby-trainer-card"><h2><span>01　트레이너</span><span class="region-pill">${regLbl}</span></h2><div class="portrait">${btn('prev','◀')}${img('sprites/trainers/'+trainers[avatar]+'.png')}${btn('next','▶')}</div>
@@ -3971,9 +3971,16 @@ function openBook(mode){
  }
  function fieldDex(x){
   const row=d.fieldClassificationById.get(x.id),skill=row?.fieldSkill
-  if(!row)return ''
-  return '<h3>서바이벌 특성</h3>'+(row.originalAbilities.length?'':'<p>특성 없음</p>')+row.originalAbilities.map(a=>'<p><b>'+esc(a.nameKo)+'</b><br>'+(a.supportedBySpec?esc(abilityBrief(a)):'현재 효과 미구현')+'</p>').join('')+
-   '<h3>필드 기술</h3>'+(skill?'<p>'+esc(skill.nameKo)+' · '+skill.typeSlot+'번 타입 '+esc(d.typesById.get(skill.qualifyingType)?.nameKo||skill.qualifyingType)+'</p><p>'+esc(skillInfo(row.fieldSkillId))+'</p>' :'없음')
+  const b2f=d.battle2AbilityFormsById?.get(x.baseId||x.id)
+  const list=b2f?[...b2f.normalPool.map(a=>({...a,hidden:false})),...(b2f.hidden?[{...b2f.hidden,hidden:true}]:[])]:[]
+  const abHtml=list.length?list.map(a=>{
+   const b2=d.battle2AbilitiesById?.get(a.id)
+   const fa=d.fieldAbilitiesById.get(a.id)
+   const desc=b2?.summaryKo||(fa?.supportedBySpec?abilityBrief(fa):'효과 준비 중')
+   return '<p><b>'+esc(b2?.nameKo||fa?.nameKo||a.id)+(a.hidden?' <small>(숨겨진 특성)</small>':'')+'</b><br>'+esc(desc)+'</p>'
+  }).join(''):'<p>특성 없음</p>'
+  if(!row&&!list.length)return ''
+  return '<h3>특성</h3>'+abHtml+(skill?'<h3>필드 기술</h3><p>'+esc(skill.nameKo)+' · '+skill.typeSlot+'번 타입 '+esc(d.typesById.get(skill.qualifyingType)?.nameKo||skill.qualifyingType)+'</p><p>'+esc(skillInfo(row.fieldSkillId))+'</p>':'<h3>필드 기술</h3>없음')
  }
  function speciesMovesDex(x){
   const ls=d.battle2LearnsetsByFormId?.get(x.baseId||x.id)
@@ -3997,7 +4004,8 @@ function openBook(mode){
   const label=isMega?(x.requiresMove==='dragon-ascent'?'메가진화 폼 · 화룡점정 보유 시 즉시 변신':'메가진화 폼 · '+(stone?.nameKo||'메가스톤')+' 장착 시 즉시 변신'):x.spawnSource==='ordinary'?'Lv.'+x.minWildLevel+' 이상 · '+x.minSpawnElapsedMs/60000+'분부터':'특수 출현 후보'
   const placeIds=isMega?(stone?.dropRegionIds||[]):(x.habitatIds||[])
   const places=placeIds.map(id=>'<span>'+img(g.zone.get(id).battleBackground)+regionName(id)+'</span>').join('')+(isMega?(x.requiresMove==='dragon-ascent'?'<p class="mega-place-note">레쿠쟈가 화룡점정을 보유하면 메가스톤 없이 메가진화 · 기술 삭제 시 해제</p>':'<p class="mega-place-note">보유 진화 계열 메가스톤 스마트 드랍 · 연구소 플라타느 박사</p>'):'')
-  const megaAbHtml=megaAb?`<h3>메가진화 전용 특성</h3><p><b>${esc(megaAb.nameKo)}</b></p>`:''
+  const megaAbDesc=megaAb&&d.battle2AbilitiesById?.get(megaAb.abilityId)?.summaryKo
+  const megaAbHtml=megaAb?`<h3>메가진화 전용 특성</h3><p><b>${esc(megaAb.nameKo)}</b>${megaAbDesc?'<br>'+esc(megaAbDesc):''}</p>`:''
   const evoHtml=evolutionRows(edges)+megaRows(megaForms)
   return '<div class="bio"><div>'+(isMega?'<span class="mega-badge">MEGA</span>':'')+img(x.assets.front)+'<div>'+types(x)+'</div><b>종족값 합계 '+x.bst+'</b></div>'+statsRadar({stat:x.baseStats})+'</div>'+
    '<p class="gender-ratio">'+(x.femaleChance==null?'성별 없음':'♂ '+Math.round((1-x.femaleChance)*1000)/10+'% · ♀ '+Math.round(x.femaleChance*1000)/10+'%')+'</p><h3>서식지 <small>'+label+'</small></h3><div class="places">'+places+'</div>'+

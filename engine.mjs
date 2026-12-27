@@ -1,12 +1,14 @@
-import {resolveBotProfile,decideBot,normalizeDifficulty,aiPickMoveSlot,aiChooseNpcAction} from './ai-brain.mjs?v=140'
+import {resolveBotProfile,decideBot,normalizeDifficulty,aiPickMoveSlot,aiChooseNpcAction} from './ai-brain.mjs?v=150'
 const HIGH_CRIT_MOVES=new Set(['karate-chop','razor-leaf','crabhammer','slash','aeroblast','cross-chop','blaze-kick','air-cutter','poison-tail','leaf-blade','night-slash','shadow-claw','psycho-cut','cross-poison','stone-edge','attack-order','spacial-rend','drill-run','snipe-shot','dire-claw','stone-axe','triple-arrows','ceaseless-edge','esper-wing','aqua-cutter','ivy-cudgel'])
 const ALWAYS_CRIT_MOVES=new Set(['flower-trick','frost-breath','storm-throw','wicked-blow','surging-strikes'])
 const FIXED_DAMAGE_MOVES=new Set(['seismic-toss','night-shade','sonic-boom','dragon-rage','super-fang','natures-madness','ruination','endeavor','final-gambit'])
 const MULTI_HIT_2=new Set(['bonemerang','double-kick','twineedle','double-hit','dual-chop','gear-grind','dragon-darts','dual-wingbeat','twin-beam','tachyon-cutter'])
 const MULTI_HIT_3=new Set(['triple-kick','triple-axel','triple-dive','surging-strikes'])
 const MULTI_HIT_2_5=new Set(['arm-thrust','barrage','bone-rush','bullet-seed','comet-punch','double-slap','fury-attack','fury-swipes','icicle-spear','pin-missile','rock-blast','scale-shot','spike-cannon','tail-slap','water-shuriken'])
-const UNSUPPRESSABLE_ABILITIES=new Set(['neutralizing-gas','stance-change','multitype','disguise','ice-face','schooling','shields-down','power-construct','zero-to-hero','tera-shift','zen-mode','rks-system','comatose'])
-const UNOVERWRITABLE_ABILITIES=new Set(['stance-change','multitype','disguise','ice-face','schooling','shields-down','power-construct','zero-to-hero','tera-shift','zen-mode','battle-bond','rks-system','comatose','as-one','mummy'])
+const UNSUPPRESSABLE_ABILITIES=new Set(['neutralizing-gas','stance-change','multitype','disguise','ice-face','schooling','shields-down','power-construct','zero-to-hero','tera-shift','zen-mode','rks-system','comatose','as-one-glastrier','as-one-spectrier'])
+const UNOVERWRITABLE_ABILITIES=new Set(['stance-change','multitype','disguise','ice-face','schooling','shields-down','power-construct','zero-to-hero','tera-shift','zen-mode','battle-bond','rks-system','comatose','as-one','as-one-glastrier','as-one-spectrier','mummy'])
+const HEAL_STATUS_MOVES=new Set(['recover','soft-boiled','milk-drink','slack-off','roost','synthesis','morning-sun','moonlight','shore-up','floral-healing','heal-order','life-dew','jungle-healing','lunar-blessing','rest','wish','purify','strength-sap','swallow'])
+const UNTRACEABLE_ABILITIES=new Set(['trace','illusion','disguise','ice-face','stance-change','zero-to-hero','protosynthesis','quark-drive','neutralizing-gas','imposter','wonder-guard','zen-mode','shields-down','power-construct','tera-shift','multitype','rks-system','as-one-glastrier','as-one-spectrier','orichalcum-pulse','hadron-engine','battle-bond','hunger-switch','gulp-missile'])
 const RECOVERABLE_HELD=new Set(['focus-sash','sitrus-berry','air-balloon','pecha-berry','rawst-berry','cheri-berry','aspear-berry','chesto-berry','persim-berry','lum-berry'])
 const CHOICE_ITEMS=new Set(['choice-band','choice-specs','choice-scarf'])
 const OHKO_MOVES=new Set(['guillotine','horn-drill','fissure','sheer-cold'])
@@ -16,6 +18,8 @@ const PULSE_MOVES=new Set(['water-pulse','aura-sphere','dark-pulse','dragon-puls
 const SLICE_MOVES=new Set(['cut','razor-leaf','slash','fury-cutter','aerial-ace','leaf-blade','night-slash','x-scissor','psycho-cut','cross-poison','air-slash','razor-shell','sacred-sword','solar-blade','behemoth-blade','ceaseless-edge','stone-axe','aqua-cutter','bitter-blade','kowtow-cleave','mighty-cleave','population-bomb','tachyon-cutter'])
 const POWDER_MOVES=new Set(['poison-powder','stun-spore','sleep-powder','spore','cotton-spore','rage-powder','magic-powder'])
 const SOUND_MOVES=new Set(['growl','roar','sing','supersonic','screech','snore','perish-song','heal-bell','uproar','hyper-voice','metal-sound','grass-whistle','howl','bug-buzz','chatter','round','echoed-voice','relic-song','snarl','noble-roar','disarming-voice','boomburst','confide','parting-shot','sparkling-aria','clanging-scales','clangorous-soul','overdrive','eerie-spell','torch-song','alluring-voice','psychic-noise'])
+const WIND_MOVES=new Set(['air-cutter','bleakwind-storm','blizzard','fairy-wind','gust','heat-wave','hurricane','icy-wind','petal-blizzard','sandsear-storm','springtide-storm','tailwind','twister','whirlwind','wildbolt-storm','esper-wing','aeroblast','razor-wind','silver-wind','ominous-wind'])
+const DANCE_MOVES=new Set(['swords-dance','dragon-dance','quiver-dance','feather-dance','fiery-dance','petal-dance','revelation-dance','teeter-dance','victory-dance','aqua-step','clangorous-soul','lunar-dance'])
 const MOLD_BREAKER_ABILITIES=new Set(['mold-breaker','teravolt','turboblaze'])
 const STAT_DROP_IMMUNE_ABILITIES=new Set(['clear-body','white-smoke','full-metal-body'])
 const GROUND_HALVED_ON_GRASSY=new Set(['earthquake','bulldoze','magnitude'])
@@ -359,16 +363,55 @@ export class Match{
   if(lg.role==='gym'||lg.role==='npcBattle')return 'hard'
   return 'base'
  }
- freshBattleTemp(){return {stages:{atk:0,def:0,spa:0,spd:0,spe:0,acc:0,eva:0},critStage:0,kingsShield:false,protectStreak:0,abilityOverride:null,choiceLockedMoveId:null,lastUsedMoveId:null,tauntTurns:0,disabledMoveId:null,disableTurns:0,encoreMoveId:null,encoreTurns:0,torment:false,embargoTurns:0,healBlockTurns:0,perishCount:null,destinyBond:false,flashFire:false,unburden:false,proteanUsed:false,typeOverride:null}}
+ freshBattleTemp(){return {stages:{atk:0,def:0,spa:0,spd:0,spe:0,acc:0,eva:0},critStage:0,kingsShield:false,protectStreak:0,abilityOverride:null,choiceLockedMoveId:null,lastUsedMoveId:null,tauntTurns:0,disabledMoveId:null,disableTurns:0,encoreMoveId:null,encoreTurns:0,torment:false,embargoTurns:0,healBlockTurns:0,perishCount:null,destinyBond:false,flashFire:false,unburden:false,proteanUsed:false,typeOverride:null,charged:false,infatuatedBy:null,heldOverride:undefined,cudChewBerry:null,cudChewPending:0,switchedInThisTurn:false,truantLoaf:false,slowStartTurns:0,gulpForm:null,hangryMode:false,transformed:null}}
  resetBattleTemp(m){if(m)m.battleTemp=this.freshBattleTemp()}
- effectiveHeld(m){return (!m||m.heldConsumedInBattle||(m.battleTemp?.embargoTurns||0)>0||this.combatAbility(m)==='klutz')?null:m.held}
+ effectiveHeld(m){
+  if(!m||m.heldConsumedInBattle||(m.battleTemp?.embargoTurns||0)>0||this.combatAbility(m)==='klutz')return null
+  if(m.battleTemp&&m.battleTemp.heldOverride!==undefined)return m.battleTemp.heldOverride||null
+  return m.held
+ }
+ isUnstealableHeld(itemId){
+  if(!itemId)return true
+  const meta=this.d.itemsById.get(itemId)
+  if(meta?.kind==='megaStone'||meta?.effect?.kind==='megaStone')return true
+  return !!(this.d.megas?.some(mg=>mg.stoneId===itemId))
+ }
+ stealHeldInBattle(thief,victim,abId,{battle,thiefOwner=null,victimOwner=null,visible=false,aud=null,noteAud=null}={}){
+  const itemId=this.effectiveHeld(victim)
+  if(!itemId||this.effectiveHeld(thief)||this.isUnstealableHeld(itemId))return false
+  if(this.combatAbility(victim,thief)==='sticky-hold'){
+   this.revealAbility(battle,victim,'sticky-hold')
+   if(visible){
+    this.emitCallout({mon:victim,owner:victimOwner,label:'점착',category:'ability',scope:'battle',audience:aud})
+    this.note(victim.spec.nameKo+'의 점착으로 도구를 빼앗기지 않았다!',null,noteAud)
+   }
+   return false
+  }
+  victim.battleTemp??=this.freshBattleTemp()
+  thief.battleTemp??=this.freshBattleTemp()
+  victim.battleTemp.heldOverride=false
+  victim.battleTemp.unburden=true
+  thief.battleTemp.heldOverride=itemId
+  this.revealAbility(battle,thief,abId)
+  this.revealHeld(battle,thief,itemId)
+  if(visible){
+   this.emitCallout({mon:thief,owner:thiefOwner,label:this.abilityLabel(abId),category:'ability',scope:'battle',audience:aud})
+   this.note(thief.spec.nameKo+'은(는) '+this.abilityLabel(abId)+'으로 '+victim.spec.nameKo+'의 '+(this.d.itemsById.get(itemId)?.nameKo||itemId)+'을(를) 빼앗았다!',null,noteAud)
+  }
+  return true
+ }
  consumeHeldInCombat(m,inCombat=true){
-  if(!m?.held)return
+  const cur=this.effectiveHeld(m)
+  if(!cur)return
   if(inCombat){
    const b=this.round?this.finalBattle:this.players.find(u=>u.fight&&(u.fight.wild===m||u.team.includes(m)||u.fight.league?.team?.includes(m)))?.fight
-   if(b)this.revealHeld(b,m,m.held)
+   if(b)this.revealHeld(b,m,cur)
    m.battleTemp??=this.freshBattleTemp()
    m.battleTemp.unburden=true
+  }
+  if(m.battleTemp?.heldOverride&&typeof m.battleTemp.heldOverride==='string'){
+   m.battleTemp.heldOverride=false
+   return
   }
   if(inCombat&&RECOVERABLE_HELD.has(m.held))m.heldConsumedInBattle=true
   else m.held=null
@@ -451,7 +494,7 @@ export class Match{
  }
  entryTerrain(m,z,id,owner=null,battleAud=null){
   if(!z||this.tutorialScripted||this.gas(z))return false
-  const kind=({'electric-surge':'electric','grassy-surge':'grassy','psychic-surge':'psychic','misty-surge':'misty'})[id]
+  const kind=({'electric-surge':'electric','hadron-engine':'electric','grassy-surge':'grassy','psychic-surge':'psychic','misty-surge':'misty'})[id]
   if(kind&&kind!==z.field){
    this.setRegionField(z,kind,m.uid,90000)
    const aud=battleAud??(owner&&this.observed(owner)?[owner.i]:[])
@@ -466,6 +509,8 @@ export class Match{
   const ab=this.combatAbility(m)
   if(ab==='prankster'&&move.damageClass==='status')prio+=1
   if(ab==='gale-wings'&&move.type==='flying'&&m.hp===m.max)prio+=1
+  if(ab==='triage'&&((move.drainFraction||0)>0||DRAIN_MOVES.has(move.id)||HEAL_STATUS_MOVES.has(move.id)))prio+=3
+  if(ab==='mycelium-might'&&move.damageClass==='status')prio-=1
   return prio
  }
  applyEntryHazards(battle,owner,m,visible=false){
@@ -576,13 +621,15 @@ export class Match{
  }
  usableMoveSlots(m){
   const out=[]
-  if(!m?.moves?.length)return out
+  const moveList=m?.battleTemp?.transformed?.moves||m?.moves
+  if(!moveList?.length)return out
   const held=this.effectiveHeld(m)
   const bt=m.battleTemp||{}
-  for(let i=0;i<m.moves.length;i++){
-   if((m.moves[i]?.pp||0)<=0)continue
-   const mv=this.getMove(m.moves[i].id)
-   if(CHOICE_ITEMS.has(held)&&bt.choiceLockedMoveId&&mv.id!==bt.choiceLockedMoveId)continue
+  const choiceLocked=CHOICE_ITEMS.has(held)||this.combatAbility(m)==='gorilla-tactics'
+  for(let i=0;i<moveList.length;i++){
+   if((moveList[i]?.pp||0)<=0)continue
+   const mv=this.getMove(moveList[i].id)
+   if(choiceLocked&&bt.choiceLockedMoveId&&mv.id!==bt.choiceLockedMoveId)continue
    if((held==='assault-vest'||(bt.tauntTurns||0)>0)&&mv.damageClass==='status')continue
    if(bt.disabledMoveId&&(bt.disableTurns||0)>0&&mv.id===bt.disabledMoveId)continue
    if((bt.encoreTurns||0)>0&&bt.encoreMoveId&&mv.id!==bt.encoreMoveId)continue
@@ -593,15 +640,16 @@ export class Match{
  }
  resolveAttackMove(m,slot){
   const struggle=this.getMove('struggle')
+  const moveList=m?.battleTemp?.transformed?.moves||m?.moves
   if(slot==='struggle')return {slot:'struggle',slotObj:null,move:struggle}
   const usable=this.usableMoveSlots(m)
-  if(typeof slot==='number'&&usable.includes(slot)&&m?.moves?.[slot]){
-   return {slot,slotObj:m.moves[slot],move:this.getMove(m.moves[slot].id)}
+  if(typeof slot==='number'&&usable.includes(slot)&&moveList?.[slot]){
+   return {slot,slotObj:moveList[slot],move:this.getMove(moveList[slot].id)}
   }
   if(!usable.length)return {slot:'struggle',slotObj:null,move:struggle}
-  const atkIdx=usable.find(i=>this.getMove(m.moves[i].id).damageClass!=='status')
+  const atkIdx=usable.find(i=>this.getMove(moveList[i].id).damageClass!=='status')
   const chosen=atkIdx!==undefined?atkIdx:usable[0]
-  return {slot:chosen,slotObj:m.moves[chosen],move:this.getMove(m.moves[chosen].id)}
+  return {slot:chosen,slotObj:moveList[chosen],move:this.getMove(moveList[chosen].id)}
  }
  stageMult(s){
   const n=clamp(Math.trunc(s||0),-6,6)
@@ -619,21 +667,63 @@ export class Match{
   if(ignoreNeg&&st<0)st=0
   return Math.max(1,Math.floor(base*this.stageMult(st)))
  }
+ faintedAllyCount(m,owner=null,battle=null){
+  const team=(owner&&this.players.includes(owner))?owner.team:(battle?.league?.team?.includes(m)?battle.league.team:this.players.find(p=>p.team.includes(m))?.team||[])
+  return Math.min(5,team.filter(x=>x&&x!==m&&!x.hp).length)
+ }
+ activeBattleFoes(m,battle=null){
+  if(this.round)return this.alive.map(p=>({owner:p,m:p.team[0]})).filter(x=>x.m&&x.m!==m&&x.m.hp>0)
+  const f=battle||this.players.find(p=>p.fight&&(p.team.includes(m)||p.fight.wild===m||p.fight.league?.team?.includes(m)||p.fight.villain?.team?.includes(m)))?.fight||null
+  if(!f)return []
+  const actors=f.players.map(u=>({owner:u,m:this.activeMon(u)}))
+  if(f.wild)actors.push({owner:null,m:f.wild})
+  if(f.league?.team?.[0])actors.push({owner:f.league,m:f.league.team[0]})
+  if(f.villain?.team?.[0])actors.push({owner:f.villain,m:f.villain.team[0]})
+  const selfActor=actors.find(x=>x.m===m)
+  return actors.filter(x=>x.m&&x.m!==m&&x.m.hp>0&&(!selfActor||x.owner!==selfActor.owner))
+ }
  modifyStage(m,key,delta,visible=false,audience=null,opts={}){
   const sk=STAGE_KEYS[key]
   if(!m||!sk||!delta)return 0
   const ab=this.combatAbility(m,opts.attacker)
-  const bypass=this.hasMoldBreaker(opts.attacker)
+  const bypass=this.hasMoldBreaker(opts.attacker)||!!opts.bypassAb
   const callAud=opts.battleAud||(Array.isArray(audience)?audience.map(u=>typeof u==='number'?u:u?.i).filter(x=>x!=null):null)
   if(ab==='contrary'&&!(opts.fromFoe&&bypass)&&!opts.contraryDone){
    if(visible)this.emitCallout({mon:m,owner:opts.targetOwner||null,label:'심술꾸러기',category:'ability',scope:'battle',audience:callAud})
    return this.modifyStage(m,key,-delta,visible,audience,{...opts,contraryDone:true})
   }
+  if(ab==='simple'&&!(opts.fromFoe&&bypass)&&!opts.simpleDone){
+   delta*=2
+   opts={...opts,simpleDone:true}
+  }
   if(delta<0&&opts.fromFoe){
-   if(!bypass&&STAT_DROP_IMMUNE_ABILITIES.has(ab)){
+   if(!bypass&&opts.intimidate&&key==='A'&&ab==='guard-dog'){
+    if(visible){
+     this.emitCallout({mon:m,owner:opts.targetOwner||null,label:'파수견',category:'ability',scope:'battle',audience:callAud})
+     this.note(m.spec.nameKo+'의 파수견으로 공격이 오히려 올라갔다!',null,audience)
+    }
+    this.modifyStage(m,'A',1,visible,audience)
+    return 0
+   }
+   if(!bypass&&!opts.mirrored&&ab==='mirror-armor'){
+    if(visible){
+     this.emitCallout({mon:m,owner:opts.targetOwner||null,label:'미러아머',category:'ability',scope:'battle',audience:callAud})
+     this.note(m.spec.nameKo+'의 미러아머가 능력 하락을 반사했다!',null,audience)
+    }
+    if(opts.attacker?.hp>0)this.modifyStage(opts.attacker,key,delta,visible,audience,{fromFoe:true,attacker:m,battle:opts.battle,battleAud:callAud,mirrored:true})
+    return 0
+   }
+   if(!bypass&&(STAT_DROP_IMMUNE_ABILITIES.has(ab)||ab==='flower-veil')){
     if(visible){
      this.emitCallout({mon:m,owner:opts.targetOwner||null,label:this.abilityLabel(ab),category:'ability',scope:'battle',audience:callAud})
      this.note(m.spec.nameKo+'의 특성으로 능력이 떨어지지 않았다!',null,audience)
+    }
+    return 0
+   }
+   if(!bypass&&key==='acc'&&(ab==='keen-eye'||ab==='minds-eye')){
+    if(visible){
+     this.emitCallout({mon:m,owner:opts.targetOwner||null,label:this.abilityLabel(ab),category:'ability',scope:'battle',audience:callAud})
+     this.note(m.spec.nameKo+'의 특성으로 명중률이 떨어지지 않았다!',null,audience)
     }
     return 0
    }
@@ -678,6 +768,14 @@ export class Match{
     this.modifyStage(m,'S',1,visible,audience)
    }
   }
+  if(actual>0&&!opts.opportunist){
+   for(const foe of this.activeBattleFoes(m,opts.battle)){
+    if(this.combatAbility(foe.m)==='opportunist'){
+     if(visible)this.emitCallout({mon:foe.m,owner:foe.owner,label:'편승',category:'ability',scope:'battle',audience:callAud})
+     this.modifyStage(foe.m,key,actual,visible,audience,{opportunist:true,battle:opts.battle,battleAud:callAud})
+    }
+   }
+  }
   return actual
  }
  movePriority(m,choice,owner=null){
@@ -705,6 +803,7 @@ export class Match{
   if((ab==='shell-armor'||ab==='battle-armor')&&!this.hasMoldBreaker(m))return 0
   const defSide=battle&&this.getSide(battle,this.sideKey(defenderOwner))
   if(defSide?.luckyChant>0)return 0
+  if(this.combatAbility(m)==='merciless'&&n?.status?.poison)return 1
   if(move?.alwaysCrit||ALWAYS_CRIT_MOVES.has(move?.id))return 1
   const st=this.critStage(m,move)
   return st>=3?1:st===2?.5:st===1?1/8:1/24
@@ -712,6 +811,13 @@ export class Match{
  moveEffectiveness(move,n){
   if(!move||move.type==='typeless'||move.damageClass==='status')return 1
   return this.versus(move.type,n)
+ }
+ weightFactor(mon,foe=null){
+  const ab=this.combatAbility(mon,foe)
+  if(foe&&this.hasMoldBreaker(foe))return 1
+  if(ab==='heavy-metal')return 2
+  if(ab==='light-metal')return 0.5
+  return 1
  }
  computeMoveBasePower(m,n,move,owner){
   if(move.powerMode==='struggle')return 50
@@ -728,8 +834,14 @@ export class Match{
   if(id==='wring-out'||id==='crush-grip'||id==='hard-press')return Math.max(1,Math.floor(120*n.hp/Math.max(1,n.max)))
   if(id==='gyro-ball'){const ms=Math.max(1,this.effectiveStat(m,'S')),ns=Math.max(1,this.effectiveStat(n,'S'));return Math.min(150,Math.floor(25*ns/ms)+1)}
   if(id==='electro-ball'){const r=this.effectiveStat(m,'S')/Math.max(1,this.effectiveStat(n,'S'));return r>=4?150:r>=3?120:r>=2?80:r>=1?60:40}
-  if(id==='low-kick'||id==='grass-knot')return 80
-  if(id==='heavy-slam'||id==='heat-crash')return 80
+  if(id==='low-kick'||id==='grass-knot'){
+   const wf=this.weightFactor(n,m)
+   return wf>=2?120:wf<=0.5?40:80
+  }
+  if(id==='heavy-slam'||id==='heat-crash'){
+   const r=this.weightFactor(m,null)/this.weightFactor(n,m)
+   return r>=4?120:r>=2?100:r<=0.25?40:r<=0.5?60:80
+  }
   if(id==='return'||id==='frustration')return 80
   if(id==='magnitude')return 70
   if(id==='trump-card')return 60
@@ -899,7 +1011,7 @@ export class Match{
  }
  entryWeather(m,z,id,owner=null,battleAud=null){
   if(!z||this.tutorialScripted||this.gas(z))return
-  const kind=({'drizzle':'rain','drought':'sun','sand-stream':'sand','snow-warning':'snow'})[id]
+  const kind=({'drizzle':'rain','drought':'sun','orichalcum-pulse':'sun','sand-stream':'sand','snow-warning':'snow'})[id]
   if(kind&&kind!==z.weather&&!(kind==='snow'&&z.weather==='blizzard')){
    z.weatherOverride={kind,endsAt:this.time+this.g.field.weatherMs,sourceUid:m.uid};z.weather=kind
    const aud=battleAud??(owner&&this.observed(owner)?[owner.i]:[])
@@ -1513,7 +1625,7 @@ export class Match{
   m.max=m.stat.H
  }
  formSpec(base,key){
-  if(key==='zygarde-complete')return this.d.pokemonById.get('zygarde-complete')||base
+  if(key==='zygarde-complete'||key.startsWith('castform-'))return this.d.pokemonById.get(key)||base
   const f=BATTLE_FORMS[key]
   if(!f)return base
   return {
@@ -1546,6 +1658,36 @@ export class Match{
   m.spec=m.formBaseSpec
   m.formBaseSpec=null
   this.refresh(m)
+  return true
+ }
+ syncForecast(m,z,owner=null,battle=null,visible=false,battleAud=null,noteAud=null){
+  if(!m?.hp||this.combatAbility(m)!=='forecast')return false
+  const baseId=(m.formBaseSpec||m.spec).id
+  if(!baseId.startsWith('castform'))return false
+  const w=z?.weather
+  const targetId=w==='sun'?'castform-sunny':w==='rain'?'castform-rainy':(w==='snow'||w==='blizzard')?'castform-snowy':baseId
+  if(m.spec.id===targetId)return false
+  this.setBattleForm(m,targetId,owner,'')
+  this.revealAbility(battle,m,'forecast')
+  if(visible){
+   this.emitCallout({mon:m,owner,label:'기분파',category:'ability',scope:'battle',audience:battleAud})
+   this.note(m.spec.nameKo+'의 모습이 기분파로 변했다!',null,noteAud)
+  }
+  return true
+ }
+ syncMimicry(m,z,owner=null,battle=null,visible=false,battleAud=null,noteAud=null){
+  if(!m?.hp||this.combatAbility(m)!=='mimicry'||m.teraType)return false
+  const f=z?.field
+  const next=f==='electric'?['electric']:f==='grassy'?['grass']:f==='psychic'?['psychic']:f==='misty'?['fairy']:null
+  const cur=m.battleTemp?.typeOverride?.[0]||null
+  if((next?.[0]||null)===cur)return false
+  m.battleTemp??=this.freshBattleTemp()
+  m.battleTemp.typeOverride=next
+  this.revealAbility(battle,m,'mimicry')
+  if(visible){
+   this.emitCallout({mon:m,owner,label:'의태',category:'ability',scope:'battle',audience:battleAud})
+   this.note(m.spec.nameKo+'의 타입이 의태로 변했다!',null,noteAud)
+  }
   return true
  }
  syncHpForms(m,owner=null,inCombat=false){
@@ -2995,7 +3137,7 @@ export class Match{
   for(const m of [...f.players.flatMap(u=>u.team),...(f.wild?[f.wild]:[]),...(f.league?.team||[]),...(f.villain?.team||[])]){
    if(m.hp>0&&m.abilityId==='natural-cure'&&Object.keys(m.status||{}).length)m.status={}
    this.restoreBattlePp(m);this.resetBattleTemp(m);m.heldConsumedInBattle=false
-   if(m.spec.id==='aegislash-blade'||m.spec.id==='zygarde-complete'||m.spec.id==='terapagos-terastal'||m.spec.id==='terapagos-stellar'||(f.league&&m.spec.id==='palafin-hero')){
+   if(m.spec.id==='aegislash-blade'||m.spec.id.startsWith('castform-')||m.spec.id==='zygarde-complete'||m.spec.id==='terapagos-terastal'||m.spec.id==='terapagos-stellar'||(f.league&&m.spec.id==='palafin-hero')){
     if(m.spec.id==='palafin-hero')m.mightyUntil=null
     this.revertBattleForm(m)
    }
@@ -3064,7 +3206,13 @@ export class Match{
   if(!entries.length)return false
   const f=entries[0].p.fight
   for(const {p,m,prev} of entries){
-   if(prev&&prev!==m){this.onSwitchOut(prev,p,f.players.some(x=>this.observed(x)),f.players.filter(x=>this.observed(x)),f.players.map(x=>x.i));this.resetBattleTemp(prev);if(prev.spec.id==='aegislash-blade')this.revertBattleForm(prev)}
+   if(prev&&prev!==m){
+    this.onSwitchOut(prev,p,f.players.some(x=>this.observed(x)),f.players.filter(x=>this.observed(x)),f.players.map(x=>x.i))
+    this.resetBattleTemp(prev)
+    if(prev.spec.id==='aegislash-blade'||prev.spec.id.startsWith('castform-'))this.revertBattleForm(prev)
+    m.battleTemp??=this.freshBattleTemp()
+    m.battleTemp.switchedInThisTurn=true
+   }
    const i=p.team.indexOf(m)
    ;[p.team[0],p.team[i]]=[m,p.team[0]]
    f.activeUid[p.i]=m.uid
@@ -3128,19 +3276,162 @@ export class Match{
      this.emitCallout({mon:m,owner,label:lb,category:'ability',scope:'battle',audience:battleAud})
      this.note(m.spec.nameKo+'은(는) '+lb+'을(를) 뿜고 있다!',null,obsAud)
     }
-    if(['drizzle','drought','snow-warning','sand-stream'].includes(ab)){
+    if(['drizzle','drought','snow-warning','sand-stream','orichalcum-pulse'].includes(ab)){
      const b=this.round?this.finalBattle:(owner.fight||this.players.find(u=>u.fight)?.fight||null)
      this.revealAbility(b,m,ab)
      if(this.players.includes(owner))owner.fieldEntryKey=[z.id,m.uid,ab].join('/')
      this.entryWeather(m,z,ab,owner,battleAud)
     }
-    if(['electric-surge','grassy-surge','psychic-surge','misty-surge'].includes(ab)){
+    if(['electric-surge','grassy-surge','psychic-surge','misty-surge','hadron-engine'].includes(ab)){
      const b=this.round?this.finalBattle:(owner.fight||this.players.find(u=>u.fight)?.fight||null)
      this.revealAbility(b,m,ab)
      this.entryTerrain(m,z,ab,owner,battleAud)
     }
+    if(['sword-of-ruin','beads-of-ruin','tablets-of-ruin','vessel-of-ruin','fairy-aura','dark-aura','aura-break'].includes(ab)){
+     const b=this.round?this.finalBattle:(owner.fight||this.players.find(u=>u.fight)?.fight||null)
+     this.revealAbility(b,m,ab)
+     const lb=this.abilityLabel(ab)
+     this.emitCallout({mon:m,owner,label:lb,category:'ability',scope:'battle',audience:battleAud})
+     this.note(m.spec.nameKo+'의 '+lb+' 발동!',null,obsAud)
+    }
+    const entryBattle=this.round?this.finalBattle:(owner.fight||this.players.find(u=>u.fight)?.fight||null)
+    const entryFoes=active.filter(x=>x.m!==m&&x.owner!==owner&&x.m?.hp)
+    if(ab==='as-one-glastrier'||ab==='as-one-spectrier'){
+     this.revealAbility(entryBattle,m,ab)
+     this.emitCallout({mon:m,owner,label:'혼연일체',category:'ability',scope:'battle',audience:battleAud})
+     this.note(m.spec.nameKo+'은(는) 두 개의 특성을 지닌 혼연일체를 뿜고 있다!',null,obsAud)
+    }
+    if(ab==='pastel-veil'&&m.status?.poison){
+     delete m.status.poison
+     this.revealAbility(entryBattle,m,ab)
+     this.emitCallout({mon:m,owner,label:'파스텔베일',category:'ability',sfx:'heal',scope:'battle',audience:battleAud})
+     this.note(m.spec.nameKo+'은(는) 파스텔베일로 독을 회복했다!','heal',obsAud)
+    }
+    if(ab==='intrepid-sword'){
+     entryBattle&&(entryBattle.onceUsed??=new Set())
+     const k=m.uid+':intrepid-sword'
+     if(!entryBattle?.onceUsed?.has(k)){
+      entryBattle?.onceUsed?.add(k)
+      this.revealAbility(entryBattle,m,ab)
+      this.emitCallout({mon:m,owner,label:'불요의검',category:'ability',scope:'battle',audience:battleAud})
+      this.modifyStage(m,'A',1,true,obsAud,{battle:entryBattle,battleAud})
+     }
+    }
+    if(ab==='dauntless-shield'){
+     entryBattle&&(entryBattle.onceUsed??=new Set())
+     const k=m.uid+':dauntless-shield'
+     if(!entryBattle?.onceUsed?.has(k)){
+      entryBattle?.onceUsed?.add(k)
+      this.revealAbility(entryBattle,m,ab)
+      this.emitCallout({mon:m,owner,label:'불굴의방패',category:'ability',scope:'battle',audience:battleAud})
+      this.modifyStage(m,'B',1,true,obsAud,{battle:entryBattle,battleAud})
+     }
+    }
+    if(ab==='download'&&entryFoes.length){
+     const f0=entryFoes[0].m
+     const boostKey=this.effectiveStat(f0,'B')<this.effectiveStat(f0,'D')?'A':'C'
+     this.revealAbility(entryBattle,m,ab)
+     this.emitCallout({mon:m,owner,label:'다운로드',category:'ability',scope:'battle',audience:battleAud})
+     this.modifyStage(m,boostKey,1,true,obsAud,{battle:entryBattle,battleAud})
+    }
+    if(ab==='screen-cleaner'&&entryBattle?.sides){
+     let cleared=false
+     for(const side of Object.values(entryBattle.sides))if(side.walls){
+      if(side.walls.reflect||side.walls.lightScreen||side.walls.auroraVeil){cleared=true;side.walls.reflect=0;side.walls.lightScreen=0;side.walls.auroraVeil=0}
+     }
+     if(cleared){
+      this.revealAbility(entryBattle,m,ab)
+      this.emitCallout({mon:m,owner,label:'배리어프리',category:'ability',scope:'battle',audience:battleAud})
+      this.note(m.spec.nameKo+'의 배리어프리로 양 진영의 벽이 사라졌다!',null,obsAud)
+     }
+    }
+    if(ab==='supersweet-syrup'){
+     entryBattle&&(entryBattle.onceUsed??=new Set())
+     const k=m.uid+':supersweet-syrup'
+     if(!entryBattle?.onceUsed?.has(k)){
+      entryBattle?.onceUsed?.add(k)
+      this.revealAbility(entryBattle,m,ab)
+      this.emitCallout({mon:m,owner,label:'감미로운꿀',category:'ability',scope:'battle',audience:battleAud})
+      for(const foeActor of entryFoes)this.modifyStage(foeActor.m,'eva',-1,true,obsAud,{fromFoe:true,attacker:m,battle:entryBattle,battleAud,targetOwner:foeActor.owner})
+     }
+    }
+    if(ab==='curious-medicine'){
+     for(const x of active)if(x.m?.battleTemp)x.m.battleTemp.stages={atk:0,def:0,spa:0,spd:0,spe:0,acc:0,eva:0}
+     this.revealAbility(entryBattle,m,ab)
+     this.emitCallout({mon:m,owner,label:'기묘한약',category:'ability',scope:'battle',audience:battleAud})
+     this.note(m.spec.nameKo+'의 기묘한약으로 모든 능력 변화가 초기화되었다!',null,obsAud)
+    }
+    if(ab==='anticipation'&&entryFoes.length){
+     const danger=entryFoes.some(fa=>(fa.m.moves||[]).some(mv=>{const md=this.getMove(mv.id);return md&&(OHKO_MOVES.has(md.id)||(md.damageClass!=='status'&&this.versus(md.type,m)>1))}))
+     if(danger){
+      this.revealAbility(entryBattle,m,ab)
+      this.emitCallout({mon:m,owner,label:'위험예지',category:'ability',scope:'battle',audience:battleAud})
+      this.note(m.spec.nameKo+'은(는) 위험을 예지하고 몸을 떨었다!',null,obsAud)
+     }
+    }
+    if(ab==='forewarn'&&entryFoes.length){
+     let bestMove=null,bestPow=-1
+     for(const fa of entryFoes)for(const mv of fa.m.moves||[]){
+      const md=this.getMove(mv.id);if(!md)continue
+      const pwr=OHKO_MOVES.has(md.id)?160:md.damageClass==='status'?0:(md.power||80)
+      if(pwr>bestPow){bestPow=pwr;bestMove=md}
+     }
+     if(bestMove){
+      this.revealAbility(entryBattle,m,ab)
+      this.emitCallout({mon:m,owner,label:'예지몽',category:'ability',scope:'battle',audience:battleAud})
+      this.note(m.spec.nameKo+'의 예지몽! 상대의 '+bestMove.nameKo+'을(를) 읽어냈다!',null,obsAud)
+     }
+    }
+    if(ab==='trace'&&entryFoes.length){
+     const target=entryFoes.find(fa=>{const ta=this.combatAbility(fa.m);return ta&&!UNTRACEABLE_ABILITIES.has(ta)})
+     if(target){
+      const ta=this.combatAbility(target.m)
+      m.battleTemp??=this.freshBattleTemp()
+      m.battleTemp.abilityOverride=ta
+      this.revealAbility(entryBattle,m,ab)
+      this.emitCallout({mon:m,owner,label:'트레이스',category:'ability',scope:'battle',audience:battleAud})
+      this.note(m.spec.nameKo+'은(는) '+this.abilityLabel(ta)+'을(를) 트레이스했다!',null,obsAud)
+     }
+    }
+    if(ab==='supreme-overlord'){
+     const fa=this.faintedAllyCount(m,owner,entryBattle)
+     if(fa>0){
+      this.revealAbility(entryBattle,m,ab)
+      this.emitCallout({mon:m,owner,label:'총대장',category:'ability',scope:'battle',audience:battleAud})
+      this.note(m.spec.nameKo+'은(는) 쓰러진 동료 '+fa+'마리의 힘을 물려받았다!',null,obsAud)
+     }
+    }
+    if(ab==='slow-start'){
+     m.battleTemp??=this.freshBattleTemp()
+     m.battleTemp.slowStartTurns=5
+     this.revealAbility(entryBattle,m,ab)
+     this.emitCallout({mon:m,owner,label:'슬로스타트',category:'ability',scope:'battle',audience:battleAud})
+     this.note(m.spec.nameKo+'은(는) 상태가 좋지 않아 보인다! (5턴 공·스피드 반감)',null,obsAud)
+    }
+    if(ab==='imposter'&&entryFoes.length){
+     const target=entryFoes.find(fa=>fa.m?.hp&&!fa.m.battleTemp?.transformed)
+     if(target){
+      const t=target.m
+      const tAb=this.combatAbility(t)
+      m.battleTemp??=this.freshBattleTemp()
+      m.battleTemp.transformed={
+       spec:t.spec,
+       stat:{H:m.stat.H,A:t.stat.A,B:t.stat.B,C:t.stat.C,D:t.stat.D,S:t.stat.S},
+       types:[...this.activeTypes(t)],
+       moves:(t.moves||[]).map(s=>({id:s.id,pp:5,maxPp:5})),
+       abilityId:tAb
+      }
+      m.battleTemp.stages={...(t.battleTemp?.stages||{atk:0,def:0,spa:0,spd:0,spe:0,acc:0,eva:0})}
+      if(tAb&&tAb!=='imposter')m.battleTemp.abilityOverride=tAb
+      this.revealAbility(entryBattle,m,ab)
+      this.emitCallout({mon:m,owner,label:'괴짜',category:'ability',scope:'battle',audience:battleAud})
+      this.note(m.spec.nameKo+'은(는) '+t.spec.nameKo+'(으)로 변신했다!',null,obsAud)
+     }
+    }
+    if(ab==='forecast')this.syncForecast(m,z,owner,entryBattle,true,battleAud,obsAud)
+    if(ab==='mimicry')this.syncMimicry(m,z,owner,entryBattle,true,battleAud,obsAud)
     if(ab==='intimidate'){
-     const battle=this.round?this.finalBattle:(owner.fight||this.players.find(u=>u.fight)?.fight||null)
+     const battle=entryBattle
      this.revealAbility(battle,m,ab)
      this.emitCallout({mon:m,owner,label:'위협',category:'ability',scope:'battle',audience:battleAud})
      for(const foeActor of active){
@@ -3262,6 +3553,18 @@ export class Match{
   const [p,q]=f.players,w=f.wild,a=choices.get(p)
   let finisher=null
   if(w&&didThrow&&!caught&&this.observed(p))this.note('볼에서 빠져나왔다!','cancel',p)
+  if(w&&didThrow&&!caught&&!f.ballFetched&&a?.id){
+   const lead=this.activeMon(p)
+   if(lead?.hp>0&&this.combatAbility(lead,w)==='ball-fetch'&&!this.effectiveHeld(lead)){
+    f.ballFetched=true
+    this.add(p,a.id,true)
+    this.revealAbility(f,lead,'ball-fetch')
+    if(this.observed(p)){
+     this.emitCallout({mon:lead,owner:p,label:'볼줍기',category:'ability',scope:'battle',audience:[p.i]})
+     this.note(lead.spec.nameKo+'이(가) 볼줍기로 '+(this.d.itemsById.get(a.id)?.nameKo||a.id)+'을(를) 주워왔다!','loot',p)
+    }
+   }
+  }
   if(!caught){
    const left=this.activeMon(p),right=w||this.activeMon(q)
    const pairs=[[left,p],[right,q]],pair=[[left,right,p,q,a],[right,left,q,p,q?choices.get(q):{kind:'attack'}]]
@@ -3423,8 +3726,14 @@ export class Match{
   }
  }
  effect(m){return this.d.itemsById.get(this.effectiveHeld(m))?.effect||{}}
- activeTypes(m){if(m.teraType)return [m.teraType];if(m.battleTemp?.typeOverride?.length)return m.battleTemp.typeOverride;return m.spec.types}
- initiative(m,z=null,owner=null){return this.speed(m,z,owner)+(this.effectiveHeld(m)==='quick-claw'&&this.random()<.2?100000:0)}
+ activeTypes(m){if(m.teraType)return [m.teraType];if(m.battleTemp?.typeOverride?.length)return m.battleTemp.typeOverride;if(m.battleTemp?.transformed?.types?.length)return m.battleTemp.transformed.types;return m.spec.types}
+ initiative(m,z=null,owner=null){
+  const ab=this.combatAbility(m)
+  const tr=z?.room==='trick-room'
+  if(ab==='stall')return tr?1e7:-1e7
+  const quick=(this.effectiveHeld(m)==='quick-claw'&&this.random()<.2)||(ab==='quick-draw'&&this.random()<.3)
+  return this.speed(m,z,owner)+(quick?(tr?-100000:100000):0)
+ }
  speed(m,z=null,owner=null){
   let s=this.stat(m,'S')*(m.status.paralysis?.5:1)*this.stageMult(m.battleTemp?.stages?.spe||0)
   const ab=this.combatAbility(m)
@@ -3451,15 +3760,23 @@ export class Match{
  stat(m,key){
   const e=this.effect(m)
   const boost=e.stats?.includes(key)&&(!e.species||e.species.includes(m.spec.dex))&&(!e.requiresEvolutionEdge||this.d.evolutionsByFrom.has(m.spec.id))
-  let v=m.stat[key]*(boost?e.multiplier:1)
+  const rawStat=(key!=='H'&&m.battleTemp?.transformed?.stat?.[key])?m.battleTemp.transformed.stat[key]:m.stat[key]
+  let v=rawStat*(boost?e.multiplier:1)
   const ab=this.combatAbility(m)
   const hasMajor=Object.keys(m.status||{}).some(k=>k!=='flinch'&&k!=='confusion')
   if(key==='A'&&(ab==='huge-power'||ab==='pure-power'))v*=2
   if(key==='A'&&ab==='hustle')v*=1.5
   if(key==='A'&&ab==='guts'&&hasMajor)v*=1.5
   if(key==='B'&&ab==='marvel-scale'&&hasMajor)v*=1.5
-  const reg=this.players.find(p=>p.team.includes(m))?.region
+  const reg=this.players.find(p=>p.team.includes(m))?.region||m.region
+  if(key==='A'&&ab==='orichalcum-pulse'&&reg?.weather==='sun')v*=1.33
+  if(key==='C'&&ab==='hadron-engine'&&reg?.field==='electric')v*=1.33
   if(key==='C'&&ab==='solar-power'&&reg?.weather==='sun')v*=1.5
+  if(key==='B'&&ab==='grass-pelt'&&reg?.field==='grassy')v*=1.5
+  if((key==='A'||key==='D')&&ab==='flower-gift'&&reg?.weather==='sun')v*=1.5
+  if((key==='A'||key==='S')&&ab==='slow-start'&&(m.battleTemp?.slowStartTurns||0)>0)v*=0.5
+  if((key==='A'||key==='C')&&ab==='defeatist'&&m.hp<=m.max*0.5)v*=0.5
+  if(key==='A'&&ab==='gorilla-tactics')v*=1.5
   if(key!=='S'&&((ab==='protosynthesis'&&reg?.weather==='sun')||(ab==='quark-drive'&&reg?.field==='electric'))&&this.highestCombatStat(m)===key)v*=1.3
   return v
  }
@@ -3558,8 +3875,8 @@ export class Match{
    this.hit(raid.mon,lead,p.region,null,p,false,this.observed(p),Math.max(20,Math.round(this.basePower()*.7)),raidBossSlot)
   }
   this.restoreBattlePp(lead);this.resetBattleTemp(lead);lead.heldConsumedInBattle=false;this.restoreBattlePp(raid.mon);this.resetBattleTemp(raid.mon);raid.mon.heldConsumedInBattle=false
-  if(lead.spec.id==='aegislash-blade')this.revertBattleForm(lead)
-  if(raid.mon.spec.id==='aegislash-blade')this.revertBattleForm(raid.mon)
+  if(lead.spec.id==='aegislash-blade'||lead.spec.id.startsWith('castform-'))this.revertBattleForm(lead)
+  if(raid.mon.spec.id==='aegislash-blade'||raid.mon.spec.id.startsWith('castform-'))this.revertBattleForm(raid.mon)
   this.finishExchangeForms([[lead,p],[raid.mon,null]],false)
   if(raid.mon.hp<=0){
    const evCfg=this.d.rules.growth?.effortValues?.multipliers||{wild:4,trainer:8,boss:12}
@@ -3717,8 +4034,10 @@ export class Match{
    const nIdx=lg.team.indexOf(npcDecision.m),prevNpcSpec=preRight?.spec
    this.onSwitchOut(preRight,null,this.observed(p),[p],[p.i])
    this.resetBattleTemp(preRight)
-   if(preRight.spec.id==='aegislash-blade')this.revertBattleForm(preRight)
+   if(preRight.spec.id==='aegislash-blade'||preRight.spec.id.startsWith('castform-'))this.revertBattleForm(preRight)
    ;[lg.team[0],lg.team[nIdx]]=[lg.team[nIdx],lg.team[0]]
+   lg.team[0].battleTemp??=this.freshBattleTemp()
+   lg.team[0].battleTemp.switchedInThisTurn=true
    f.npcLastSwitchTurn=f.sequence
    this.applyEntryHazards(f,null,lg.team[0],this.observed(p))
    this.leagueEntries(p,lg,[lg])
@@ -3729,8 +4048,10 @@ export class Match{
   }
   if(c.kind==='switch'&&c.m?.hp&&p.team.includes(c.m)&&c.m!==p.team[0]&&!p.team[0]?.status?.trap){
    const idx=p.team.indexOf(c.m),prevMon=p.team[0],prevSpec=prevMon?.spec
-   if(prevMon){this.onSwitchOut(prevMon,p,this.observed(p),[p],[p.i]);this.resetBattleTemp(prevMon);if(prevMon.spec.id==='aegislash-blade')this.revertBattleForm(prevMon)}
+   if(prevMon){this.onSwitchOut(prevMon,p,this.observed(p),[p],[p.i]);this.resetBattleTemp(prevMon);if(prevMon.spec.id==='aegislash-blade'||prevMon.spec.id.startsWith('castform-'))this.revertBattleForm(prevMon)}
    ;[p.team[0],p.team[idx]]=[p.team[idx],p.team[0]]
+   c.m.battleTemp??=this.freshBattleTemp()
+   c.m.battleTemp.switchedInThisTurn=true
    this.prepareSwitchedForm(p,c.m)
    this.applyEntryHazards(f,p,c.m,this.observed(p))
    this.leagueEntries(p,lg,[p])
@@ -3867,12 +4188,12 @@ export class Match{
     :owner?.fight
      ?(owner.fight.wild?[owner.fight.wild]:owner.fight.league?.team?.[0]?[owner.fight.league.team[0]]:owner.fight.players.filter(q=>q!==owner).map(q=>this.activeMon(q)).filter(Boolean))
      :this.players.filter(p=>p.fight&&(p.fight.wild===m||p.fight.league?.team.includes(m))).map(p=>this.activeMon(p)).filter(Boolean)
-   if(foes.some(f=>this.combatAbility(f)==='unnerve'))return
+   if(foes.some(f=>['unnerve','as-one-glastrier','as-one-spectrier'].includes(this.combatAbility(f))))return
   }
   const itemMeta=this.d.itemsById.get(id)
   const healThresh=id.endsWith('-berry')&&this.combatAbility(m)==='gluttony'?Math.max(e.threshold||0,.5):(e.threshold||0)
   if(e.kind==='autoHeal'&&m.hp<=m.max*healThresh){
-   m.hp=Math.min(m.max,m.hp+Math.floor((e.hp||ratio(m,e.hpRatio))*(this.battleAbility(m)==='ripen'?1.5:1)));this.consumeHeldInCombat(m,inCombat);if(!inCombat)this.berryConsumed(m,id)
+   m.hp=Math.min(m.max,m.hp+Math.floor((e.hp||ratio(m,e.hpRatio))*(this.battleAbility(m)==='ripen'?1.5:1)));this.consumeHeldInCombat(m,inCombat);if(inCombat&&id.endsWith('-berry')&&this.combatAbility(m)==='cud-chew'){m.battleTemp??=this.freshBattleTemp();m.battleTemp.cudChewBerry=id;m.battleTemp.cudChewPending=2};if(!inCombat)this.berryConsumed(m,id)
    if(inCombat&&itemMeta){
     const aud=this.battleAudienceFor(owner,null)
     this.emitCallout({mon:m,owner,label:itemMeta.nameKo,category:'item',icon:itemMeta.icon,sfx:'heal',scope:'battle',audience:aud})
@@ -3881,7 +4202,7 @@ export class Match{
    this.syncHpForms(m)
   }
   if(e.kind==='autoCure'&&Object.keys(m.status).some(s=>e.cures.includes(s)||e.cures.includes(this.d.rules.statuses[s].slot))){
-   this.cure(m,e.cures);this.consumeHeldInCombat(m,inCombat);if(!inCombat)this.berryConsumed(m,id)
+   this.cure(m,e.cures);this.consumeHeldInCombat(m,inCombat);if(inCombat&&id.endsWith('-berry')&&this.combatAbility(m)==='cud-chew'){m.battleTemp??=this.freshBattleTemp();m.battleTemp.cudChewBerry=id;m.battleTemp.cudChewPending=2};if(!inCombat)this.berryConsumed(m,id)
    if(inCombat&&itemMeta){
     const aud=this.battleAudienceFor(owner,null)
     this.emitCallout({mon:m,owner,label:itemMeta.nameKo,category:'item',icon:itemMeta.icon,sfx:'heal',scope:'battle',audience:aud})
@@ -3903,6 +4224,16 @@ export class Match{
   const owner=this.players.find(p=>p.team.includes(m))||null
   const inCombat=!!(this.round||owner?.fight||(!owner&&this.players.some(p=>p.fight&&(p.fight.wild===m||p.fight.league?.team.includes(m)||p.fight.villain?.team.includes(m))))||(this.gmaxRaid?.mon===m))
   this.syncHpForms(m,owner,inCombat)
+  if(wasAlive&&!m.hp&&inCombat){
+   for(const foe of this.activeBattleFoes(m,null)){
+    if(this.combatAbility(foe.m)==='soul-heart'){
+     const aud=this.battleAudienceFor(foe.owner,owner)
+     const noteAud=this.round?null:(foe.owner&&this.players.includes(foe.owner)&&this.observed(foe.owner)?[foe.owner]:null)
+     this.emitCallout({mon:foe.m,owner:foe.owner,label:'소울하트',category:'ability',scope:'battle',audience:aud})
+     this.modifyStage(foe.m,'C',1,!!noteAud,noteAud)
+    }
+   }
+  }
  }
  grounded(m,foe=null){
   const ab=this.combatAbility(m,foe)
@@ -3947,27 +4278,62 @@ export class Match{
    this.balance2Hit?.('blocked',m,n,owner,other,m.moves?.[slot]?.id??null,null,0,0,false,'confusion')
    return
   }
+  if(!hitOpts.bounced&&m.battleTemp.infatuatedBy===n.uid&&this.combatAbility(m)!=='oblivious'&&this.random()<.5){
+   const text=m.spec.nameKo+'은(는) 헤롱헤롱해서 기술을 쓰지 못했다!'
+   if(visible){
+    this.scenes.push({kind:'statusBlock',status:'infatuation',text,uid:m.uid,spec:m.spec,near:owner===this.me||other!==this.me&&owner?.i<other?.i,audience:this.round?this.players.map(x=>x.i):[owner?.i,other?.i].filter(x=>x!=null)})
+    this.note(text,null,this.round?null:[owner,other].filter(u=>this.observed(u)))
+   }
+   this.balance2Hit?.('blocked',m,n,owner,other,m.moves?.[slot]?.id??null,null,0,0,false,'infatuation')
+   return
+  }
+  if(!hitOpts.bounced&&!hitOpts.danced&&this.combatAbility(m,n)==='truant'){
+   if(m.battleTemp.truantLoaf){
+    m.battleTemp.truantLoaf=false
+    const text=m.spec.nameKo+'은(는) 게으름을 피우고 있다!'
+    if(visible){
+     const tAud=this.round?this.players.map(x=>x.i):[owner?.i,other?.i].filter(x=>x!=null)
+     this.emitCallout({mon:m,owner:ownerIsReal?owner:null,label:'게으름',category:'ability',scope:'battle',audience:tAud})
+     this.scenes.push({kind:'statusBlock',status:'truant',text,uid:m.uid,spec:m.spec,near:owner===this.me||other!==this.me&&owner?.i<other?.i,audience:tAud})
+     this.note(text,null,this.round?null:[owner,other].filter(u=>this.observed(u)))
+    }
+    this.balance2Hit?.('blocked',m,n,owner,other,m.moves?.[slot]?.id??null,null,0,0,false,'truant')
+    return
+   }
+   m.battleTemp.truantLoaf=true
+  }
   const resolvedMove=hitOpts.bouncedMove?{slotObj:null,move:hitOpts.bouncedMove}:this.resolveAttackMove(m,slot)
   const {slotObj,move}=resolvedMove
   this.balance2Hit?.('attempt',m,n,owner,other,move.id,move.type,0,0,false,hitOpts.bounced?'bounce':null)
   if(!hitOpts.bounced&&battle)this.revealMove(battle,m,move.id)
   const atkAbInit=this.combatAbility(m,n)
   let atkAb=atkAbInit
-  const defAb=this.combatAbility(n,m)
-  const bypassDefAb=this.hasMoldBreaker(m)
+  let defAb=this.combatAbility(n,m)
+  const isStatus=move.damageClass==='status'
+  const myceliumBypass=isStatus&&atkAb==='mycelium-might'
+  const bypassDefAb=this.hasMoldBreaker(m)||myceliumBypass
   const ppCost=(!hitOpts.bounced&&defAb==='pressure'&&move.targetId!==7&&move.id!=='struggle')?2:1
   if(slotObj)slotObj.pp=Math.max(0,(slotObj.pp||0)-ppCost)
-  const isStatus=move.damageClass==='status'
   const isPhys=move.damageClass==='physical'
   const isStruggle=move.id==='struggle'
   const isOhko=OHKO_MOVES.has(move.id)
   const atkHeld=this.effectiveHeld(m)
   const defHeld=this.effectiveHeld(n)
   const inCombat=!!(battle||this.gmaxRaid?.mon===n||this.gmaxRaid?.mon===m)
-  if(!hitOpts.bounced){
+  if(!hitOpts.bounced&&!hitOpts.danced){
    m.battleTemp.lastUsedMoveId=move.id
-   if(CHOICE_ITEMS.has(atkHeld)&&!isStruggle&&!m.battleTemp.choiceLockedMoveId){
+   if((CHOICE_ITEMS.has(atkHeld)||atkAb==='gorilla-tactics')&&!isStruggle&&!m.battleTemp.choiceLockedMoveId){
     m.battleTemp.choiceLockedMoveId=move.id
+   }
+  }
+  const triggerDancer=()=>{
+   if(!hitOpts.danced&&!hitOpts.bounced&&DANCE_MOVES.has(move.id)&&n.hp>0&&defAb==='dancer'){
+    this.revealAbility(battle,n,'dancer')
+    if(visible){
+     this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'무희',category:'ability',scope:'battle',audience:aud})
+     this.note(n.spec.nameKo+'의 무희 발동! '+move.nameKo+'을(를) 따라 췄다!',null,noteAud)
+    }
+    this.hit(n,m,z,other,owner,false,visible,basePower,undefined,{danced:true,bouncedMove:move})
    }
   }
   const aud=this.round?this.players.map(x=>x.i):[owner?.i,other?.i].filter(x=>x!=null)
@@ -4004,9 +4370,17 @@ export class Match{
   // Effective move type (Aerilate / Dragonize)
   let moveType=move.type
   let typeConvertBoost=1
-  if(!isStatus&&!isStruggle&&moveType==='normal'){
-   if(atkAb==='aerilate'){moveType='flying';typeConvertBoost=1.2}
-   else if(atkAb==='dragonize'){moveType='dragon';typeConvertBoost=1.2}
+  if(!isStatus&&!isStruggle){
+   if(move.id==='aura-wheel'&&atkAb==='hunger-switch'){moveType=m.battleTemp?.hangryMode?'dark':'electric'}
+   else if(atkAb==='normalize'){moveType='normal';typeConvertBoost=1.2}
+   else if(atkAb==='liquid-voice'&&SOUND_MOVES.has(move.id)){moveType='water'}
+   else if(moveType==='normal'){
+    if(atkAb==='aerilate'){moveType='flying';typeConvertBoost=1.2}
+    else if(atkAb==='dragonize'){moveType='dragon';typeConvertBoost=1.2}
+    else if(atkAb==='pixilate'){moveType='fairy';typeConvertBoost=1.2}
+    else if(atkAb==='refrigerate'){moveType='ice';typeConvertBoost=1.2}
+    else if(atkAb==='galvanize'){moveType='electric';typeConvertBoost=1.2}
+   }
   }
   const effPrio=this.effectiveMovePriority(m,move,ownerIsReal?owner:null)
   const isSelfTarget=move.targetId===7||move.targetId===4||move.targetId===13||move.targetId===15
@@ -4016,6 +4390,19 @@ export class Match{
     const moveSeed=((this.time/100|0)*31+(m.uid||0)*17+(n.uid||0)*13)>>>0
     this.scenes.push({kind:'hit',basePower:this.effectiveMovePower(move),moveId:move.id,moveName:move.nameKo,moveType,moveClass:move.damageClass,missed:false,isCrit:false,effectiveness:0,hits:0,from:m,to:n,activeTypes:[moveType==='typeless'?'normal':moveType],moveSeed,near,fromHp:m.hp,before:n.hp,after:n.hp,attacker:owner?.name,defender:other?.name,attackingSeat:owner?.i,audience:aud})
     this.note(n.spec.nameKo+'은(는) 사이코필드로 선제공격('+move.nameKo+')을 막았다!',null,noteAud)
+   }
+   this.balance2Hit?.('immune',m,n,owner,other,move.id,moveType)
+   return
+  }
+  // Dazzling / Queenly Majesty / Armor Tail block positive-priority attacks
+  if(!isStatus&&!isSelfTarget&&effPrio>0&&!bypassDefAb&&['dazzling','queenly-majesty','armor-tail'].includes(defAb)){
+   this.revealAbility(battle,n,defAb)
+   const lb=this.abilityLabel(defAb)
+   if(visible){
+    const moveSeed=((this.time/100|0)*31+(m.uid||0)*17+(n.uid||0)*13)>>>0
+    this.scenes.push({kind:'hit',basePower:this.effectiveMovePower(move),moveId:move.id,moveName:move.nameKo,moveType,moveClass:move.damageClass,missed:false,isCrit:false,effectiveness:0,hits:0,from:m,to:n,activeTypes:[moveType==='typeless'?'normal':moveType],moveSeed,near,fromHp:m.hp,before:n.hp,after:n.hp,attacker:owner?.name,defender:other?.name,attackingSeat:owner?.i,audience:aud})
+    this.emitCallout({mon:n,owner:otherIsReal?other:null,label:lb,category:'ability',scope:'battle',audience:aud})
+    this.note(n.spec.nameKo+'은(는) '+lb+'으로 선제공격('+move.nameKo+')을 막았다!',null,noteAud)
    }
    this.balance2Hit?.('immune',m,n,owner,other,move.id,moveType)
    return
@@ -4060,11 +4447,22 @@ export class Match{
     return this.hit(n,m,z,other,owner,first,visible,basePower,undefined,{bounced:true,bouncedMove:move})
    }
   }
-  // Soundproof / Powder immunities
+  // Soundproof / Wind Rider / Powder immunities
   if(!isSelfTarget&&move.id!=='perish-song'&&SOUND_MOVES.has(move.id)&&defAb==='soundproof'&&!bypassDefAb){
    this.revealAbility(battle,n,'soundproof')
    if(visible)this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'방음',category:'ability',scope:'battle',audience:aud})
    emitFail(n.spec.nameKo+'은(는) 방음 특성으로 '+move.nameKo+'을(를) 막았다!')
+   return
+  }
+  if(!isSelfTarget&&WIND_MOVES.has(move.id)&&defAb==='wind-rider'&&!bypassDefAb){
+   this.revealAbility(battle,n,'wind-rider')
+   this.balance2Hit?.('immune',m,n,owner,other,move.id,moveType)
+   if(visible){
+    this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'바람타기',category:'ability',scope:'battle',audience:aud})
+    emitStatusScene(false)
+    this.note(n.spec.nameKo+'은(는) 바람타기로 '+move.nameKo+'을(를) 무효화했다!',null,noteAud)
+   }
+   this.modifyStage(n,'A',1,visible,noteAud)
    return
   }
   if(!isSelfTarget&&POWDER_MOVES.has(move.id)&&(this.activeTypes(n).includes('grass')||defHeld==='safety-goggles'||(defAb==='overcoat'&&!bypassDefAb))){
@@ -4122,10 +4520,13 @@ export class Match{
    return !n.hp
   }
   if(!isStruggle&&!isSelfTarget&&!noGuard&&move.accuracy!==null){
-   const diff=(m.battleTemp?.stages?.acc||0)-(n.battleTemp?.stages?.eva||0)
+   const diff=atkAb==='minds-eye'?(m.battleTemp?.stages?.acc||0)-Math.min(0,n.battleTemp?.stages?.eva||0):(m.battleTemp?.stages?.acc||0)-(n.battleTemp?.stages?.eva||0)
    let hitChance=(move.accuracy/100)*this.accStageMult(diff)
    if(atkAb==='compound-eyes')hitChance*=1.3
+   if(atkAb==='victory-star')hitChance*=1.1
    if(atkAb==='hustle'&&isPhys)hitChance*=0.8
+   if(!isSelfTarget&&defAb==='tangled-feet'&&!bypassDefAb&&n.status?.confusion)hitChance*=0.5
+   if(isStatus&&!isSelfTarget&&defAb==='wonder-skin'&&!bypassDefAb)hitChance=Math.min(hitChance,0.5)
    hitChance=clamp(hitChance,.01,1)
    if(this.random()>=hitChance){
     if(visible){
@@ -4159,6 +4560,12 @@ export class Match{
   }
   // Status moves (Stage 3 + Stage 5 tactical moves)
   if(isStatus){
+   if((move.targetId===9||move.targetId===10||move.targetId===11)&&defAb==='good-as-gold'&&!bypassDefAb){
+    this.revealAbility(battle,n,'good-as-gold')
+    if(visible)this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'황금몸',category:'ability',scope:'battle',audience:aud})
+    emitFail(n.spec.nameKo+'의 황금몸으로 '+move.nameKo+'이(가) 효과가 없었다!')
+    return
+   }
    this.balance2Hit?.('status',m,n,owner,other,move.id,moveType)
    emitStatusScene(false)
    if(visible)this.note(m.spec.nameKo+'의 '+move.nameKo+'!',null,noteAud)
@@ -4198,6 +4605,18 @@ export class Match{
    }
    if(mid==='tailwind'){
     if(aSide){aSide.tailwind=4;if(visible)this.note(m.spec.nameKo+' 진영에 순풍이 불기 시작했다! (4턴)',null,noteAud)}
+    if(atkAb==='wind-rider'){
+     this.revealAbility(battle,m,'wind-rider')
+     if(visible)this.emitCallout({mon:m,owner:ownerIsReal?owner:null,label:'바람타기',category:'ability',scope:'battle',audience:aud})
+     this.modifyStage(m,'A',1,visible,noteAud)
+    }else if(atkAb==='wind-power'){
+     m.battleTemp.charged=true
+     this.revealAbility(battle,m,'wind-power')
+     if(visible){
+      this.emitCallout({mon:m,owner:ownerIsReal?owner:null,label:'풍력발전',category:'ability',scope:'battle',audience:aud})
+      this.note(m.spec.nameKo+'은(는) 충전 상태가 되었다!',null,noteAud)
+     }
+    }
     return
    }
    if(mid==='safeguard'||mid==='mist'||mid==='lucky-chant'){
@@ -4252,6 +4671,11 @@ export class Match{
     return
    }
    if(mid==='whirlwind'||mid==='roar'){
+    if(!bypassDefAb&&(defAb==='guard-dog'||defAb==='suction-cups')){
+     const lb=this.abilityLabel(defAb)
+     if(visible){this.emitCallout({mon:n,owner:otherIsReal?other:null,label:lb,category:'ability',scope:'battle',audience:aud});this.note(n.spec.nameKo+'은(는) '+lb+'으로 버텨냈다!',null,noteAud)}
+     return
+    }
     if(this.round||battle?.wild?.event||battle?.wild?.ub||battle?.wild?.sycamore||this.gmaxRaid?.mon===n){
      if(visible)this.note('이 상대는 날려보낼 수 없다!',null,noteAud)
      return
@@ -4264,6 +4688,8 @@ export class Match{
       else{
        const idx=other.team.indexOf(next)
        ;[other.team[0],other.team[idx]]=[other.team[idx],other.team[0]]
+       next.battleTemp??=this.freshBattleTemp()
+       next.battleTemp.switchedInThisTurn=true
        this.applyEntryHazards(battle,other,next,visible)
       }
       if(visible)this.note(n.spec.nameKo+'은(는) '+move.nameKo+'에 밀려 강제 교체되었다!',null,noteAud)
@@ -4276,6 +4702,8 @@ export class Match{
       const next=this.pick(pool)
       const idx=battle.league.team.indexOf(next)
       ;[battle.league.team[0],battle.league.team[idx]]=[battle.league.team[idx],battle.league.team[0]]
+      next.battleTemp??=this.freshBattleTemp()
+      next.battleTemp.switchedInThisTurn=true
       this.applyEntryHazards(battle,null,next,visible)
       if(visible)this.note(n.spec.nameKo+'은(는) '+move.nameKo+'에 밀려 강제 교체되었다!',null,noteAud)
      }else if(visible)this.note('교체할 포켓몬이 없어 효과가 없었다!',null,noteAud)
@@ -4362,12 +4790,13 @@ export class Match{
     if(eff.cureSelf)m.status={}
     if(eff.crit){m.battleTemp.critStage=Math.min(3,(m.battleTemp.critStage||0)+eff.crit);if(visible)this.note(m.spec.nameKo+'의 급소율이 올라갔다!','stat_up',noteAud)}
     if(eff.self)for(const [k,d] of Object.entries(eff.self))this.modifyStage(m,k,d,visible,noteAud)
-    if(eff.target&&n.hp)for(const [k,d] of Object.entries(eff.target))this.modifyStage(n,k,d,visible,noteAud,{fromFoe:true,attacker:m,battle,targetOwner:otherIsReal?other:null,infiltrator:atkAb==='infiltrator'})
-    if(eff.status&&n.hp)this.applyStatus(n,eff.status,z,otherIsReal?other:null,ownerIsReal?owner:null,{fromFoe:true,attacker:m,battle,infiltrator:atkAb==='infiltrator'})
+    if(eff.target&&n.hp)for(const [k,d] of Object.entries(eff.target))this.modifyStage(n,k,d,visible,noteAud,{fromFoe:true,attacker:m,battle,targetOwner:otherIsReal?other:null,infiltrator:atkAb==='infiltrator',bypassAb:myceliumBypass})
+    if(eff.status&&n.hp)this.applyStatus(n,eff.status,z,otherIsReal?other:null,ownerIsReal?owner:null,{fromFoe:true,attacker:m,battle,infiltrator:atkAb==='infiltrator',bypassAb:myceliumBypass})
     if(eff.selfKo)this.damage(m,m.hp)
    }else if(visible){
     this.note(move.nameKo+'의 효과는 준비 중이다.',null,noteAud)
    }
+   triggerDancer()
    return
   }
   // Attacking moves blocked by King's Shield
@@ -4428,7 +4857,7 @@ export class Match{
   }
   // Attacking moves: single move, NO type-split, 1.2x STAB (Adaptability 1.35x)
   let v=isStruggle?1:this.versus(moveType,n)
-  if(!isStruggle&&atkAb==='scrappy'&&(moveType==='normal'||moveType==='fighting')&&this.activeTypes(n).includes('ghost')){
+  if(!isStruggle&&(atkAb==='scrappy'||atkAb==='minds-eye')&&(moveType==='normal'||moveType==='fighting')&&this.activeTypes(n).includes('ghost')){
    v=this.activeTypes(n).filter(t=>t!=='ghost').reduce((acc,t)=>acc*this.d.typesById.get(moveType).versus[t],1)
   }
   // Delta Stream neutralizes Flying weaknesses while active
@@ -4440,6 +4869,17 @@ export class Match{
   const weather=this.d.rules.weather.definitions[effectiveWeather]
   const field=this.d.rules.fields[z.field]
   const boost=this.effect(m),guard=this.effect(n)
+  if(!isStruggle&&moveType!=='typeless'&&!bypassDefAb&&defAb==='wonder-guard'&&v<=1){
+   this.revealAbility(battle,n,'wonder-guard')
+   if(visible){
+    const moveSeed=((this.time/100|0)*31+(m.uid||0)*17+(n.uid||0)*13+before*7)>>>0
+    this.scenes.push({kind:'hit',basePower:this.effectiveMovePower(move),moveId:move.id,moveName:move.nameKo,moveType,moveClass:move.damageClass,missed:false,isCrit:false,effectiveness:0,hits:0,from:m,to:n,activeTypes:[moveType],moveSeed,near,fromHp:m.hp,before,after:before,attacker:owner?.name,defender:other?.name,attackingSeat:owner?.i,audience:aud})
+    this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'불가사의부적',category:'ability',scope:'battle',audience:aud})
+    this.note(n.spec.nameKo+'의 불가사의부적으로 '+move.nameKo+'이(가) 효과가 없었다!',null,noteAud)
+   }
+   this.balance2Hit?.('immune',m,n,owner,other,move.id,moveType)
+   return
+  }
   if(!isStruggle&&(v===0||moveType===guard.immuneTo)){
    if(moveType===guard.immuneTo&&defHeld)this.revealHeld(battle,n,defHeld)
    if(visible){
@@ -4477,6 +4917,14 @@ export class Match{
   let actualHits=0
   let totalDealt=0
   let anyCrit=false
+  if((move.id==='surf'||move.id==='dive')&&atkAb==='gulp-missile'&&m.hp>0&&!m.battleTemp.gulpForm){
+   m.battleTemp.gulpForm=m.hp>m.max/2?'gulping':'gorging'
+   this.revealAbility(battle,m,'gulp-missile')
+   if(visible){
+    this.emitCallout({mon:m,owner:ownerIsReal?owner:null,label:'그대로꿀꺽미사일',category:'ability',scope:'battle',audience:aud})
+    this.note(m.spec.nameKo+'은(는) '+(m.battleTemp.gulpForm==='gulping'?'찌로코다를':'피카츄를')+' 물었다!',null,noteAud)
+   }
+  }
   const targetDestinyBond=!!n.battleTemp?.destinyBond
   for(let hitIdx=0;hitIdx<plannedHits&&m.hp>0&&n.hp>0;hitIdx++){
    if(hitIdx>0&&mh?.min===1&&mh?.max===10&&!noGuard&&move.accuracy!==null){
@@ -4497,8 +4945,12 @@ export class Match{
     hitCrit=this.random()<this.critChance(m,n,move,otherIsReal?other:null,battle)
     if(hitCrit)anyCrit=true
     const atkKey=isPhys?'A':'C',defKey=isPhys?'B':'D'
-    const attack=this.effectiveStat(m,atkKey,{ignoreNeg:hitCrit||(defAb==='unaware'&&!bypassDefAb),ignorePos:defAb==='unaware'&&!bypassDefAb})
+    let attack=this.effectiveStat(m,atkKey,{ignoreNeg:hitCrit||(defAb==='unaware'&&!bypassDefAb),ignorePos:defAb==='unaware'&&!bypassDefAb})
     let defense=this.effectiveStat(n,defKey,{ignorePos:hitCrit||atkAb==='unaware',ignoreNeg:atkAb==='unaware'})
+    if(isPhys&&defAb==='tablets-of-ruin'&&atkAb!=='tablets-of-ruin')attack*=0.75
+    if(!isPhys&&defAb==='vessel-of-ruin'&&atkAb!=='vessel-of-ruin')attack*=0.75
+    if(isPhys&&atkAb==='sword-of-ruin'&&defAb!=='sword-of-ruin')defense*=0.75
+    if(!isPhys&&atkAb==='beads-of-ruin'&&defAb!=='beads-of-ruin')defense*=0.75
     for(const t of this.activeTypes(n))defense*=weather.defense?.[t]?.[defKey]||1
     let effPower=this.computeMoveBasePower(m,n,move,owner)
     if(atkAb==='technician'&&effPower<=60)effPower=Math.floor(effPower*1.5)
@@ -4529,9 +4981,37 @@ export class Match{
     if(sheerForceActive)single*=1.3
     if(atkAb==='tinted-lens'&&v<1)single*=2
     if(atkAb==='sand-force'&&effectiveWeather==='sand'&&['rock','ground','steel'].includes(moveType))single*=1.3
+    if((atkAb==='steelworker'||atkAb==='steely-spirit')&&moveType==='steel')single*=1.5
+    if(atkAb==='rocky-payload'&&moveType==='rock')single*=1.5
+    if(atkAb==='dragons-maw'&&moveType==='dragon')single*=1.5
+    if(atkAb==='transistor'&&moveType==='electric')single*=1.3
+    if(atkAb==='water-bubble'&&moveType==='water')single*=2
+    if(atkAb==='punk-rock'&&SOUND_MOVES.has(move.id))single*=1.3
+    if(atkAb==='neuroforce'&&v>1)single*=1.25
+    if(atkAb==='toxic-boost'&&isPhys&&m.status.poison)single*=1.5
+    if(atkAb==='flare-boost'&&!isPhys&&m.status.burn)single*=1.5
+    if(atkAb==='supreme-overlord'){const fa=this.faintedAllyCount(m,owner,battle);if(fa>0)single*=1+0.1*fa}
+    if(atkAb==='stakeout'&&n.battleTemp?.switchedInThisTurn)single*=2
+    if(!isStruggle&&moveType==='electric'&&m.battleTemp?.charged)single*=2
+    if(!isStruggle){
+     const auraBreak=atkAb==='aura-break'||defAb==='aura-break'
+     if(moveType==='fairy'&&(atkAb==='fairy-aura'||defAb==='fairy-aura'))single*=auraBreak?0.75:1.33
+     if(moveType==='dark'&&(atkAb==='dark-aura'||defAb==='dark-aura'))single*=auraBreak?0.75:1.33
+    }
     if(defAb==='dry-skin'&&!bypassDefAb&&moveType==='fire')single*=1.25
     if(defAb==='thick-fat'&&!bypassDefAb&&(moveType==='fire'||moveType==='ice'))single*=0.5
+    if(defAb==='fur-coat'&&!bypassDefAb&&isPhys)single*=0.5
+    if(defAb==='ice-scales'&&!bypassDefAb&&!isPhys)single*=0.5
+    if(defAb==='fluffy'&&!bypassDefAb){
+     if(isContact)single*=0.5
+     if(moveType==='fire')single*=2
+    }
+    if(defAb==='heatproof'&&!bypassDefAb&&moveType==='fire')single*=0.5
+    if(defAb==='water-bubble'&&!bypassDefAb&&moveType==='fire')single*=0.5
+    if(defAb==='punk-rock'&&!bypassDefAb&&SOUND_MOVES.has(move.id))single*=0.5
+    if(defAb==='purifying-salt'&&!bypassDefAb&&moveType==='ghost')single*=0.5
     if(defAb==='multiscale'&&!bypassDefAb&&n.hp===n.max)single*=0.5
+    if(defAb==='shadow-shield'&&n.hp===n.max)single*=0.5
     if(!bypassDefAb&&v>1&&(defAb==='filter'||defAb==='solid-rock'||defAb==='prism-armor'))single*=0.75
     if(!hitCrit&&atkAb!=='infiltrator'&&atkAb!=='piercing-drill'&&dSide){
      const walled=dSide.walls.auroraVeil>0||(isPhys?dSide.walls.reflect>0:dSide.walls.lightScreen>0)
@@ -4573,8 +5053,17 @@ export class Match{
     if(visible)this.note(n.spec.nameKo+'은(는) 기합의띠로 버텼다!',null,noteAud)
    }
    const hpBeforeHit=n.hp
+   const postRawHp=Math.max(0,hpBeforeHit-hitDmg)
    this.damage(n,hitDmg)
    const hitDealt=hpBeforeHit-n.hp
+   if(hitDealt>0&&!n.hp&&hpBeforeHit>0&&defAb==='innards-out'&&m.hp>0&&atkAb!=='magic-guard'){
+    this.damage(m,hpBeforeHit)
+    this.revealAbility(battle,n,'innards-out')
+    if(visible){
+     this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'내용물분출',category:'ability',scope:'battle',audience:aud})
+     this.note(m.spec.nameKo+'은(는) 내용물분출로 −'+hpBeforeHit+' 피해를 입었다!',null,noteAud)
+    }
+   }
    this.balance2Hit?.('direct-hit',m,n,owner,other,move.id,moveType,hitDealt,1,hitCrit,!n.hp)
    totalDealt+=hitDealt
    actualHits++
@@ -4605,6 +5094,50 @@ export class Match{
      if(visible)this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'미라',category:'ability',scope:'battle',audience:aud})
      if(visible)this.note(m.spec.nameKo+'의 특성이 미라가 되었다!',null,noteAud)
     }
+    if(defAb==='lingering-aroma'&&m.hp>0&&!UNOVERWRITABLE_ABILITIES.has(atkAb)&&atkAb!=='lingering-aroma'){
+     this.revealAbility(battle,n,'lingering-aroma')
+     m.battleTemp??=this.freshBattleTemp()
+     m.battleTemp.abilityOverride='lingering-aroma'
+     atkAb='lingering-aroma'
+     if(visible){
+      this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'가시지않는향기',category:'ability',scope:'battle',audience:aud})
+      this.note(m.spec.nameKo+'의 특성이 가시지않는향기가 되었다!',null,noteAud)
+     }
+    }
+    if(defAb==='wandering-spirit'&&m.hp>0&&atkAb&&!UNOVERWRITABLE_ABILITIES.has(atkAb)&&atkAb!=='wandering-spirit'){
+     this.revealAbility(battle,n,'wandering-spirit')
+     const swapped=atkAb
+     m.battleTemp??=this.freshBattleTemp()
+     n.battleTemp??=this.freshBattleTemp()
+     m.battleTemp.abilityOverride='wandering-spirit'
+     n.battleTemp.abilityOverride=swapped
+     atkAb='wandering-spirit'
+     defAb=swapped
+     if(visible){
+      this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'떠도는영혼',category:'ability',scope:'battle',audience:aud})
+      this.note(m.spec.nameKo+'과(와) '+n.spec.nameKo+'의 특성이 바뀌었다!',null,noteAud)
+     }
+    }
+    if(defAb==='perish-body'&&n.hp>0&&(m.battleTemp.perishCount==null||n.battleTemp.perishCount==null)){
+     if(m.battleTemp.perishCount==null)m.battleTemp.perishCount=3
+     if(n.battleTemp.perishCount==null)n.battleTemp.perishCount=3
+     this.revealAbility(battle,n,'perish-body')
+     if(visible){
+      this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'멸망의바디',category:'ability',scope:'battle',audience:aud})
+      this.note('양측 모두 3턴 뒤 쓰러지는 멸망의바디가 발동했다!',null,noteAud)
+     }
+    }
+    if(defAb==='cute-charm'&&n.hp>0&&m.gender&&n.gender&&m.gender!==n.gender&&m.battleTemp.infatuatedBy!==n.uid&&atkAb!=='oblivious'&&atkAb!=='aroma-veil'&&this.random()<.3){
+     m.battleTemp.infatuatedBy=n.uid
+     this.revealAbility(battle,n,'cute-charm')
+     if(visible){
+      this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'헤롱헤롱바디',category:'ability',scope:'battle',audience:aud})
+      this.note(m.spec.nameKo+'은(는) 헤롱헤롱 상태가 되었다!',null,noteAud)
+     }
+    }
+    if(defAb==='pickpocket'&&n.hp>0&&!sheerForceActive&&!this.effectiveHeld(n)&&this.effectiveHeld(m)){
+     this.stealHeldInBattle(n,m,'pickpocket',{battle,thiefOwner:otherIsReal?other:null,victimOwner:ownerIsReal?owner:null,visible,aud,noteAud})
+    }
     if((defAb==='gooey'||defAb==='tangling-hair')&&m.hp>0){
      if(visible)this.emitCallout({mon:n,owner:otherIsReal?other:null,label:this.abilityLabel(defAb),category:'ability',scope:'battle',audience:aud})
      this.modifyStage(m,'S',-1,visible,noteAud,{fromFoe:true,attacker:n,battle,battleAud:aud,targetOwner:ownerIsReal?owner:null})
@@ -4618,7 +5151,106 @@ export class Match{
     }
     if(n.hp>0&&atkAb==='poison-touch'&&this.effectiveHeld(n)!=='covert-cloak'&&this.random()<.3)this.applyStatus(n,'poison',z,otherIsReal?other:null,ownerIsReal?owner:null,{fromFoe:true,attacker:m,battle})
    }
+   if(hitDealt>0){
+    if(m.hp>0&&defAb==='cotton-down'){
+     this.revealAbility(battle,n,'cotton-down')
+     if(visible)this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'솜털',category:'ability',scope:'battle',audience:aud})
+     this.modifyStage(m,'S',-1,visible,noteAud,{fromFoe:true,attacker:n,battle,battleAud:aud,targetOwner:ownerIsReal?owner:null})
+    }
+    if(defAb==='sand-spit'&&z.weather!=='sand'){
+     z.weatherOverride={kind:'sand',endsAt:this.time+90000,sourceUid:n.uid}
+     z.weather='sand'
+     this.revealAbility(battle,n,'sand-spit')
+     if(visible){
+      this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'모래뿜기',category:'ability',scope:'battle',audience:aud})
+      this.note('모래뿜기로 모래바람이 불기 시작했다! (90초)',null,noteAud)
+     }
+    }
+    if(defAb==='seed-sower'&&z.field!=='grassy'){
+     this.setRegionField(z,'grassy',n.uid,90000,true)
+     this.revealAbility(battle,n,'seed-sower')
+     if(visible){
+      this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'넘치는씨',category:'ability',scope:'battle',audience:aud})
+      this.note('넘치는씨로 발밑이 그래스필드로 변했다! (90초)',null,noteAud)
+     }
+    }
+    if(isPhys&&defAb==='toxic-debris'&&aSide&&(aSide.hazards.toxicSpikes||0)<2){
+     aSide.hazards.toxicSpikes=Math.min(2,(aSide.hazards.toxicSpikes||0)+1)
+     this.revealAbility(battle,n,'toxic-debris')
+     if(visible){
+      this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'독치장',category:'ability',scope:'battle',audience:aud})
+      this.note('독치장으로 상대 진영에 독압정이 뿌려졌다!',null,noteAud)
+     }
+    }
+   }
+   if(hitDealt>0&&defAb==='gulp-missile'&&n.battleTemp?.gulpForm&&m.hp>0){
+    const gf=n.battleTemp.gulpForm
+    n.battleTemp.gulpForm=null
+    this.revealAbility(battle,n,'gulp-missile')
+    if(visible){
+     this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'그대로꿀꺽미사일',category:'ability',scope:'battle',audience:aud})
+     this.note(n.spec.nameKo+'이(가) 물고 있던 사냥감을 뱉어 반격했다!',null,noteAud)
+    }
+    if(atkAb!=='magic-guard')this.damage(m,Math.max(1,Math.floor(m.max/4)))
+    if(m.hp>0){
+     if(gf==='gulping')this.modifyStage(m,'B',-1,visible,noteAud,{fromFoe:true,attacker:n,battle,battleAud:aud,targetOwner:ownerIsReal?owner:null})
+     else if(gf==='gorging')this.applyStatus(m,'paralysis',z,ownerIsReal?owner:null,otherIsReal?other:null,{fromFoe:true,attacker:n,battle})
+    }
+   }
+   if(hitDealt>0&&n.hp>0&&defAb==='color-change'&&!isStruggle&&moveType!=='typeless'&&!n.teraType&&!this.activeTypes(n).includes(moveType)){
+    n.battleTemp.typeOverride=[moveType]
+    this.revealAbility(battle,n,'color-change')
+    if(visible){
+     this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'변색',category:'ability',scope:'battle',audience:aud})
+     this.note(n.spec.nameKo+'의 타입이 '+(this.d.typesById.get(moveType)?.nameKo||moveType)+'(으)로 변했다!',null,noteAud)
+    }
+   }
    if(hitDealt>0&&n.hp>0){
+    if(defAb==='berserk'&&!sheerForceActive&&hpBeforeHit>n.max/2&&postRawHp<=n.max/2){
+     this.revealAbility(battle,n,'berserk')
+     if(visible)this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'발끈',category:'ability',scope:'battle',audience:aud})
+     this.modifyStage(n,'C',1,visible,noteAud)
+    }
+    if(defAb==='anger-shell'&&!sheerForceActive&&hpBeforeHit>n.max/2&&postRawHp<=n.max/2){
+     this.revealAbility(battle,n,'anger-shell')
+     if(visible)this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'분노의껍질',category:'ability',scope:'battle',audience:aud})
+     this.modifyStage(n,'B',-1,visible,noteAud)
+     this.modifyStage(n,'D',-1,visible,noteAud)
+     this.modifyStage(n,'A',1,visible,noteAud)
+     this.modifyStage(n,'C',1,visible,noteAud)
+     this.modifyStage(n,'S',1,visible,noteAud)
+    }
+    if(defAb==='steam-engine'&&(moveType==='fire'||moveType==='water')){
+     this.revealAbility(battle,n,'steam-engine')
+     if(visible)this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'증기기관',category:'ability',scope:'battle',audience:aud})
+     this.modifyStage(n,'S',6,visible,noteAud)
+    }
+    if(defAb==='thermal-exchange'&&moveType==='fire'){
+     this.revealAbility(battle,n,'thermal-exchange')
+     if(visible)this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'열교환',category:'ability',scope:'battle',audience:aud})
+     this.modifyStage(n,'A',1,visible,noteAud)
+    }
+    if(defAb==='water-compaction'&&moveType==='water'){
+     this.revealAbility(battle,n,'water-compaction')
+     if(visible)this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'꾸덕꾸덕굳기',category:'ability',scope:'battle',audience:aud})
+     this.modifyStage(n,'B',2,visible,noteAud)
+    }
+    if(defAb==='electromorphosis'){
+     n.battleTemp.charged=true
+     this.revealAbility(battle,n,'electromorphosis')
+     if(visible){
+      this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'전기로바꾸기',category:'ability',scope:'battle',audience:aud})
+      this.note(n.spec.nameKo+'은(는) 충전 상태가 되었다!',null,noteAud)
+     }
+    }
+    if(defAb==='wind-power'&&WIND_MOVES.has(move.id)){
+     n.battleTemp.charged=true
+     this.revealAbility(battle,n,'wind-power')
+     if(visible){
+      this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'풍력발전',category:'ability',scope:'battle',audience:aud})
+      this.note(n.spec.nameKo+'은(는) 충전 상태가 되었다!',null,noteAud)
+     }
+    }
     if(isPhys&&defAb==='weak-armor'){
      this.revealAbility(battle,n,'weak-armor')
      if(visible)this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'깨어진갑옷',category:'ability',scope:'battle',audience:aud})
@@ -4644,6 +5276,7 @@ export class Match{
     }
    }
   }
+  if(actualHits>0&&!isStruggle&&moveType==='electric'&&m.battleTemp?.charged)m.battleTemp.charged=false
   isCrit=anyCrit
   const damage=totalDealt
   const dealt=before-n.hp
@@ -4667,10 +5300,22 @@ export class Match{
   if(move.id==='final-gambit')this.damage(m,m.hp)
   if(!damage)return
   const drainFrac=move.drainFraction||(DRAIN_MOVES.has(move.id)?.5:0)
-  if(drainFrac>0&&dealt>0&&m.hp>0&&(m.battleTemp.healBlockTurns||0)<=0){
-   const heal=Math.max(1,Math.floor(dealt*drainFrac))
-   m.hp=Math.min(m.max,m.hp+heal)
-   this.syncHpForms(m,ownerIsReal?owner:null,inCombat)
+  if(drainFrac>0&&dealt>0&&m.hp>0){
+   if(defAb==='liquid-ooze'){
+    this.revealAbility(battle,n,'liquid-ooze')
+    if(atkAb!=='magic-guard'){
+     const oDmg=Math.max(1,Math.floor(dealt*drainFrac))
+     this.damage(m,oDmg)
+     if(visible){
+      this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'해감액',category:'ability',scope:'battle',audience:aud})
+      this.note(m.spec.nameKo+'은(는) 해감액으로 −'+oDmg+' 피해를 입었다!',null,noteAud)
+     }
+    }
+   }else if((m.battleTemp.healBlockTurns||0)<=0){
+    const heal=Math.max(1,Math.floor(dealt*drainFrac))
+    m.hp=Math.min(m.max,m.hp+heal)
+    this.syncHpForms(m,ownerIsReal?owner:null,inCombat)
+   }
   }
   const recoilFrac=move.recoilFraction||RECOIL_FRACTION[move.id]||0
   if(recoilFrac>0&&m.hp>0&&atkAb!=='magic-guard'&&(isStruggle||atkAb!=='rock-head')){
@@ -4699,9 +5344,13 @@ export class Match{
     this.damage(m,aDmg)
     if(visible){this.emitCallout({mon:n,owner:otherIsReal?other:null,label:'유폭',category:'ability',scope:'battle',audience:aud});this.note(m.spec.nameKo+'은(는) 유폭으로 −'+aDmg+' 피해를 입었다!',null,noteAud)}
    }
-   if(m.hp>0&&atkAb==='moxie'){
-    if(visible)this.emitCallout({mon:m,owner:ownerIsReal?owner:null,label:'자기과신',category:'ability',scope:'battle',audience:aud})
+   if(m.hp>0&&(atkAb==='moxie'||atkAb==='chilling-neigh'||atkAb==='as-one-glastrier')){
+    if(visible)this.emitCallout({mon:m,owner:ownerIsReal?owner:null,label:this.abilityLabel(atkAb),category:'ability',scope:'battle',audience:aud})
     this.modifyStage(m,'A',1,visible,noteAud)
+   }
+   if(m.hp>0&&(atkAb==='grim-neigh'||atkAb==='as-one-spectrier')){
+    if(visible)this.emitCallout({mon:m,owner:ownerIsReal?owner:null,label:this.abilityLabel(atkAb),category:'ability',scope:'battle',audience:aud})
+    this.modifyStage(m,'C',1,visible,noteAud)
    }
    if(m.hp>0&&atkAb==='beast-boost'){
     if(visible)this.emitCallout({mon:m,owner:ownerIsReal?owner:null,label:'비스트부스트',category:'ability',scope:'battle',audience:aud})
@@ -4721,19 +5370,79 @@ export class Match{
   if(atkAb==='spicy-spray'&&n.hp>0&&this.random()<.2){
    this.applyStatus(n,'burn',z,otherIsReal?other:null,ownerIsReal?owner:null,{fromFoe:true,attacker:m,battle})
   }
-  if(sheerForceActive||this.effectiveHeld(n)==='covert-cloak'||(defAb==='shield-dust'&&!bypassDefAb))return
-  for(const sec of secList){
-   const secChance=Math.min(1,(sec.chance??1)*(atkAb==='serene-grace'?2:1))
-   if((sec.status||sec.randomStatus||sec.target)&&this.random()<secChance){
-    if(sec.status&&n.hp)this.applyStatus(n,sec.status,z,otherIsReal?other:null,ownerIsReal?owner:null,{fromFoe:true,attacker:m,battle,infiltrator:atkAb==='infiltrator'})
-    if(sec.randomStatus&&n.hp)this.applyStatus(n,this.pick(sec.randomStatus),z,otherIsReal?other:null,ownerIsReal?owner:null,{fromFoe:true,attacker:m,battle,infiltrator:atkAb==='infiltrator'})
-    if(sec.target&&n.hp)for(const [k,d] of Object.entries(sec.target))this.modifyStage(n,k,d,visible,noteAud,{fromFoe:true,attacker:m,battle,targetOwner:otherIsReal?other:null,infiltrator:atkAb==='infiltrator'})
+  if(atkAb==='toxic-chain'&&n.hp>0&&this.effectiveHeld(n)!=='covert-cloak'&&this.random()<.3){
+   this.revealAbility(battle,m,'toxic-chain')
+   if(visible)this.emitCallout({mon:m,owner:ownerIsReal?owner:null,label:'독사슬',category:'ability',scope:'battle',audience:aud})
+   this.applyStatus(n,'poison',z,otherIsReal?other:null,ownerIsReal?owner:null,{fromFoe:true,attacker:m,battle})
+  }
+  if(damage>0&&m.hp>0&&n.hp>0&&atkAb==='magician'&&!this.effectiveHeld(m)&&this.effectiveHeld(n)){
+   this.stealHeldInBattle(m,n,'magician',{battle,thiefOwner:ownerIsReal?owner:null,victimOwner:otherIsReal?other:null,visible,aud,noteAud})
+  }
+  if(!sheerForceActive&&this.effectiveHeld(n)!=='covert-cloak'&&(defAb!=='shield-dust'||bypassDefAb)){
+   for(const sec of secList){
+    const secChance=Math.min(1,(sec.chance??1)*(atkAb==='serene-grace'?2:1))
+    if((sec.status||sec.randomStatus||sec.target)&&this.random()<secChance){
+     if(sec.status&&n.hp)this.applyStatus(n,sec.status,z,otherIsReal?other:null,ownerIsReal?owner:null,{fromFoe:true,attacker:m,battle,infiltrator:atkAb==='infiltrator'})
+     if(sec.randomStatus&&n.hp)this.applyStatus(n,this.pick(sec.randomStatus),z,otherIsReal?other:null,ownerIsReal?owner:null,{fromFoe:true,attacker:m,battle,infiltrator:atkAb==='infiltrator'})
+     if(sec.target&&n.hp)for(const [k,d] of Object.entries(sec.target))this.modifyStage(n,k,d,visible,noteAud,{fromFoe:true,attacker:m,battle,targetOwner:otherIsReal?other:null,infiltrator:atkAb==='infiltrator'})
+    }
    }
   }
+  if(dealt>0&&n.hp>0&&!sheerForceActive&&before>n.max/2&&n.hp<=n.max/2&&(defAb==='emergency-exit'||defAb==='wimp-out')){
+   const lb=this.abilityLabel(defAb)
+   this.revealAbility(battle,n,defAb)
+   if(visible)this.emitCallout({mon:n,owner:otherIsReal?other:null,label:lb,category:'ability',scope:'battle',audience:aud})
+   if(battle?.wild===n&&!n.event&&!n.ub&&!n.sycamore&&!n.noFlee){
+    if(visible)this.note(n.spec.nameKo+'은(는) '+lb+'(으)로 도망쳤다!','flee',noteAud)
+    this.endFight(battle,true)
+    return
+   }
+   if(otherIsReal){
+    const pool=other.team.filter(x=>x!==n&&x.hp>0).sort((a,b)=>b.hp-a.hp)
+    if(pool.length){
+     const next=pool[0]
+     if(battle?.activeUid)this.setActive(other,next)
+     else{
+      this.onSwitchOut(n,other,visible,noteAud,aud)
+      this.resetBattleTemp(n)
+      if(n.spec.id==='aegislash-blade'||n.spec.id.startsWith('castform-'))this.revertBattleForm(n)
+      const idx=other.team.indexOf(next)
+      ;[other.team[0],other.team[idx]]=[other.team[idx],other.team[0]]
+      next.battleTemp??=this.freshBattleTemp()
+      next.battleTemp.switchedInThisTurn=true
+      if(battle)this.applyEntryHazards(battle,other,next,visible)
+     }
+     if(visible)this.note(n.spec.nameKo+'은(는) '+lb+'(으)로 교체되었다!',null,noteAud)
+     return
+    }
+    if(!this.round&&battle?.wild&&!battle.wild.noFlee){
+     if(visible)this.note(n.spec.nameKo+'은(는) '+lb+'(으)로 전투에서 이탈했다!','flee',noteAud)
+     this.endFight(battle,true)
+     return
+    }
+   }else if(battle?.league?.team?.includes(n)){
+    const pool=battle.league.team.filter(x=>x!==n&&x.hp>0).sort((a,b)=>b.hp-a.hp)
+    if(pool.length){
+     const next=pool[0]
+     this.onSwitchOut(n,null,visible,noteAud,aud)
+     this.resetBattleTemp(n)
+     if(n.spec.id==='aegislash-blade'||n.spec.id.startsWith('castform-'))this.revertBattleForm(n)
+     const idx=battle.league.team.indexOf(next)
+     ;[battle.league.team[0],battle.league.team[idx]]=[battle.league.team[idx],battle.league.team[0]]
+     next.battleTemp??=this.freshBattleTemp()
+     next.battleTemp.switchedInThisTurn=true
+     this.applyEntryHazards(battle,null,next,visible)
+     if(visible)this.note(n.spec.nameKo+'은(는) '+lb+'(으)로 교체되었다!',null,noteAud)
+     return
+    }
+   }
+  }
+  triggerDancer()
  }
  applyStatus(m,s,z,owner=null,attacker=null,opts={}){
   const rule=this.d.rules.statuses[s]
-  if(!rule||m.status[s]||rule.immuneTypes?.some(t=>this.activeTypes(m).includes(t)))return
+  const canCorrode=s==='poison'&&this.combatAbility(opts.attacker)==='corrosion'
+  if(!rule||m.status[s]||(!canCorrode&&rule.immuneTypes?.some(t=>this.activeTypes(m).includes(t))))return
   if(m.spec.id==='minior-red-meteor')return
   const defHeld=this.effectiveHeld(m)
   if((s==='freeze'&&z.weather==='sun')||(s==='trap'&&defHeld==='shed-shell'))return
@@ -4741,9 +5450,9 @@ export class Match{
   const exclusive=k=>k!=='flinch'&&k!=='confusion'
   if(exclusive(s)&&Object.keys(m.status).some(exclusive))return
   const ab=this.combatAbility(m,opts.attacker)
-  const bypass=this.hasMoldBreaker(opts.attacker)
+  const bypass=this.hasMoldBreaker(opts.attacker)||!!opts.bypassAb
   if(!bypass){
-   const blockAb=(s==='paralysis'&&ab==='limber')||(s==='sleep'||s==='drowsy')&&(ab==='insomnia'||ab==='vital-spirit'||ab==='sweet-veil')||(s==='poison'&&ab==='immunity')||(s==='burn'&&ab==='water-veil')||(s==='freeze'&&ab==='magma-armor')||(s==='confusion'&&ab==='own-tempo')||(s==='flinch'&&ab==='inner-focus')||(exclusive(s)&&ab==='leaf-guard'&&z.weather==='sun')
+   const blockAb=(exclusive(s)&&(ab==='purifying-salt'||ab==='flower-veil'))||(s==='paralysis'&&ab==='limber')||(s==='sleep'||s==='drowsy')&&(ab==='insomnia'||ab==='vital-spirit'||ab==='sweet-veil')||(s==='poison'&&(ab==='immunity'||ab==='pastel-veil'))||(s==='burn'&&(ab==='water-veil'||ab==='water-bubble'||ab==='thermal-exchange'))||(s==='freeze'&&ab==='magma-armor')||(s==='confusion'&&ab==='own-tempo')||(s==='flinch'&&ab==='inner-focus')||(exclusive(s)&&ab==='leaf-guard'&&z.weather==='sun')
    if(blockAb){
     const aud=this.battleAudienceFor(owner,attacker,opts.battle)
     this.emitCallout({mon:m,owner,label:this.abilityLabel(ab),category:'ability',scope:'battle',audience:aud})
@@ -4756,6 +5465,10 @@ export class Match{
   if(this.grounded(m,opts.attacker)&&(immune.includes(s)||immune.includes(rule.slot)))return
   m.status[s]={at:this.time,ticks:0}
   this.berry(m)
+  if(s==='poison'&&m.status.poison&&!opts.puppeteered&&opts.attacker&&this.combatAbility(opts.attacker)==='poison-puppeteer'&&!m.status.confusion){
+   this.emitCallout({mon:opts.attacker,owner:attacker,label:'독조종',category:'ability',scope:'battle',audience:this.battleAudienceFor(owner,attacker,battle)})
+   this.applyStatus(m,'confusion',z,owner,attacker,{...opts,puppeteered:true})
+  }
   const viewer=owner||attacker
   if(viewer&&this.observed(viewer)){
    const soundMap={burn:'status_burn',poison:'status_poison',paralysis:'status_paralyze',freeze:'status_freeze',sleep:'status_sleep',drowsy:'status_sleep',confusion:'status_confuse',trap:'status_trap'}
@@ -4786,6 +5499,8 @@ export class Match{
    const bt=m.battleTemp
    const mOwner=this.players.find(p=>p.team.includes(m))||null
    if(bt){
+    bt.switchedInThisTurn=false
+    if(bt.slowStartTurns>0&&--bt.slowStartTurns===0&&m.hp>0)this.note(m.spec.nameKo+'의 슬로스타트가 풀렸다!',null,noteAud)
     if(bt.tauntTurns>0)bt.tauntTurns--
     if(bt.disableTurns>0&&--bt.disableTurns===0)bt.disabledMoveId=null
     if(bt.encoreTurns>0&&--bt.encoreTurns===0)bt.encoreMoveId=null
@@ -4803,7 +5518,39 @@ export class Match{
     }
    }
    if(!m.hp)continue
+   if(bt?.cudChewBerry&&bt.cudChewPending>0){
+    bt.cudChewPending--
+    if(bt.cudChewPending===0){
+     const cid=bt.cudChewBerry
+     bt.cudChewBerry=null
+     const foes=mons.filter(x=>x&&x!==m&&x.hp>0)
+     const unnerved=foes.some(f=>['unnerve','as-one-glastrier','as-one-spectrier'].includes(this.combatAbility(f)))
+     const ce=this.d.itemsById.get(cid)?.effect
+     const cMeta=this.d.itemsById.get(cid)
+     if(!unnerved&&ce){
+      if(ce.kind==='autoHeal'&&(bt.healBlockTurns||0)<=0&&m.hp<m.max){
+       const h=Math.floor((ce.hp||ratio(m,ce.hpRatio))*(this.battleAbility(m)==='ripen'?1.5:1))
+       m.hp=Math.min(m.max,m.hp+h)
+       this.syncHpForms(m,mOwner,true)
+       this.emitCallout({mon:m,owner:mOwner,label:'되새김질',category:'ability',sfx:'heal',scope:'battle',audience:battleAud})
+       this.note(m.spec.nameKo+'은(는) 되새김질로 '+(cMeta?.nameKo||cid)+'을(를) 다시 먹어 HP를 회복했다!','heal',noteAud)
+      }else if(ce.kind==='autoCure'&&Object.keys(m.status).some(s=>ce.cures.includes(s)||ce.cures.includes(this.d.rules.statuses[s]?.slot))){
+       this.cure(m,ce.cures)
+       this.emitCallout({mon:m,owner:mOwner,label:'되새김질',category:'ability',sfx:'heal',scope:'battle',audience:battleAud})
+       this.note(m.spec.nameKo+'은(는) 되새김질로 '+(cMeta?.nameKo||cid)+'을(를) 다시 먹어 상태이상을 회복했다!','heal',noteAud)
+      }
+     }
+    }
+   }
    const ab=this.combatAbility(m)
+   if(ab==='hunger-switch'&&m.hp>0){
+    m.battleTemp??=this.freshBattleTemp()
+    m.battleTemp.hangryMode=!m.battleTemp.hangryMode
+    this.emitCallout({mon:m,owner:mOwner,label:'꼬르륵스위치',category:'ability',scope:'battle',audience:battleAud})
+    this.note(m.spec.nameKo+'은(는) '+(m.battleTemp.hangryMode?'배고픈 모습(악)':'만복 모습(전기)')+'(으)로 변했다!',null,noteAud)
+   }
+   if(ab==='forecast')this.syncForecast(m,z,mOwner,battle,!!(this.round||noteAud?.length),battleAud,noteAud)
+   if(ab==='mimicry')this.syncMimicry(m,z,mOwner,battle,!!(this.round||noteAud?.length),battleAud,noteAud)
    if(ab==='speed-boost'){
     this.emitCallout({mon:m,owner:mOwner,label:'가속',category:'ability',scope:'battle',audience:battleAud})
     this.modifyStage(m,'S',1,!!(this.round||noteAud?.length),noteAud)
@@ -4823,6 +5570,21 @@ export class Match{
     for(const k of Object.keys(m.status))if(k!=='flinch'&&k!=='confusion')delete m.status[k]
     this.emitCallout({mon:m,owner:mOwner,label:'탈피',category:'ability',sfx:'heal',scope:'battle',audience:battleAud})
     this.note(m.spec.nameKo+'은(는) 탈피로 상태이상을 회복했다!','heal',noteAud)
+   }
+   if(ab==='poison-heal'&&m.status?.poison&&(bt?.healBlockTurns||0)<=0&&m.hp>0&&m.hp<m.max){
+    const h=Math.max(1,Math.floor(m.max/8))
+    m.hp=Math.min(m.max,m.hp+h)
+    this.syncHpForms(m,mOwner,true)
+    this.emitCallout({mon:m,owner:mOwner,label:'포이즌힐',category:'ability',sfx:'heal',scope:'battle',audience:battleAud})
+    this.note(m.spec.nameKo+'은(는) 포이즌힐로 체력을 회복했다! (+'+h+')','heal',noteAud)
+   }
+   if(ab==='bad-dreams'&&m.hp>0){
+    for(const foe of mons)if(foe&&foe!==m&&foe.hp>0&&foe.status?.sleep&&this.combatAbility(foe)!=='magic-guard'){
+     const bdDmg=ratio(foe,.125)
+     this.emitCallout({mon:m,owner:mOwner,label:'나이트메어',category:'ability',scope:'battle',audience:battleAud})
+     this.note(foe.spec.nameKo+'은(는) 나이트메어로 −'+bdDmg+' 피해를 입었다!',null,noteAud)
+     this.damage(foe,bdDmg)
+    }
    }
    if(ab==='moody'&&m.hp>0){
     const keys=['A','B','C','D','S']
@@ -4852,9 +5614,19 @@ export class Match{
      const rule=this.d.rules.statuses[s]
      if(s==='drowsy'){delete m.status[s];this.applyStatus(m,'sleep',p.region,p);continue}
      if(rule.tickHpRatio){
-      const dmg=ratio(m,rule.tickHpRatio)
-      this.damage(m,dmg)
-      if(this.observed(p))this.scenes.push({kind:'dot',status:s,uid:m.uid,name:m.spec.nameKo,dmg,fainted:!m.hp,spec:m.spec,audience:[p.i]})
+      const mAb=this.combatAbility(m)
+      if(s==='poison'&&mAb==='poison-heal'){
+       if((m.battleTemp?.healBlockTurns||0)<=0&&m.hp<m.max){
+        const h=Math.max(1,Math.floor(m.max/8))
+        m.hp=Math.min(m.max,m.hp+h)
+        this.syncHpForms(m,p,false)
+       }
+      }else{
+       const rawDmg=ratio(m,rule.tickHpRatio)
+       const dmg=s==='burn'&&mAb==='heatproof'?Math.max(1,Math.floor(rawDmg*.5)):rawDmg
+       this.damage(m,dmg)
+       if(this.observed(p))this.scenes.push({kind:'dot',status:s,uid:m.uid,name:m.spec.nameKo,dmg,fainted:!m.hp,spec:m.spec,audience:[p.i]})
+      }
      }
      const canHeal=rule.healChance>0
      const bonus=canHeal&&this.activeTypes(m).includes('fairy')?.15/this.activeTypes(m).length:0
@@ -5049,7 +5821,7 @@ export class Match{
     if(p.regionEvent?.kind==='captureSwap'&&p.regionEvent.soloReward)this.resolveRegionEvent(p,null)
     p.region=arena;p.buriedUntil=0;delete p.pendingWish
     if(moved)this.onRegionEnter(p,arena,false)
-    for(const m of p.team){this.restoreBattlePp(m);this.resetBattleTemp(m);if(m.spec.id==='palafin-hero'||m.spec.id==='aegislash-blade'||m.spec.id==='zygarde-complete'||m.spec.id==='terapagos-terastal'||m.spec.id==='terapagos-stellar'){m.mightyUntil=null;this.revertBattleForm(m)}}
+    for(const m of p.team){this.restoreBattlePp(m);this.resetBattleTemp(m);if(m.spec.id==='palafin-hero'||m.spec.id==='aegislash-blade'||m.spec.id.startsWith('castform-')||m.spec.id==='zygarde-complete'||m.spec.id==='terapagos-terastal'||m.spec.id==='terapagos-stellar'){m.mightyUntil=null;this.revertBattleForm(m)}}
     this.promoteLiving(p)
     this.cancelAction(p);p.restEpoch++;p.regionEvent=null;p.next=null;p.choice=null;p.think=this.time+(p.ai?.reactionMs??this.decisionMs)
    }
@@ -5075,8 +5847,10 @@ export class Match{
    const c=p.choice
    if(c?.kind==='switch'&&c.m.hp&&p.team.includes(c.m)&&c.m!==p.team[0]&&legalSwitches.has(p)){
     const i=p.team.indexOf(c.m),prevMon=p.team[0],prevSpec=prevMon?.spec
-    if(prevMon){this.onSwitchOut(prevMon,p,true,[p],[p.i]);this.resetBattleTemp(prevMon);if(prevMon.spec.id==='aegislash-blade')this.revertBattleForm(prevMon)}
+    if(prevMon){this.onSwitchOut(prevMon,p,true,[p],[p.i]);this.resetBattleTemp(prevMon);if(prevMon.spec.id==='aegislash-blade'||prevMon.spec.id.startsWith('castform-'))this.revertBattleForm(prevMon)}
     ;[p.team[0],p.team[i]]=[p.team[i],p.team[0]]
+    c.m.battleTemp??=this.freshBattleTemp()
+    c.m.battleTemp.switchedInThisTurn=true
     this.prepareSwitchedForm(p,c.m)
     switched.push({p,m:c.m,prevSpec})
    }
@@ -5256,7 +6030,7 @@ export class Match{
    this.done=true
    this.winner=this.alive.sort((a,b)=>total(b)-total(a))[0]||before.sort((a,b)=>b.hp-a.hp||b.n-a.n)[0]?.p
    for(const fight of new Set(this.players.map(p=>p.fight).filter(Boolean)))this.endFight(fight)
-   for(const p of this.players)for(const m of p.team){m.heldConsumedInBattle=false;if(m.spec.id==='aegislash-blade')this.revertBattleForm(m)}
+   for(const p of this.players)for(const m of p.team){m.heldConsumedInBattle=false;if(m.spec.id==='aegislash-blade'||m.spec.id.startsWith('castform-'))this.revertBattleForm(m)}
     for(const p of this.players){if(p.regionEvent?.kind==='captureSwap'&&p.regionEvent.soloReward)this.resolveRegionEvent(p,null);this.cancelAction(p);p.choice=null;p.next=null;p.regionEvent=null;p.presentationUntil=this.time}
    this.assignFinalRanks()
    this.cueSound('matchEnd')
