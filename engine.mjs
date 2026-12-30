@@ -1,4 +1,4 @@
-import {resolveBotProfile,decideBot,normalizeDifficulty,aiPickMoveSlot,aiChooseNpcAction} from './ai-brain.mjs?v=150'
+import {resolveBotProfile,decideBot,normalizeDifficulty,aiPickMoveSlot,aiChooseNpcAction} from './ai-brain.mjs?v=160'
 const HIGH_CRIT_MOVES=new Set(['karate-chop','razor-leaf','crabhammer','slash','aeroblast','cross-chop','blaze-kick','air-cutter','poison-tail','leaf-blade','night-slash','shadow-claw','psycho-cut','cross-poison','stone-edge','attack-order','spacial-rend','drill-run','snipe-shot','dire-claw','stone-axe','triple-arrows','ceaseless-edge','esper-wing','aqua-cutter','ivy-cudgel'])
 const ALWAYS_CRIT_MOVES=new Set(['flower-trick','frost-breath','storm-throw','wicked-blow','surging-strikes'])
 const FIXED_DAMAGE_MOVES=new Set(['seismic-toss','night-shade','sonic-boom','dragon-rage','super-fang','natures-madness','ruination','endeavor','final-gambit'])

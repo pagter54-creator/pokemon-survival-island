@@ -4994,361 +4994,643 @@ main.play.is-tut2{
 .npc-mural-preview{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:14px}
 .npc-mural-preview small{font-family:Galmuri14,sans-serif;font-size:11px;background:#2b2217e6;color:#ffe69c;border:2px solid #c99a3b;border-radius:4px;padding:1px 7px;white-space:nowrap}
 
-/* ===== Full-Wide In-Game HUD Modes (Style A Overlay / Style C Cinematic) ===== */
-/* Settings Popover / Hub Settings HUD Mode Picker */
-.hud-layout-picker{margin:6px 0 8px;padding:7px 8px;background:#efe6ce;border:2px solid #132e42;border-radius:6px;display:flex;flex-direction:column;gap:5px}
-.hud-pick-lbl{font:700 11px Galmuri14,sans-serif;color:#132e42}
-.hud-pick-row{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-.hud-pick-btn{padding:6px 6px!important;font:700 11px Galmuri14,sans-serif!important;border:2px solid #132e42!important;border-radius:5px!important;background:#fffdf4!important;color:#132e42!important;box-shadow:0 2px 0 #07192633!important;white-space:nowrap}
-.hud-pick-btn.on{background:#087d79!important;color:#fff!important;border-color:#063e3c!important;box-shadow:0 2px 0 #043230!important}
+/* ===== Lake-HUD In-Game UI Remake (Fixed 16:9 + Patterned Backdrop + Mobile Landscape) ===== */
+.hud-layout-picker,.bag-drawer-bar{display:none!important}
 .hub-settings-body .sound-pop{position:static;transform:none;width:100%;box-shadow:none}
+.bag-close-btn{margin-left:auto;padding:2px 7px!important;font:700 12px Galmuri14,sans-serif!important;border:2px solid #163348!important;border-radius:5px!important;background:#fce4e1!important;color:#8e1f1c!important;box-shadow:none!important}
 
-/* Battle Map/Bag Collapse Toggles */
-.battle-dock-toggles{display:inline-flex;align-items:center;gap:5px}
-.battle-dock-btn{padding:3px 9px!important;font:700 11px Galmuri14,sans-serif!important;border:2px solid #091824!important;border-radius:4px!important;background:#ffce54!important;color:#132e42!important;box-shadow:0 2px 0 #071926!important;white-space:nowrap}
-.battle-dock-btn.is-bag{background:#087d79!important;color:#fff!important}
-.battle-dock-btn.on{background:#fff9e6!important;color:#132e42!important}
-.bag-close-btn{margin-left:6px;padding:2px 7px!important;font:700 11px Galmuri14,sans-serif!important;border:2px solid #132e42!important;border-radius:4px!important;background:#fce4e1!important;color:#8e1f1c!important;box-shadow:none!important}
+/* Pixel-art repeating Pokéball tile backdrop filling letterbox/pillarbox margins */
+html:has(main.play:not(.is-tut2)),
+html:has(main.play:not(.is-tut2)) body{
+  width:100vw;height:100dvh;margin:0;padding:0;overflow:hidden;zoom:1!important;
+  background-color:#0b1f2e;
+}
+html:has(main.play:not(.is-tut2)) body:before{
+  content:"";position:fixed;inset:0;z-index:-1;
+  background-color:#0b1f2e;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(255,219,104,.04) 0%, transparent 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230c2030'/%3E%3Cpath d='M0 0h32v32H0zM32 32h32v32H32z' fill='%230f273a'/%3E%3Cg transform='translate(16 16)' opacity='0.22'%3E%3Crect x='-7' y='-1' width='14' height='2' fill='%234c8aa8'/%3E%3Ccircle cx='0' cy='0' r='7' fill='none' stroke='%234c8aa8' stroke-width='2'/%3E%3Ccircle cx='0' cy='0' r='2.5' fill='%230c2030' stroke='%234c8aa8' stroke-width='1.6'/%3E%3C/g%3E%3Cg transform='translate(48 48)' opacity='0.18'%3E%3Crect x='-7' y='-1' width='14' height='2' fill='%23ffdb68'/%3E%3Ccircle cx='0' cy='0' r='7' fill='none' stroke='%23ffdb68' stroke-width='2'/%3E%3Ccircle cx='0' cy='0' r='2.5' fill='%230f273a' stroke='%23ffdb68' stroke-width='1.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:auto,64px 64px;
+  image-rendering:pixelated;
+}
 
-/* Shared Full-Wide Base (scoped away from Tutorial 2.0) */
-.play:not(.is-tut2).hud-overlay,.play:not(.is-tut2).hud-cinematic{
-  position:relative;width:100%;max-width:none;height:100dvh;min-height:600px;
-  margin:0;padding:0;overflow:hidden;border:0;border-radius:0;background:#071926;
+/* Mobile Portrait Rotate Prompt (landscape-only enforcement) */
+html.is-portrait,html.is-portrait body{overflow:hidden!important;background:#0b1f2e!important}
+html.is-portrait body>*{visibility:hidden!important;pointer-events:none!important}
+html.is-portrait::before{
+  content:"";position:fixed;inset:0;z-index:9998;
+  background-color:#0b1f2e;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230c2030'/%3E%3Cpath d='M0 0h32v32H0zM32 32h32v32H32z' fill='%230f273a'/%3E%3C/svg%3E");
+  background-size:64px 64px;
 }
-.is-landscape .play:not(.is-tut2).hud-overlay,.is-landscape .play:not(.is-tut2).hud-cinematic{
-  width:1366px;height:768px;min-height:0;
+html.is-portrait::after{
+  content:"⟲\A화면을 가로로 돌려 주세요\A서바이벌 아일랜드는 가로 화면 전용입니다";
+  white-space:pre-wrap;word-break:keep-all;text-align:center;line-height:1.75;
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;
+  width:min(344px,88vw);padding:26px 20px;
+  background:#fff9e6;color:#163348;
+  border:4px solid #163348;border-radius:14px;
+  box-shadow:0 8px 0 #05131e,inset 0 0 0 3px #fffef7,inset 0 0 0 6px #ded9bf;
+  font:16.5px/1.7 Galmuri14,sans-serif;
 }
-.play:not(.is-tut2).hud-overlay .layout,.play:not(.is-tut2).hud-cinematic .layout{
-  display:block;position:relative;width:100%;height:100%;margin:0;padding:0;
+
+/* Fixed 16:9 Main Canvas (PC: 1600x900, Mobile compact: 800x450) */
+main.play:not(.is-tut2){
+  position:fixed;left:50%;top:50%;
+  width:1600px;height:900px;max-width:none;min-width:0;min-height:0;
+  margin:0;padding:0;overflow:hidden;
+  border:0;border-radius:0;background:#0e2433;
+  transform:translate(-50%,-50%) scale(var(--hud-scale,1));
+  transform-origin:center center;
+  box-shadow:0 0 0 4px #061521,0 24px 68px rgba(0,0,0,.68);
+  isolation:isolate;
 }
-.play:not(.is-tut2).hud-overlay #stage,.play:not(.is-tut2).hud-cinematic #stage{
+html.is-compact main.play:not(.is-tut2){width:800px;height:450px}
+html.is-landscape main.play:not(.is-tut2){width:1600px;height:900px}
+html.is-landscape.is-compact main.play:not(.is-tut2){width:800px;height:450px}
+
+main.play.is-tut2 .tut2-game-scale{width:1600px;height:900px;position:absolute;transform-origin:top left}
+main.play .layout{display:block;position:relative;width:100%;height:100%;margin:0;padding:0}
+main.play #stage{
   position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;
-  border:0;border-radius:0;box-shadow:none;background-size:cover;background-position:center;
-  overflow:hidden;z-index:auto;
+  border:0;border-radius:0;box-shadow:none;overflow:hidden;
+  background-size:cover;background-position:center;isolation:isolate;
 }
-.play:not(.is-tut2).hud-overlay #stage .land,.play:not(.is-tut2).hud-cinematic #stage .land{
-  position:absolute;inset:0;z-index:0;background-size:cover;background-position:center;
-}
-.play:not(.is-tut2).hud-overlay #stage::after,.play:not(.is-tut2).hud-cinematic #stage::after{
+main.play #stage .land{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center}
+main.play #stage::after{
   content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
-  background:linear-gradient(180deg,rgba(6,20,32,.32) 0%,rgba(6,20,32,0) 20%,rgba(6,20,32,0) 70%,rgba(6,20,32,.46) 100%);
-}
-.play:not(.is-tut2).hud-overlay #top,.play:not(.is-tut2).hud-cinematic #top{
-  position:absolute;z-index:40;margin:0;display:flex;align-items:center;justify-content:space-between;gap:10px;
-}
-.play:not(.is-tut2).hud-overlay #top{
-  top:10px;left:14px;right:14px;padding:0;background:transparent;border:0;box-shadow:none;border-radius:0;
-}
-.play:not(.is-tut2).hud-overlay #top .top-metrics,
-.play:not(.is-tut2).hud-overlay #top .top-tags,
-.play:not(.is-tut2).hud-overlay #top .top-tools{
-  background:rgba(12,33,49,.93);border:3px solid #091824;border-radius:6px;
-  padding:4px 8px;box-shadow:0 4px 0 #040d15,inset 0 0 0 2px #2c5570;flex:0 1 auto;
-}
-.play:not(.is-tut2).hud-cinematic #top{
-  top:0;left:0;right:0;height:46px;padding:0 14px;background:rgba(10,25,38,.94);
-  border:0;border-bottom:3px solid #ffce54;border-radius:0;box-shadow:0 3px 0 #040d15;
-}
-.play:not(.is-tut2).hud-overlay #stage .scene,
-.play:not(.is-tut2).hud-cinematic #stage .scene{
-  position:absolute;width:auto;right:auto;z-index:16;margin:0;
-  background:rgba(12,33,49,.93);color:#dcecf5;border:3px solid #091824;border-radius:6px;
-  padding:5px 12px;font-size:12px;box-shadow:0 4px 0 #040d15,inset 0 0 0 2px #2c5570;
-  display:inline-flex;align-items:center;gap:6px;max-width:52vw;white-space:nowrap;
-}
-.play:not(.is-tut2).hud-overlay #stage .scene b,
-.play:not(.is-tut2).hud-cinematic #stage .scene b{
-  color:#ffce54;font-family:Galmuri14,sans-serif;font-size:14px;
-}
-.play:not(.is-tut2).hud-overlay #stage .scene{top:62px;left:16px}
-.play:not(.is-tut2).hud-cinematic #stage .scene{top:56px;left:14px}
-.play:not(.is-tut2).hud-overlay.is-battle #stage .scene{top:58px;left:224px}
-
-/* Shared crisp DS Cream Double-Bevel Panel look */
-.play:not(.is-tut2).hud-overlay #party,
-.play:not(.is-tut2).hud-overlay #map,
-.play:not(.is-tut2).hud-overlay #bag,
-.play:not(.is-tut2).hud-overlay #action,
-.play:not(.is-tut2).hud-cinematic #party,
-.play:not(.is-tut2).hud-cinematic #map,
-.play:not(.is-tut2).hud-cinematic #bag,
-.play:not(.is-tut2).hud-cinematic #action{
-  position:absolute;margin:0;background:rgba(255,249,230,.95);
-  border:3px solid #132e42;border-radius:8px;
-  box-shadow:0 6px 0 #071926aa,inset 0 0 0 2px #fff,inset 0 0 0 4px #dfd2b0;
-  color:#132e42;
+  background:linear-gradient(180deg,rgba(6,20,32,.22) 0%,rgba(6,20,32,0) 18%,rgba(6,20,32,0) 76%,rgba(6,20,32,.32) 100%);
 }
 
-/* Shared stage overlays clearance */
-.play:not(.is-tut2).hud-overlay .stage-alerts,
-.play:not(.is-tut2).hud-cinematic .stage-alerts{
-  top:64px;left:50%;right:auto;transform:translateX(-50%);width:min(460px,50vw);z-index:17;
-}
-.play:not(.is-tut2).hud-overlay .battle-shared-bar{
-  top:60px;left:50%;right:auto;transform:translateX(-50%);width:auto;max-width:46vw;z-index:18;
-  background:rgba(12,33,49,.9);border:2.5px solid #091824;border-radius:6px;padding:4px 8px;
-  box-shadow:0 3px 0 #040d15;pointer-events:auto;gap:6px;
-}
-.play:not(.is-tut2).hud-cinematic .battle-shared-bar{
-  top:56px;left:50%;right:auto;transform:translateX(-50%);width:auto;max-width:52vw;z-index:18;
-  background:rgba(12,33,49,.9);border:2.5px solid #091824;border-radius:6px;padding:4px 8px;
-  box-shadow:0 3px 0 #040d15;pointer-events:auto;gap:6px;
-}
-.play:not(.is-tut2).hud-overlay .callout-layer,
-.play:not(.is-tut2).hud-cinematic .callout-layer{z-index:25}
-.play:not(.is-tut2).hud-overlay .stage-inspect,
-.play:not(.is-tut2).hud-cinematic .stage-inspect{
-  z-index:35;left:260px;bottom:170px;background:rgba(12,33,49,.94);
-  backdrop-filter:none;border:3px solid #ffce54;box-shadow:0 6px 0 #05111b;
-}
-.play:not(.is-tut2).hud-cinematic .stage-inspect{left:14px;bottom:144px}
-.play:not(.is-tut2).hud-overlay .stage-raid,
-.play:not(.is-tut2).hud-cinematic .stage-raid{position:absolute;top:112px;left:50%;transform:translateX(-50%);z-index:15;width:min(460px,46vw)}
+/* Zone Warning / Closed border feedback on fixed canvas */
+main.play.zone-warning{box-shadow:0 0 0 5px #f59e0b,0 0 44px rgba(245,158,11,.55)}
+main.play.zone-closed{box-shadow:0 0 0 6px #ef4444,0 0 56px rgba(239,68,68,.7)}
 
-/* Traveller & NPC sprites centered cleanly in wide arena */
-.play:not(.is-tut2).hud-overlay #stage .traveller .backMon{left:40%;bottom:26%;height:clamp(180px,28vh,245px);z-index:3}
-.play:not(.is-tut2).hud-overlay #stage .traveller .rear{left:30%;bottom:24%;height:clamp(190px,30vh,255px);z-index:3}
-.play:not(.is-tut2).hud-overlay #stage .stage-npc-encounter{right:26%;bottom:26%;z-index:4}
-.play:not(.is-tut2).hud-overlay #stage .stage-npc-encounter.has-mural{right:23%;bottom:26%}
-
-.play:not(.is-tut2).hud-cinematic #stage .traveller .backMon{left:41%;bottom:26%;height:clamp(195px,31vh,268px);z-index:3}
-.play:not(.is-tut2).hud-cinematic #stage .traveller .rear{left:32%;bottom:24%;height:clamp(200px,32vh,275px);z-index:3}
-.play:not(.is-tut2).hud-cinematic #stage .stage-npc-encounter{right:20%;bottom:26%;z-index:4}
-.play:not(.is-tut2).hud-cinematic #stage .stage-npc-encounter.has-mural{right:17%;bottom:26%}
-
-/* Battle Arena full-wide spacing */
-.play:not(.is-tut2).hud-overlay #stage .versus{
-  position:absolute;top:58px;bottom:164px;left:224px;right:18px;z-index:4;
-}
-.play:not(.is-tut2).hud-cinematic #stage .versus{
-  position:absolute;top:54px;bottom:162px;left:18px;right:18px;z-index:4;
-}
-.play:not(.is-tut2).hud-overlay #stage .versus .backMon{left:14%;bottom:8%;height:clamp(190px,31vh,270px)}
-.play:not(.is-tut2).hud-cinematic #stage .versus .backMon{left:18%;bottom:8%;height:clamp(200px,33vh,280px)}
-.play:not(.is-tut2).hud-overlay #stage .versus .rival,
-.play:not(.is-tut2).hud-cinematic #stage .versus .rival{left:auto!important;right:6%!important;top:12%!important;bottom:auto!important;height:clamp(210px,34vh,290px)!important}
-.play:not(.is-tut2).hud-overlay #stage .versus .enemies{inset:10% 21% 10% 34%;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px}
-.play:not(.is-tut2).hud-cinematic #stage .versus .enemies{inset:10% 22% 10% 36%;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px}
-.play:not(.is-tut2).hud-overlay #stage .versus .ally-ranks{left:7%;bottom:18%}
-.play:not(.is-tut2).hud-cinematic #stage .versus .ally-ranks{left:10%;bottom:18%}
-
-/* Full-Wide Narration Dock & Action Box */
-.play:not(.is-tut2).hud-overlay #stage .narrate-dock{
-  position:absolute;left:264px;right:320px;bottom:108px;z-index:19;
-  border:3px solid #f4f1df;border-bottom:4px solid #cc4a47;border-radius:6px;
-  background:rgba(10,25,38,.94);box-shadow:0 4px 0 #05111b;
-}
-.play:not(.is-tut2).hud-overlay.is-battle #stage .narrate-dock{
-  left:226px;right:16px;bottom:106px;
-}
-.play:not(.is-tut2).hud-overlay #action{
-  left:264px;right:320px;bottom:16px;z-index:20;padding:8px 10px;min-height:84px;
-  display:flex;flex-direction:column;justify-content:center;
-}
-.play:not(.is-tut2).hud-overlay.is-battle #action{
-  left:226px;right:16px;bottom:14px;min-height:84px;
-}
-.play:not(.is-tut2).hud-overlay #action .hint,
-.play:not(.is-tut2).hud-cinematic #action .hint{margin-bottom:5px;min-height:16px}
-.play:not(.is-tut2).hud-overlay #action .row,
-.play:not(.is-tut2).hud-cinematic #action .row{min-height:42px;gap:7px}
-.play:not(.is-tut2).hud-overlay #action .row button,
-.play:not(.is-tut2).hud-cinematic #action .row button{height:42px}
-
-/* ===== Style A: Floating Vertical Party Rail + Right Map/Bag ===== */
-.play:not(.is-tut2).hud-overlay #party{
-  top:108px;left:16px;bottom:16px;width:236px;z-index:18;
-  padding:8px;display:flex;flex-direction:column;gap:5px;overflow:hidden;
-}
-.play:not(.is-tut2).hud-overlay.is-battle #party{
-  top:58px;left:14px;bottom:14px;width:200px;
-}
-.play:not(.is-tut2).hud-overlay #party>h2{
-  height:auto;flex-wrap:wrap;gap:4px 6px;margin:0;padding-bottom:4px;
-  border-bottom:2px solid #d8caa5;font-size:12px;line-height:1.2;
-}
-.play:not(.is-tut2).hud-overlay #party>h2 .meter-wrap{flex:1 0 100%;width:100%;margin-top:2px}
-.play:not(.is-tut2).hud-overlay #party>h2 .unequip-btn{max-width:100%;font-size:10px;padding:1px 6px}
-.play:not(.is-tut2).hud-overlay .party-dock{
-  display:flex;flex-direction:column;gap:5px;flex:1;min-height:0;
-}
-.play:not(.is-tut2).hud-overlay .dock-group,
-.play:not(.is-tut2).hud-overlay .party-dock .slots{display:contents}
-.play:not(.is-tut2).hud-overlay .dock-label{display:none}
-.play:not(.is-tut2).hud-overlay #party .card{
-  flex:1 1 0;min-height:0;width:100%;padding:5px 7px;margin:0;
-  display:flex;flex-direction:column;justify-content:center;gap:2px;
-  background:#fffdf4;border:2.5px solid #132e42;border-radius:6px;
-  box-shadow:0 2px 0 #07192633;position:relative;text-align:left;overflow:hidden;
-}
-.play:not(.is-tut2).hud-overlay #party .card[data-slot="0"]{
-  flex:1.15 1 0;background:#e7fbf5;border:3px solid #087d79;
-  box-shadow:inset 0 0 0 2px #9ef0dc,0 2px 0 #07192644;
-}
-.play:not(.is-tut2).hud-overlay #party .card .card-name-row{padding-left:14px;padding-right:20px;gap:3px;min-height:14px}
-.play:not(.is-tut2).hud-overlay #party .card .card-mon-name{font-size:12px}
-.play:not(.is-tut2).hud-overlay #party .card .card-mid-row{gap:5px}
-.play:not(.is-tut2).hud-overlay #party .card .icon{width:34px;height:30px;flex:none}
-.play:not(.is-tut2).hud-overlay #party .card .card-type-row i{font-size:9px;padding:1px 4px}
-.play:not(.is-tut2).hud-overlay #party .card .card-style-tag{font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.play:not(.is-tut2).hud-overlay #party .card .field-card-tag{display:none}
-.play:not(.is-tut2).hud-overlay #party .card .held-chip{position:absolute;right:4px;top:4px;margin:0;padding:1px 2px;border-radius:4px}
-.play:not(.is-tut2).hud-overlay #party .card .held-chip .held-icon{width:15px;height:15px}
-.play:not(.is-tut2).hud-overlay #party .card .xpbar{height:3px}
-.play:not(.is-tut2).hud-overlay #party .empty{
-  flex:1 1 0;min-height:0;border:2px dashed #9d8f6b;background:#ece3c6;
-  border-radius:6px;display:grid;place-items:center;color:#9d8f6b;font:700 14px Galmuri14,sans-serif;
-}
-.play:not(.is-tut2).hud-overlay.is-battle #party .card .card-style-tag{display:none}
-
-/* Style A Right Map & Bag */
-.play:not(.is-tut2).hud-overlay #map{
-  top:62px;right:16px;width:288px;height:316px;z-index:18;
-  padding:8px;display:flex;flex-direction:column;overflow:hidden;
-}
-.play:not(.is-tut2).hud-overlay #map h2{font-size:12px;margin-bottom:5px;flex:none}
-.play:not(.is-tut2).hud-overlay #map .atlas{flex:1;min-height:0;margin:0 0 3px;overflow:hidden}
-.play:not(.is-tut2).hud-overlay #map>small{font-size:10px;height:14px;line-height:14px}
-
-.play:not(.is-tut2).hud-overlay #bag{
-  top:388px;right:16px;bottom:16px;width:288px;z-index:18;
-  padding:8px;display:flex;flex-direction:column;contain:size;overflow:hidden;
-}
-.play:not(.is-tut2).hud-overlay #bag h2{flex-wrap:wrap;gap:4px;font-size:12px;margin-bottom:5px}
-.play:not(.is-tut2).hud-overlay #bag .items,
-.play:not(.is-tut2).hud-overlay #bag .market-grid{
-  grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
+/* Shared DS Cream Double-Bevel Lake Panel */
+main.play #party,
+main.play #map,
+main.play #bag,
+main.play #action,
+main.play .ally-hp-plate,
+main.play .versus:not(.showdown) .card.enemy .enemy-head{
+  background:#fff9e6;color:#163348;
+  border:3px solid #163348;border-radius:12px;
+  box-shadow:0 4px 0 #071e3099,inset 0 0 0 3px #fffef7,inset 0 0 0 5px #ded9bf;
 }
 
-/* Style A & C Battle Auto-Collapse for Map & Bag */
-.play:not(.is-tut2).is-battle:not(.battle-map-open) #map{
-  top:58px;right:16px;width:auto;height:auto;padding:5px 8px;z-index:22;
-  background:rgba(12,33,49,.93);color:#fff9e6;border:3px solid #091824;
-  box-shadow:0 4px 0 #040d15,inset 0 0 0 2px #2c5570;overflow:visible;
-}
-.play:not(.is-tut2).is-battle:not(.battle-map-open) #map h2{margin:0;gap:6px;white-space:nowrap}
-.play:not(.is-tut2).is-battle:not(.battle-map-open) #map .map-title-main,
-.play:not(.is-tut2).is-battle:not(.battle-map-open) #map .map-zoom-btn,
-.play:not(.is-tut2).is-battle:not(.battle-map-open) #map h2 small,
-.play:not(.is-tut2).is-battle:not(.battle-map-open) #map .atlas,
-.play:not(.is-tut2).is-battle:not(.battle-map-open) #map>small{display:none}
+/* Visibility utility */
+main.play .pc-only{display:inline-flex;align-items:center}
+html.is-compact main.play:not(.is-tut2) .pc-only{display:none!important}
 
-.play:not(.is-tut2).is-battle.battle-map-open #map{
-  top:58px;right:16px;width:296px;height:328px;z-index:26;
-  background:rgba(255,249,230,.97);color:#132e42;
+/* ===== Top Header Bar ===== */
+main.play #top{
+  position:absolute;top:0;left:0;right:0;height:60px;padding:0 18px;margin:0;z-index:40;
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;
+  color:#fff;background:rgba(16,46,66,.97);
+  border:0;border-bottom:3px solid #051e2d;border-radius:0;
+  box-shadow:0 3px 0 rgba(255,255,255,.22);
 }
-.play:not(.is-tut2).is-battle.battle-map-open #map .map-zoom-btn,
-.play:not(.is-tut2).is-battle.battle-map-open #map h2 small{display:none}
+main.play #top .top-left,
+main.play #top .top-mid,
+main.play #top .top-right{display:flex;align-items:center;gap:10px;min-width:0}
+main.play #top .top-left{justify-content:flex-start;overflow:hidden}
+main.play #top .top-left strong{font:23px Galmuri14,sans-serif;color:#fff;white-space:nowrap;flex:none}
+main.play #top .top-sep{display:inline-block;width:2px;height:20px;padding:0;margin:0;background:#527382;border:0;border-radius:0;flex:none}
+main.play #top .top-weather{display:inline-flex;align-items:center;gap:5px;font-size:15.5px;white-space:nowrap;flex:none}
+main.play #top .top-weather em{font-style:normal;color:#ffdb68;font-size:20px}
+main.play #top .top-field{font-size:14.5px;color:#cfe4ec;white-space:nowrap;flex:none}
+main.play #top .top-buffs{display:inline-flex;align-items:center;gap:5px;margin-left:2px;min-width:0;flex-wrap:nowrap;overflow:hidden}
+main.play #top .top-mid{
+  position:static;transform:none;flex:0 0 auto;gap:12px;justify-content:center;
+  font-size:15.5px;color:#edf7fb;white-space:nowrap;
+}
+main.play #top .top-mid .top-clock em{font-style:normal;color:#ffdb68;font:23px Galmuri14,sans-serif;letter-spacing:1px}
+main.play #top .top-mid b{color:#fff;font-family:Galmuri14,sans-serif}
+main.play #top .top-right{justify-content:flex-end;gap:6px;flex-wrap:nowrap}
+main.play #top .top-btn,
+main.play #top .top-icon-btn{
+  padding:4px 9px;margin:0;height:33px;font:14px Galmuri14,sans-serif;
+  background:#28536a;color:#fff;border:2px solid #091d2b;border-radius:6px;
+  box-shadow:inset 0 -2px rgba(0,0,0,.25);white-space:nowrap;flex:none;
+}
+main.play #top .top-icon-btn.on{background:#057771;border-color:#ffdb68}
+main.play #top .faction-pill{
+  border:1.5px solid #ac81bb;background:#482e5c;color:#ffe6f0;border-radius:20px;
+  padding:4px 11px;font:13px Galmuri14,sans-serif;height:31px;
+  max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:none;
+}
+main.play #top .mural-pill{height:31px;font-size:12.5px;padding:3px 9px;flex:none}
+main.play #top .sound-wrap{position:relative;display:inline-flex;align-items:center;flex:none}
+main.play #top .sound-pop{top:calc(100% + 8px);right:0;z-index:160}
 
-.play:not(.is-tut2).is-battle:not(.battle-bag-open) #bag{display:none}
-.play:not(.is-tut2).is-battle.battle-bag-open #bag{
-  display:flex;top:104px;right:16px;bottom:164px;width:296px;z-index:26;
-  padding:8px;flex-direction:column;contain:size;overflow:hidden;
+/* ===== Left Party Rail (6 slots, no scroll) ===== */
+main.play #party{
+  position:absolute;top:76px;bottom:17px;left:16px;width:294px;z-index:18;
+  padding:12px;margin:0;display:flex;flex-direction:column;gap:7px;overflow:visible;
+}
+main.play .lake-party-head{display:flex;flex-direction:column;gap:5px;flex:none}
+main.play .lake-title{display:flex;align-items:center;justify-content:space-between;padding:0 4px;height:30px}
+main.play .lake-title strong{font:23px Galmuri14,sans-serif;color:#163348}
+main.play .lake-title small{font-size:15px;color:#46606b}
+main.play #party .meter-wrap{width:100%;display:block}
+main.play #party .mini-meter{
+  width:100%;padding:2px 4px;border:0;background:transparent;box-shadow:none;
+  display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;
+  color:#0a728a;font:16px Galmuri14,sans-serif;cursor:pointer;text-align:left;
+}
+main.play #party .mini-meter:enabled:hover{outline:0;filter:none}
+main.play #party .mini-meter #meter-num{text-align:right;font-family:Galmuri14,sans-serif;color:#0a728a}
+main.play #party .mini-meter .meter-track{
+  grid-column:1/-1;height:11px;border-radius:8px;background:#203546;padding:2px;overflow:hidden;
+}
+main.play #party .mini-meter .meter-track i{
+  display:block;height:100%;border-radius:6px;background:#48c8f1;border-top:1px solid #ffffff9e;
+}
+main.play #party .party-dock{
+  display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;
+}
+main.play #party .card{
+  flex:1 1 0;min-height:0;width:100%;margin:0;padding:5px 7px;
+  display:flex;flex-direction:row;align-items:center;gap:7px;text-align:left;
+  border-radius:8px;border:1.5px solid #b8c3bb;background:#fffcf2;
+  box-shadow:inset 0 -2px rgba(19,43,62,.08);position:relative;overflow:hidden;
+}
+main.play #party .card[data-slot="0"],
+main.play #party .card.is-active-mon{
+  background:#d7f7ea;border:3px solid #057771;padding:4px 6px;
+}
+main.play #party .card.on{outline:2px solid #057771;outline-offset:-1px}
+main.play #party .card:enabled:hover{background:#fff1b4;outline:2px solid #057771}
+main.play #party .card .slot-num{position:absolute;top:2px;left:4px;font:10px Galmuri14,sans-serif;color:#4a6772;opacity:.75;z-index:2}
+main.play #party .card .face{
+  width:62px;flex:none;display:grid;justify-items:center;align-content:center;gap:2px;
+}
+main.play #party .card .face .icon{width:56px;height:52px;object-fit:contain;image-rendering:pixelated}
+main.play #party .card .face .lead{
+  background:#057771;border-radius:4px;color:#fff;padding:1px 6px;font:12px Galmuri14,sans-serif;line-height:1.25;
+}
+main.play #party .card .face .face-lv{font-size:12px;color:#46606b}
+main.play #party .card .detail{
+  flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px;line-height:1.15;
+}
+main.play #party .card .card-name-row{display:flex;align-items:center;justify-content:flex-start;gap:3px;min-width:0;width:100%;height:auto;padding:0;white-space:nowrap;overflow:hidden}
+main.play #party .card .card-mon-name{font:16px Galmuri14,sans-serif;color:#142f41;overflow:hidden;text-overflow:ellipsis}
+main.play #party .card .gender-mark{font-size:12px;color:#46606b;flex:none}
+main.play #party .card .card-lv{margin-left:auto;font-size:12.5px;color:#46606b;flex:none}
+main.play #party .card .card-type-row{display:flex;align-items:center;gap:3px;flex-wrap:wrap;min-height:20px}
+main.play #party .card .card-type-row i{font-size:11px;padding:1px 5px;margin:0;border-radius:4px;line-height:1.25}
+main.play #party .card .held-chip{position:static;margin:0 0 0 auto;padding:1px;width:21px;height:21px;background:#fff;border:1px solid #96b8ad;border-radius:4px;flex:none}
+main.play #party .card .held-chip .held-icon{width:17px;height:17px;margin:0}
+main.play #party .card .card-life-row{display:flex;align-items:center;gap:6px;width:100%;min-width:0}
+main.play #party .card .card-life-row .hp{flex:1 1 0;min-width:58px;width:auto!important;height:10px;margin:0;padding:1.5px;border-radius:6px;background:#203546}
+main.play #party .card .hp div{border-radius:5px;border-top:1px solid #ffffff99}
+main.play #party .card .card-meta{display:inline-flex;align-items:center;width:auto!important;height:auto;line-height:1;font-size:11px;color:#3d5662;white-space:nowrap;flex:0 0 auto;margin:0}
+main.play #party .card .card-style-tag{font-size:11.5px;color:#455960;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main.play #party .card .field-card-tag{display:none}
+main.play #party .card .xpbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:#16334822;margin:0}
+main.play #party .card .xpbar div{height:100%;background:#38bdf8}
+main.play #party .empty{
+  flex:1 1 0;min-height:0;border:2px dashed #b7b6a4;border-radius:8px;
+  display:grid;place-items:center;color:#9d977d;background:#f4efd9;font:20px Galmuri14,sans-serif;
+}
+main.play.is-battle #party .card .card-style-tag{display:none}
+
+/* Status pills & status rims: crisp high visibility */
+main.play .st-pill{
+  display:inline-flex;align-items:center;padding:1px 5px;border-radius:4px;
+  font:11px/1.2 Galmuri14,sans-serif;color:#fff;border:1px solid #091824;
+  text-shadow:0 1px 0 #0008;box-shadow:0 1px 0 #0005;white-space:nowrap;
+}
+main.play .dot-dmg{
+  display:inline-flex;align-items:center;padding:1px 5px;border-radius:4px;
+  font:12px/1.2 Galmuri14,sans-serif;color:#fff;border:1px solid #fff;animation:ping .35s ease-out;
+}
+main.play .unequip-btn{padding:1px 7px;height:20px;line-height:16px;font-size:10.5px;align-self:flex-start}
+
+/* ===== Right Column: Map & Bag (Exploration) ===== */
+main.play #map{
+  position:absolute;top:76px;right:16px;width:389px;height:412px;z-index:18;
+  padding:12px;margin:0;display:flex;flex-direction:column;gap:6px;overflow:hidden;
+}
+main.play #map h2{height:34px;margin:0;padding:0 4px;flex:none;justify-content:flex-start;gap:8px}
+main.play #map h2 strong{font:22px Galmuri14,sans-serif;color:#163348}
+main.play #map h2 small{font-size:14px;color:#46606b;margin-left:auto}
+main.play #map .atlas{
+  flex:1;min-height:0;width:100%;height:auto;aspect-ratio:auto;margin:0;
+  border-radius:8px;background-size:100% 100%;
+  box-shadow:inset 0 0 0 2px #17344955;overflow:hidden;position:relative;
+}
+main.play #map>small{font-size:13px;color:#46606b;padding:0 4px;line-height:1.25}
+main.play #map .town-node{font-size:10.5px;padding:2px 4px;border-radius:4px}
+main.play #map .town-node.here{font-size:12px;padding:2px 5px;z-index:5}
+
+main.play #bag{
+  position:absolute;top:502px;right:16px;bottom:17px;width:389px;z-index:18;
+  padding:12px;margin:0;display:flex;flex-direction:column;gap:6px;contain:size;overflow:hidden;
+}
+main.play #bag h2{height:34px;margin:0;padding:0 2px;flex:none;justify-content:flex-start;gap:6px}
+main.play #bag h2 strong{font:22px Galmuri14,sans-serif;color:#163348;margin-right:2px}
+main.play #bag h2 .bag-coins{margin-left:auto;font:16px Galmuri14,sans-serif;color:#3d5866;white-space:nowrap}
+main.play #bag .bag-tab-btn{
+  font:15px Galmuri14,sans-serif;border:2px solid #246961;padding:3px 10px;
+  border-radius:6px;background:#fffdf3;color:#226056;box-shadow:none;
+}
+main.play #bag .bag-tab-btn.on{background:#057771;color:#fff;border-color:#044a47}
+main.play #bag .items,
+main.play #bag .market-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
+  flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;
+  padding-right:3px;scrollbar-width:thin;scrollbar-color:#789492 transparent;
+}
+main.play #bag .items button,
+main.play #bag .market-grid .shop-tile{
+  min-height:46px;padding:3px 7px 3px 4px;border:1.5px solid #b7bdaf;
+  background:#fffdf4;border-radius:6px;box-shadow:none;
+}
+main.play #bag .items button img,
+main.play #bag .market-grid .shop-tile img{width:30px;height:30px}
+main.play #bag .tile-meta .bag-name{font-size:14px}
+main.play #bag .tile-meta small,
+main.play #bag .tile-meta b{font-size:12px}
+main.play #bag .bag-foot{display:flex;justify-content:space-between;align-items:center;padding:0 4px;flex:none}
+main.play #bag .bag-foot small{font-size:13px;color:#46606b}
+
+/* Lake Pill Buttons */
+main.play .lake-pill{
+  font:15px Galmuri14,sans-serif;border:2px solid #246961;padding:4px 11px;
+  border-radius:6px;background:#fffdf3;color:#226056;box-shadow:0 2px 0 #091d2b66;
+  white-space:nowrap;height:auto;
+}
+main.play .lake-pill.on{background:#057771;color:#fff;border-color:#044a47}
+
+/* ===== Battle Auto-Collapse Right Nav + Map/Bag Drawers ===== */
+main.play.is-battle:not(.battle-map-open) #map{display:none}
+main.play.is-battle:not(.battle-bag-open) #bag{display:none}
+main.play.is-battle.battle-map-open #map{
+  top:120px;right:16px;width:390px;height:412px;z-index:28;
+}
+main.play.is-battle.battle-bag-open #bag{
+  display:flex;top:120px;right:16px;bottom:164px;width:390px;z-index:28;
+}
+main.play .battle-shared-bar{
+  position:absolute;top:76px;right:18px;left:auto;transform:none;width:auto;max-width:740px;
+  z-index:26;display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  background:transparent;border:0;box-shadow:none;padding:0;pointer-events:auto;
+}
+main.play .bshared-pills{display:flex;align-items:center;gap:6px}
+main.play .battle-nav{display:flex;align-items:center;gap:7px}
+main.play .battle-nav .detail-pill{background:#fff3c4;border-color:#a56b00;color:#6e4500}
+
+/* Stage Scene label: hidden on normal play (header already shows region/weather/field), prominent when spectating */
+main.play #stage .scene{display:none}
+main.play.is-spectating #stage .scene.spectate-chip{
+  display:inline-flex;position:absolute;top:74px;left:326px;z-index:24;
+  background:rgba(16,46,66,.95);color:#fff;border:2px solid #ffdb68;border-radius:6px;
+  padding:4px 12px;font:14px Galmuri14,sans-serif;align-items:center;gap:8px;
 }
 
-/* ===== Style C: Cinematic Full-Wide + Minimal Hotbar & Bag Drawer ===== */
-.play:not(.is-tut2).hud-cinematic #map{
-  top:56px;right:14px;width:224px;height:242px;z-index:18;
-  padding:6px;display:flex;flex-direction:column;overflow:hidden;
+/* ===== Exploration Arena (Hero + Companion + NPC) ===== */
+main.play #stage .traveller{position:absolute;inset:0;z-index:3;pointer-events:none}
+main.play #stage .traveller .backMon{
+  position:absolute;left:39%;bottom:24%;height:230px;width:auto;aspect-ratio:1;
+  transform:translateX(-50%);filter:drop-shadow(0 8px 6px rgba(10,20,25,.42));
 }
-.play:not(.is-tut2).hud-cinematic #map h2{font-size:11px;margin-bottom:4px;flex:none}
-.play:not(.is-tut2).hud-cinematic #map .map-zoom-btn{padding:1px 6px;font-size:10px;margin-right:3px}
-.play:not(.is-tut2).hud-cinematic #map .atlas{flex:1;min-height:0;margin:0 0 2px;overflow:hidden}
-.play:not(.is-tut2).hud-cinematic #map>small{display:none}
-.play:not(.is-tut2).hud-cinematic #map .town-node{font-size:8px;padding:1px 3px}
-
-/* Style C Bottom-Left 6-Slot Horizontal Party Hotbar */
-.play:not(.is-tut2).hud-cinematic #party{
-  left:14px;bottom:14px;width:392px;height:122px;z-index:20;
-  padding:6px 8px;display:flex;flex-direction:column;gap:4px;overflow:hidden;
+main.play #stage .traveller .rear{
+  position:absolute;left:28%;bottom:22%;height:245px;width:210px;
 }
-.play:not(.is-tut2).hud-cinematic #party>h2{
-  height:auto;font-size:11px;gap:6px;margin:0;padding:0;border:0;
-}
-.play:not(.is-tut2).hud-cinematic #party>h2 small{margin-right:auto;font-size:10px}
-.play:not(.is-tut2).hud-cinematic #party>h2 .meter-wrap{flex:0 0 148px;font-size:10px}
-.play:not(.is-tut2).hud-cinematic #party>h2 .unequip-btn{display:none}
-.play:not(.is-tut2).hud-cinematic .party-dock{
-  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;flex:1;min-height:0;
-}
-.play:not(.is-tut2).hud-cinematic .dock-group,
-.play:not(.is-tut2).hud-cinematic .party-dock .slots{display:contents}
-.play:not(.is-tut2).hud-cinematic .dock-label{display:none}
-.play:not(.is-tut2).hud-cinematic #party .card{
-  min-width:0;min-height:0;height:100%;margin:0;padding:4px 2px 3px;
-  display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1px;
-  background:#fffdf4;border:2.5px solid #132e42;border-radius:5px;position:relative;overflow:hidden;
-  box-shadow:0 2px 0 #07192633;
-}
-.play:not(.is-tut2).hud-cinematic #party .card[data-slot="0"]{
-  background:#d7fff3;border:3px solid #ffce54;box-shadow:0 0 0 2px #132e42,0 2px 0 #071926;
-}
-.play:not(.is-tut2).hud-cinematic #party .card .slot-num{top:1px;left:3px;font-size:8px}
-.play:not(.is-tut2).hud-cinematic #party .card .card-name-row{order:2;justify-content:center;padding:0;margin:0;width:100%}
-.play:not(.is-tut2).hud-cinematic #party .card .card-mon-name,
-.play:not(.is-tut2).hud-cinematic #party .card .gender-mark,
-.play:not(.is-tut2).hud-cinematic #party .card .mega-badge,
-.play:not(.is-tut2).hud-cinematic #party .card .recall-badge,
-.play:not(.is-tut2).hud-cinematic #party .card .card-info-col,
-.play:not(.is-tut2).hud-cinematic #party .card .xpbar,
-.play:not(.is-tut2).hud-cinematic #party .card .card-meta,
-.play:not(.is-tut2).hud-cinematic #party .card .field-card-tag{display:none}
-.play:not(.is-tut2).hud-cinematic #party .card .card-lv{font-size:8.5px;font-family:Galmuri14,sans-serif;color:#132e42}
-.play:not(.is-tut2).hud-cinematic #party .card .card-mid-row{order:1;justify-content:center;width:100%;flex:1;min-height:0}
-.play:not(.is-tut2).hud-cinematic #party .card .icon{width:38px;height:36px}
-.play:not(.is-tut2).hud-cinematic #party .card .hp{order:3;width:100%;height:6px;margin:0}
-.play:not(.is-tut2).hud-cinematic #party .card .held-chip{position:absolute;right:1px;top:1px;margin:0;padding:0;border-width:1px;background:#fff}
-.play:not(.is-tut2).hud-cinematic #party .card .held-chip .held-icon{width:13px;height:13px}
-.play:not(.is-tut2).hud-cinematic #party .empty{
-  min-width:0;min-height:0;height:100%;border:2px dashed #9d8f6b;background:#ece3c6;
-  border-radius:5px;display:grid;place-items:center;color:#9d8f6b;font:700 14px Galmuri14,sans-serif;
+main.play #stage .traveller.stride .backMon{animation:lakeBob .52s steps(2) infinite}
+@keyframes lakeBob{50%{translate:0 -5px}}
+main.play #stage .stage-npc-encounter{right:28%;bottom:27%;z-index:4}
+main.play #stage .stage-npc-encounter.has-mural{right:25%;bottom:27%}
+main.play #stage .stage-raid{position:absolute;top:88px;left:46%;transform:translateX(-50%);z-index:16;width:460px}
+main.play #stage .stage-alerts{position:absolute;top:74px;left:46%;transform:translateX(-50%);width:480px;z-index:20}
+main.play #stage .stage-inspect{
+  position:absolute;left:326px;bottom:224px;z-index:34;width:440px;
+  background:rgba(14,34,48,.94);border:3px solid #ffdb68;box-shadow:0 6px 0 #05111b;
 }
 
-/* Style C Bottom-Right Quick-Item Belt & Upward Bag Drawer */
-.play:not(.is-tut2).hud-cinematic #bag{
-  right:14px;bottom:14px;width:296px;height:122px;z-index:22;
-  padding:6px 8px;display:flex;flex-direction:column;gap:5px;overflow:hidden;
-  transition:height .16s ease;
+/* ===== Battle Arena (Floating Cream Plates + Big Crisp Sprites) ===== */
+main.play #stage .versus{
+  position:absolute;inset:0;z-index:4;pointer-events:auto;
 }
-.play:not(.is-tut2).hud-cinematic:not(.bag-open) #bag h2,
-.play:not(.is-tut2).hud-cinematic:not(.bag-open) #bag .bulk-sell-btn{display:none}
-.play:not(.is-tut2).hud-cinematic:not(.bag-open) #bag .items{
-  grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:64px;gap:5px;overflow:hidden;flex:1;
+main.play #stage .versus .backMon{
+  position:absolute;left:34%;bottom:25%;height:238px;width:auto;aspect-ratio:1;
+  transform:translateX(-50%);z-index:3;pointer-events:none;
+  filter:drop-shadow(0 10px 7px rgba(10,20,25,.45));
 }
-.play:not(.is-tut2).hud-cinematic:not(.bag-open) #bag .items button:nth-child(n+5){display:none}
-.play:not(.is-tut2).hud-cinematic:not(.bag-open) #bag .bag-tile{
-  flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;min-height:64px;text-align:center;
+main.play #stage .versus .rival{
+  position:absolute;left:auto!important;right:4%!important;top:auto!important;bottom:38%!important;
+  height:215px!important;width:auto!important;z-index:2;pointer-events:none;
+  filter:drop-shadow(0 8px 6px rgba(10,20,25,.42));
 }
-.play:not(.is-tut2).hud-cinematic:not(.bag-open) #bag .bag-tile .tile-meta{align-items:center;width:100%}
-.play:not(.is-tut2).hud-cinematic:not(.bag-open) #bag .bag-tile .bag-name{font-size:9px;max-width:100%}
-.play:not(.is-tut2).hud-cinematic:not(.bag-open) #bag .bag-tile small{font-size:9px}
-.play:not(.is-tut2).hud-cinematic.bag-open #bag{
-  height:448px;z-index:28;contain:size;
-}
-.play:not(.is-tut2).hud-cinematic.bag-open #bag .items,
-.play:not(.is-tut2).hud-cinematic.bag-open #bag .market-grid{
-  grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
-}
-.bag-drawer-bar{flex:none;margin-top:auto}
-.bag-drawer-btn{
-  width:100%;height:34px!important;padding:0 8px!important;margin:0!important;
-  font:700 11px Galmuri14,sans-serif!important;
-  background:#087d79!important;color:#fff!important;
-  border:2.5px solid #132e42!important;border-radius:5px!important;
-  box-shadow:0 2px 0 #043230!important;white-space:nowrap;
-}
-.bag-drawer-btn.on{background:#3a4f5e!important;border-color:#091824!important}
+main.play #stage .versus .ally-ranks{left:326px;bottom:248px;z-index:12}
+main.play #stage .versus .battle-side-col.is-ally{left:326px;top:190px;z-index:12}
+main.play #stage .versus .battle-side-col.is-foe{right:18px;top:128px;z-index:12}
 
-/* Style C Bottom-Center Narration & Action Box */
-.play:not(.is-tut2).hud-cinematic #stage .narrate-dock{
-  position:absolute;left:416px;right:320px;bottom:104px;z-index:19;
-  border:3px solid #f4f1df;border-bottom:4px solid #cc4a47;border-radius:6px;
-  background:rgba(10,25,38,.94);box-shadow:0 4px 0 #05111b;
+/* 1v1 Opponent floating plate + sprite */
+main.play #stage .versus:not(.showdown) .enemies{
+  position:absolute;inset:0;display:block;overflow:visible;z-index:4;pointer-events:none;
 }
-.play:not(.is-tut2).hud-cinematic #action{
-  left:416px;right:320px;bottom:14px;z-index:20;padding:8px 10px;min-height:82px;
-  display:flex;flex-direction:column;justify-content:center;
+main.play #stage .versus:not(.showdown) .card.enemy,
+main.play #stage .versus:not(.showdown) .card.enemy:hover,
+main.play #stage .versus:not(.showdown) .card.enemy:focus,
+main.play #stage .versus:not(.showdown) .card.enemy.on{
+  position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;
+  background:none!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;outline:none!important;transform:none!important;
+  opacity:1!important;pointer-events:none;overflow:visible;display:block;
 }
-.play:not(.is-tut2).hud-cinematic.is-battle #stage .narrate-dock{left:416px;right:14px}
-.play:not(.is-tut2).hud-cinematic.is-battle #action{left:416px;right:14px}
+main.play #stage .versus:not(.showdown) .card.enemy .enemy-head{
+  position:absolute;left:350px;top:136px;width:350px;min-height:92px;padding:13px 18px 30px;
+  display:flex;flex-direction:column;align-items:stretch;gap:5px;text-align:left;
+  z-index:6;pointer-events:auto;
+}
+main.play #stage .versus:not(.showdown) .card.enemy .enemy-head .enemy-ranks{
+  position:absolute;left:0;top:calc(100% + 6px);display:flex;flex-wrap:wrap;gap:4px;
+}
+main.play #stage .versus:not(.showdown) .card.enemy .enemy-owner{
+  font-size:12px;color:#0a756b;line-height:1.1;text-align:left;height:auto;
+}
+main.play #stage .versus:not(.showdown) .card.enemy .enemy-title{
+  display:flex;align-items:center;justify-content:flex-start;gap:6px;height:auto;
+}
+main.play #stage .versus:not(.showdown) .card.enemy .enemy-mon-name{
+  font:24px Galmuri14,sans-serif;color:#142f41;
+}
+main.play #stage .versus:not(.showdown) .card.enemy .enemy-lv{
+  margin-left:auto;font:17px Galmuri14,sans-serif;color:#46606b;
+}
+main.play #stage .versus:not(.showdown) .card.enemy .enemy-types{
+  display:flex;align-items:center;justify-content:flex-start;gap:4px;height:auto;
+}
+main.play #stage .versus:not(.showdown) .card.enemy .enemy-types i{font-size:14px;padding:2px 7px;margin:0}
+main.play #stage .versus:not(.showdown) .card.enemy>.hp{
+  position:absolute;left:368px;top:214px;width:314px;height:14px;margin:0;
+  padding:2px;border-radius:8px;background:#203546;z-index:7;pointer-events:none;
+}
+main.play #stage .versus:not(.showdown) .card.enemy .enemy-art{
+  position:absolute;right:14%;bottom:38%;width:220px;height:220px;margin:0;
+  display:flex;align-items:flex-end;justify-content:center;z-index:4;pointer-events:none;
+}
+main.play #stage .versus:not(.showdown) .card.enemy .enemy-art .sprite{
+  width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:contain;object-position:center bottom;
+  filter:drop-shadow(0 10px 7px rgba(10,20,25,.45));
+}
+main.play #stage .versus:not(.showdown) .opp-roster{
+  position:absolute;left:364px;top:109px;z-index:7;display:flex;gap:5px;font-size:16px;
+}
+main.play #stage .versus:not(.showdown) .opp-roster i.on{color:#ef4444;text-shadow:0 1px 0 #163348}
+main.play #stage .versus:not(.showdown) .opp-roster i.off{color:#64748b;opacity:.6}
 
+/* 1v1 Ally Floating HP Plate (bottom-right of arena) */
+main.play .ally-hp-plate{
+  position:absolute;right:34px;bottom:244px;width:350px;padding:13px 18px;
+  display:flex;flex-direction:column;gap:8px;z-index:6;pointer-events:none;
+}
+main.play .ahp-head{display:flex;align-items:center;gap:6px}
+main.play .ahp-head b{font:24px Galmuri14,sans-serif;color:#142f41}
+main.play .ahp-head i{font-size:14px;padding:2px 7px;margin:0}
+main.play .ahp-head small{margin-left:auto;font:17px Galmuri14,sans-serif;color:#46606b}
+main.play .ahp-bar{display:flex;align-items:center;gap:8px;font:16px Galmuri14,sans-serif;color:#142f41}
+main.play .ahp-bar .hp{flex:1;height:14px;margin:0;padding:2px;border-radius:8px;background:#203546}
+main.play .ahp-bar small{font:16px Galmuri14,sans-serif;color:#3b5561;white-space:nowrap}
+main.play .ahp-st{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+
+/* Final Showdown (multi-target rival cards) */
+main.play #stage .versus.showdown .enemies{
+  position:absolute;top:130px;bottom:260px;left:380px;right:24px;
+  display:flex;align-items:center;justify-content:flex-end;gap:12px;z-index:6;
+}
+main.play #stage .versus.showdown .card.enemy{
+  width:260px;padding:10px;border:3px solid #163348;border-radius:10px;background:#fff9e6f2;
+  box-shadow:0 4px 0 #071e3099;
+}
+main.play #stage .versus.showdown .card.enemy.on{border-color:#eb9e25;box-shadow:0 0 0 3px #ffdb50,0 4px 0 #071e3099}
+main.play #stage .versus.showdown .card.enemy .sprite{height:125px;width:100%}
+
+/* ===== Narration Dock ===== */
+main.play #stage .narrate-dock{
+  position:absolute;left:326px;right:421px;bottom:139px;min-height:66px;z-index:20;
+  display:flex;align-items:stretch;overflow:hidden;
+  background:rgba(16,45,64,.96);color:#fff;
+  border:2px solid #fffbe3;border-radius:10px;
+  box-shadow:0 0 0 3px #163348,0 6px 0 rgba(10,36,54,.38);
+}
+main.play.is-battle #stage .narrate-dock{right:16px;bottom:157px}
+main.play #stage .narrate-list{
+  flex:1;padding:7px 16px;max-height:70px;font:19px/28px Galmuri14,Galmuri11,sans-serif;
+  color:#bcd7df;display:flex;flex-direction:column;justify-content:flex-end;
+}
+main.play #stage .narrate-dock.expanded .narrate-list{max-height:176px;justify-content:flex-start}
+main.play #stage .narr-clock{
+  flex:none;display:grid;place-items:center;padding:0 14px;
+  font:20px Galmuri14,sans-serif;color:#ffdb68;white-space:nowrap;
+}
+main.play #stage .narr-toggle{width:40px;font-size:16px;background:rgba(24,58,80,.92)}
+
+/* ===== Bottom Action Bar ===== */
+main.play #action{
+  position:absolute;left:326px;right:421px;bottom:17px;
+  min-block-size:0;max-block-size:none;block-size:auto;height:107px;z-index:22;
+  padding:12px;margin:0;display:flex;flex-direction:column;justify-content:center;gap:4px;overflow:hidden;
+}
+main.play.is-battle #action{right:16px;height:128px;padding:19px 14px 10px}
+main.play .battle-clock-bar{
+  position:absolute;top:7px;left:16px;right:16px;height:9px;
+  border-radius:6px;background:#203546;padding:1.5px;overflow:hidden;
+}
+main.play .battle-clock-bar i{
+  display:block;height:100%;border-radius:5px;background:#ffcd46;transition:width .1s linear;
+}
+main.play #action .hint.is-quiet{display:none}
+main.play #action .hint{flex:none;margin:0;height:16px;min-height:0;line-height:16px;font-size:12px;display:flex;align-items:center;justify-content:center;gap:8px}
+main.play #action .hint b{color:#b3322b;font-family:Galmuri14,sans-serif;width:auto}
+main.play #action .row{
+  display:flex;align-items:stretch;gap:10px;width:100%;flex:1 1 0;height:auto;min-height:0;flex-wrap:nowrap;
+}
+main.play #action .row>button{min-width:0}
+main.play #action .cast{
+  flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 12px;text-align:left;
+}
+main.play #action .cast-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:19px}
+main.play #action .cast-head b{color:#057771;font-family:Galmuri14,sans-serif}
+main.play #action .cast-head strong{color:#163348;font-family:Galmuri14,sans-serif}
+main.play #action .cast .hp{height:15px;width:100%;margin:0;padding:2px;border-radius:8px;background:#203546}
+main.play #action .cast .hp div{background:#46dba3;border-radius:6px;border-top:1px solid #ffffffaa}
+main.play #action .field-pair{display:flex;align-items:stretch;gap:10px;flex:0 0 46%;height:100%}
+main.play #action .field-pair.single{flex:0 0 28%}
+main.play #action .lake-cmd-btn{
+  flex:1;height:100%;min-height:0;padding:0 14px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  border:2px solid #163348;background:#fffdf3;color:#142f41;
+  border-radius:9px;font:21px Galmuri14,sans-serif;
+  box-shadow:inset 0 -5px #132b3e22;white-space:nowrap;
+}
+main.play #action .lake-cmd-btn svg{width:28px;height:28px;color:#0a7874;flex:none}
+main.play #action .lake-sub-btn{flex:1}
+main.play #action .mv-btn{
+  flex:2.2;height:100%;min-height:0;padding:8px 14px;
+  display:flex;flex-direction:column;justify-content:center;gap:5px;
+  border-radius:9px;border:2.5px solid #142f41;color:#fff;
+  box-shadow:inset 0 -5px rgba(0,0,0,.22);text-align:left;
+}
+main.play #action .mv-top{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%}
+main.play #action .mv-name-wrap{display:flex;align-items:center;gap:5px}
+main.play #action .mv-btn b{font:22px Galmuri14,sans-serif;color:#fff;text-shadow:0 1.5px 0 rgba(0,0,0,.45)}
+main.play #action .mv-pp{font:16px Galmuri14,sans-serif;color:#fff;opacity:.92}
+main.play #action .mv-meta{font:15px Galmuri11,sans-serif;color:#fff;opacity:.95;text-shadow:0 1px 0 rgba(0,0,0,.4)}
+main.play #action .lake-catch-btn{
+  flex:1.3!important;height:100%!important;padding:0 12px!important;
+  background:#ffdc72!important;border:2.5px solid #163348!important;border-radius:9px!important;
+  color:#163348!important;font:20px Galmuri14,sans-serif!important;
+  box-shadow:inset 0 -5px #d49d2a66!important;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+main.play #action .lake-catch-btn img{width:32px;height:32px}
+main.play #action .lake-catch-btn small{font-size:13px;color:#573d08}
+main.play #action .battle-wait-msg{font:20px Galmuri14,sans-serif;color:#145564;display:grid;place-items:center;width:100%}
+
+/* ===== Battle Cutscenes & Move Animation Alignment (Zero Regression!) ===== */
+main.play #stage .cut{
+  position:absolute;inset:0;z-index:14;overflow:hidden;
+}
+main.play #stage .cut .fightfilm,
+main.play #stage .cut .leap,
+main.play #stage .cut .throw,
+main.play #stage .cut .solo-throw,
+main.play #stage .cut .ball-sendout,
+main.play #stage .cut .ball-switch,
+main.play #stage .cut .item-cut{
+  position:absolute;left:20%;right:1%;top:60px;bottom:145px;inset:auto;
+  left:310px;right:14px;top:60px;bottom:148px;overflow:hidden;
+}
+main.play #stage .cut .narrate{
+  left:326px;right:16px;bottom:157px;border:2px solid #fffbe3;border-radius:10px;
+  background:rgba(16,45,64,.96);box-shadow:0 0 0 3px #163348;
+}
+main.play #stage .cut .duel,
+main.play #stage .cut .final-transition{position:absolute;inset:0;z-index:20}
+main.play #stage .cut .status-cut{position:absolute;left:310px;right:14px;top:60px;bottom:148px}
+main.play #stage .cut .move-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+main.play .callout-layer{z-index:25;left:310px;right:14px}
+
+/* ===== Mobile Compact Mode (800x450, 16:9 Landscape) ===== */
+html.is-compact main.play:not(.is-tut2) #top{height:34px;padding:0 8px;gap:6px;border-bottom-width:2px;display:flex;align-items:center;justify-content:space-between}
+html.is-compact main.play:not(.is-tut2) #top .top-left{gap:5px;flex:0 0 auto}
+html.is-compact main.play:not(.is-tut2) #top .top-left strong{font-size:13px}
+html.is-compact main.play:not(.is-tut2) #top .top-weather{font-size:11px;gap:2px}
+html.is-compact main.play:not(.is-tut2) #top .top-weather em{font-size:13.5px}
+html.is-compact main.play:not(.is-tut2) #top .top-sep{height:13px}
+html.is-compact main.play:not(.is-tut2) #top .top-mid{font-size:11px;gap:6px;flex:0 0 auto;margin:0 auto}
+html.is-compact main.play:not(.is-tut2) #top .top-mid .top-clock em{font-size:14px}
+html.is-compact main.play:not(.is-tut2) #top .top-right{gap:4px;flex:0 1 auto;min-width:0}
+html.is-compact main.play:not(.is-tut2) #top .faction-pill{max-width:110px;height:22px;padding:2px 7px;font-size:10px;flex:0 1 auto;min-width:0}
+html.is-compact main.play:not(.is-tut2) #top .mural-pill{height:22px;padding:1px 6px;font-size:10px}
+html.is-compact main.play:not(.is-tut2) #top .top-btn,
+html.is-compact main.play:not(.is-tut2) #top .top-icon-btn{height:23px;padding:1px 5px;font-size:10.5px}
+
+html.is-compact main.play:not(.is-tut2) #party{
+  top:41px;bottom:8px;left:6px;width:144px;padding:5px;border-width:2px;border-radius:8px;gap:4px;
+}
+html.is-compact main.play:not(.is-tut2) .lake-title{display:none}
+html.is-compact main.play:not(.is-tut2) #party .mini-meter{font-size:10px;padding:0;gap:2px 4px}
+html.is-compact main.play:not(.is-tut2) #party .mini-meter .meter-track{height:7px;padding:1px}
+html.is-compact main.play:not(.is-tut2) #party .party-dock{gap:3px}
+html.is-compact main.play:not(.is-tut2) #party .card{padding:2px 5px;gap:4px;border-width:1.5px}
+html.is-compact main.play:not(.is-tut2) #party .card[data-slot="0"]{border-width:2px;padding:1px 4px}
+html.is-compact main.play:not(.is-tut2) #party .card .face{width:34px;gap:0}
+html.is-compact main.play:not(.is-tut2) #party .card .face .icon{width:32px;height:32px}
+html.is-compact main.play:not(.is-tut2) #party .card .detail{gap:3px;min-width:0}
+html.is-compact main.play:not(.is-tut2) #party .card .face .lead,
+html.is-compact main.play:not(.is-tut2) #party .card .face .face-lv,
+html.is-compact main.play:not(.is-tut2) #party .card .card-type-row,
+html.is-compact main.play:not(.is-tut2) #party .card .card-meta,
+html.is-compact main.play:not(.is-tut2) #party .card .card-style-tag,
+html.is-compact main.play:not(.is-tut2) #party .card .card-lv,
+html.is-compact main.play:not(.is-tut2) #party .card .gender-mark,
+html.is-compact main.play:not(.is-tut2) #party .card .slot-num{display:none}
+html.is-compact main.play:not(.is-tut2) #party .card .card-mon-name{font-size:11px;letter-spacing:-0.4px}
+html.is-compact main.play:not(.is-tut2) #party .card .card-life-row .hp{min-width:0;height:7px;padding:1px}
+
+html.is-compact main.play:not(.is-tut2) #map{
+  top:41px;right:7px;width:212px;height:238px;padding:6px;border-width:2px;border-radius:8px;gap:3px;
+}
+html.is-compact main.play:not(.is-tut2) #map h2{height:24px;padding:0 2px}
+html.is-compact main.play:not(.is-tut2) #map h2 strong{font-size:14px}
+html.is-compact main.play:not(.is-tut2) #map .town-node:not(.road):not(.here){display:none}
+html.is-compact main.play:not(.is-tut2) #map .town-node{font-size:9px;padding:1px 3px}
+
+html.is-compact main.play:not(.is-tut2) #bag{
+  top:286px;right:7px;bottom:8px;width:212px;padding:6px;border-width:2px;border-radius:8px;gap:3px;
+}
+html.is-compact main.play:not(.is-tut2) #bag h2{height:24px}
+html.is-compact main.play:not(.is-tut2) #bag h2 strong{font-size:14px}
+html.is-compact main.play:not(.is-tut2) #bag h2 .bag-coins{font-size:11px}
+html.is-compact main.play:not(.is-tut2) #bag .bag-tab-btn{font-size:10.5px;padding:2px 6px}
+html.is-compact main.play:not(.is-tut2) #bag .items button,
+html.is-compact main.play:not(.is-tut2) #bag .market-grid .shop-tile{min-height:36px;padding:2px 3px;gap:3px}
+html.is-compact main.play:not(.is-tut2) #bag .items button img,
+html.is-compact main.play:not(.is-tut2) #bag .market-grid .shop-tile img{width:24px;height:24px}
+html.is-compact main.play:not(.is-tut2) #bag .tile-meta .bag-name{font-size:10px}
+html.is-compact main.play:not(.is-tut2) #bag .tile-meta small{font-size:9.5px}
+
+html.is-compact main.play:not(.is-tut2) #stage .traveller .backMon{height:112px;left:38%;bottom:28%}
+html.is-compact main.play:not(.is-tut2) #stage .traveller .rear{height:118px;width:105px;left:28%;bottom:26%}
+html.is-compact main.play:not(.is-tut2) #stage .versus .backMon{height:118px;left:34%;bottom:29%}
+html.is-compact main.play:not(.is-tut2) #stage .versus .rival{right:3%!important;height:104px!important;bottom:43%!important}
+html.is-compact main.play:not(.is-tut2) #stage .versus:not(.showdown) .card.enemy .enemy-head{
+  left:162px;top:56px;width:204px;min-height:52px;padding:6px 10px 20px;border-width:2px;border-radius:8px;gap:2px;
+}
+html.is-compact main.play:not(.is-tut2) #stage .versus:not(.showdown) .card.enemy .enemy-mon-name{font-size:13px}
+html.is-compact main.play:not(.is-tut2) #stage .versus:not(.showdown) .card.enemy .enemy-lv{font-size:11px}
+html.is-compact main.play:not(.is-tut2) #stage .versus:not(.showdown) .card.enemy .enemy-types i{font-size:10px;padding:1px 4px}
+html.is-compact main.play:not(.is-tut2) #stage .versus:not(.showdown) .card.enemy>.hp{left:172px;top:98px;width:184px;height:9px}
+html.is-compact main.play:not(.is-tut2) #stage .versus:not(.showdown) .card.enemy .enemy-art{width:110px;height:110px;right:12%;bottom:43%}
+html.is-compact main.play:not(.is-tut2) #stage .versus:not(.showdown) .opp-roster{left:168px;top:40px;font-size:11px;gap:3px}
+html.is-compact main.play:not(.is-tut2) .ally-hp-plate{
+  right:12px;bottom:130px;width:192px;padding:6px 9px;border-width:2px;border-radius:8px;gap:3px;
+}
+html.is-compact main.play:not(.is-tut2) .ahp-head b{font-size:13px}
+html.is-compact main.play:not(.is-tut2) .ahp-head i{font-size:10px;padding:1px 4px}
+html.is-compact main.play:not(.is-tut2) .ahp-head small{font-size:11px}
+html.is-compact main.play:not(.is-tut2) .ahp-bar{font-size:11px}
+html.is-compact main.play:not(.is-tut2) .ahp-bar .hp{height:9px}
+html.is-compact main.play:not(.is-tut2) .ahp-bar small{font-size:11px}
+
+html.is-compact main.play:not(.is-tut2) .battle-shared-bar{top:41px;right:8px}
+html.is-compact main.play:not(.is-tut2) .lake-pill{font-size:11.5px;padding:4px 8px}
+html.is-compact main.play:not(.is-tut2) #stage .narrate-dock{left:156px;right:226px;bottom:92px;min-height:28px;border-width:1.5px}
+html.is-compact main.play:not(.is-tut2).is-battle #stage .narrate-dock{right:7px;bottom:94px}
+html.is-compact main.play:not(.is-tut2) #stage .narrate-list{padding:5px 8px;font-size:12px;line-height:18px;max-height:28px}
+html.is-compact main.play:not(.is-tut2) #stage .narr-clock{font-size:12.5px;padding:0 8px}
+html.is-compact main.play:not(.is-tut2) #stage .narr-toggle{width:24px;font-size:11px}
+
+html.is-compact main.play:not(.is-tut2) #action{
+  left:156px;right:226px;bottom:8px;height:78px;padding:6px;border-width:2px;border-radius:8px;
+}
+html.is-compact main.play:not(.is-tut2).is-battle #action{right:7px;height:80px;padding:13px 6px 5px}
+html.is-compact main.play:not(.is-tut2) .battle-clock-bar{top:4px;left:8px;right:8px;height:6px}
+html.is-compact main.play:not(.is-tut2) #action .hint{height:13px;font-size:10px;line-height:13px}
+html.is-compact main.play:not(.is-tut2) #action .cast-head{font-size:12.5px}
+html.is-compact main.play:not(.is-tut2) #action .cast .hp{height:9px}
+html.is-compact main.play:not(.is-tut2) #action .lake-cmd-btn{font-size:13px;padding:0 6px;gap:4px}
+html.is-compact main.play:not(.is-tut2) #action .lake-cmd-btn svg{width:18px;height:18px}
+html.is-compact main.play:not(.is-tut2) #action .mv-btn{padding:4px 7px;gap:2px}
+html.is-compact main.play:not(.is-tut2) #action .mv-btn b{font-size:13.5px}
+html.is-compact main.play:not(.is-tut2) #action .mv-pp{font-size:11px}
+html.is-compact main.play:not(.is-tut2) #action .mv-meta{font-size:10px}
+html.is-compact main.play:not(.is-tut2) #action .lake-catch-btn{font-size:12px!important;padding:0 6px!important}
+html.is-compact main.play:not(.is-tut2) #action .lake-catch-btn img{width:20px;height:20px}
+html.is-compact main.play:not(.is-tut2) #stage .cut .fightfilm,
+html.is-compact main.play:not(.is-tut2) #stage .cut .leap,
+html.is-compact main.play:not(.is-tut2) #stage .cut .throw,
+html.is-compact main.play:not(.is-tut2) #stage .cut .solo-throw,
+html.is-compact main.play:not(.is-tut2) #stage .cut .ball-sendout,
+html.is-compact main.play:not(.is-tut2) #stage .cut .ball-switch,
+html.is-compact main.play:not(.is-tut2) #stage .cut .item-cut{
+  left:152px;right:6px;top:34px;bottom:88px;
+}
+html.is-compact main.play:not(.is-tut2) #stage .cut .narrate{left:156px;right:7px;bottom:94px;font-size:12px;padding:4px 8px}
+html.is-compact main.play:not(.is-tut2).is-battle.battle-map-open #map{top:74px;right:7px;width:212px;height:238px}
+html.is-compact main.play:not(.is-tut2).is-battle.battle-bag-open #bag{top:74px;right:7px;bottom:88px;width:212px}
