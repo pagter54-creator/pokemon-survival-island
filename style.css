@@ -4015,7 +4015,7 @@ html.is-landscape body{zoom:1!important;margin:0;width:100vw;height:100dvh;min-h
 .is-landscape .lobby{max-height:768px;overflow:auto}
 .is-landscape dialog[open]{max-width:min(96vw,1200px);max-height:92dvh;overflow:auto}
 .is-landscape .guide[open]{width:min(96vw,1160px);height:min(92dvh,700px)}
-.is-landscape .shade>section,.is-landscape .fly{max-height:730px;overflow:auto}
+.is-landscape .fly{max-height:400px;overflow:auto}
 .is-landscape .faction-pill{max-width:280px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #party>h2{display:flex;align-items:center;gap:8px;height:24px;white-space:nowrap}
 #party>h2 .meter-wrap{flex:0 0 246px;font-size:11px}
@@ -5566,6 +5566,15 @@ main.play #stage .cut .status-cut{position:absolute;left:310px;right:14px;top:60
 main.play #stage .cut .move-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 main.play .callout-layer{z-index:25;left:310px;right:14px}
 
+/* Modal & feedback stacking above Lake-HUD panels (PC & Mobile) */
+main.play #modal{position:absolute;inset:0;z-index:120;pointer-events:none}
+main.play #modal>*{pointer-events:auto}
+main.play #feedback{position:absolute;inset:0;z-index:130;pointer-events:none}
+main.play #feedback>*{pointer-events:auto}
+main.play .shade{position:fixed;inset:0;z-index:120}
+main.play .shade>section{max-height:830px;overflow:auto}
+main.play .fly{z-index:125}
+
 /* ===== Mobile Compact Mode (800x450, 16:9 Landscape) ===== */
 html.is-compact main.play:not(.is-tut2) #top{height:34px;padding:0 8px;gap:6px;border-bottom-width:2px;display:flex;align-items:center;justify-content:space-between}
 html.is-compact main.play:not(.is-tut2) #top .top-left{gap:5px;flex:0 0 auto}
@@ -5671,8 +5680,28 @@ html.is-compact main.play:not(.is-tut2) #action .mv-btn{padding:4px 7px;gap:2px}
 html.is-compact main.play:not(.is-tut2) #action .mv-btn b{font-size:13.5px}
 html.is-compact main.play:not(.is-tut2) #action .mv-pp{font-size:11px}
 html.is-compact main.play:not(.is-tut2) #action .mv-meta{font-size:10px}
-html.is-compact main.play:not(.is-tut2) #action .lake-catch-btn{font-size:12px!important;padding:0 6px!important}
-html.is-compact main.play:not(.is-tut2) #action .lake-catch-btn img{width:20px;height:20px}
+html.is-compact main.play:not(.is-tut2) #action .lake-catch-btn{flex:1.65!important;font-size:11px!important;padding:0 4px!important;gap:3px}
+html.is-compact main.play:not(.is-tut2) #action .lake-catch-btn img{width:17px;height:17px}
+html.is-compact main.play:not(.is-tut2) #action .lake-catch-btn small{font-size:10px}
+html.is-compact main.play:not(.is-tut2) #party .card .recall-badge{position:absolute;top:2px;left:2px;margin:0;padding:0 3px;font-size:8px;line-height:1.25;z-index:4;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+html.is-compact main.play:not(.is-tut2) #modal>.shade{
+  position:fixed;left:0;top:0;right:auto;bottom:auto;
+  width:1280px;height:720px;
+  transform:scale(.625);transform-origin:top left;
+}
+html.is-compact main.play:not(.is-tut2) #modal>.shade>section{
+  max-width:1180px!important;max-height:670px!important;overflow:auto;
+}
+html.is-compact main.play:not(.is-tut2) #modal>.shade>.teach-modal,
+html.is-compact main.play:not(.is-tut2) #modal>.shade>.ability-modal{
+  width:min(940px,92%)!important;max-height:660px!important;
+}
+html.is-compact main.play:not(.is-tut2) #modal>.shade>.battle-info-modal,
+html.is-compact main.play:not(.is-tut2) #modal>.shade>.map-zoom-modal,
+html.is-compact main.play:not(.is-tut2) #modal>.shade>.capture-swap-modal,
+html.is-compact main.play:not(.is-tut2) #modal>.shade>.targets{
+  width:min(920px,92%)!important;
+}
 html.is-compact main.play:not(.is-tut2) #stage .cut .fightfilm,
 html.is-compact main.play:not(.is-tut2) #stage .cut .leap,
 html.is-compact main.play:not(.is-tut2) #stage .cut .throw,
