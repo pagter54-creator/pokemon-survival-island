@@ -7,9 +7,9 @@ const IS_REAL_BROWSER=typeof window!=='undefined'&&typeof window.requestAnimatio
 const META_KEY='survival-island-meta-v1'
 const SOLO_SAVE_KEY='survival-island-solo-save-v1'
 const $=s=>document.querySelector(s),root=$('main')
-let gameScale=1,hudScale=1,hudCompact=false,tutScale=1
+let gameScale=1,hudScale=1,screenScale=1,hudCompact=false,tutScale=1
 const inLakePlay=()=>!!(root?.classList?.contains?.('play')&&!root.classList.contains('is-tut2'))
-const activeScale=()=>inLakePlay()?hudScale:gameScale*(tut&&IS_REAL_BROWSER&&!tut.complete?tutScale:1)
+const activeScale=()=>inLakePlay()?hudScale:screenScale*(tut&&IS_REAL_BROWSER&&!tut.complete?tutScale:1)
 const gameWidth=()=>inLakePlay()?(hudCompact?800:1600):window.innerWidth/gameScale
 const gameHeight=()=>inLakePlay()?(hudCompact?450:900):window.innerHeight/gameScale
 function logicalBox(box){
@@ -35,11 +35,13 @@ function sizeIsland(){
  const fitW=Math.min(availW,availH*16/9)
  const baseW=hudCompact?800:1600
  hudScale=Math.max(.2,fitW/baseW)
- gameScale=mobile&&!portrait?Math.min(availW/1366,availH/768):1
+ screenScale=Math.max(.2,Math.min(availW/1366,availH/768))
+ gameScale=1
  html.style.setProperty('--hud-scale',String(hudScale))
- html.style.setProperty('--island-scale',String(gameScale))
- html.style.setProperty('--offset-x',((availW-1366*gameScale)/2+inset('left'))/gameScale+'px')
- html.style.setProperty('--offset-y',((availH-768*gameScale)/2+inset('top'))/gameScale+'px')
+ html.style.setProperty('--screen-scale',String(screenScale))
+ html.style.setProperty('--island-scale','1')
+ html.style.setProperty('--offset-x','0px')
+ html.style.setProperty('--offset-y','0px')
  document.body.inert=portrait
 }
 if(typeof window!=='undefined'&&window.matchMedia){

@@ -4009,12 +4009,12 @@ html.is-portrait,html.is-landscape{overflow:hidden;background:#102538}
 .is-portrait body{visibility:hidden;pointer-events:none}
 .is-portrait:after{content:"기기를 가로로 돌려 주세요";position:fixed;inset:0;display:grid;place-items:center;text-align:center;color:#fff9e6;background:#102538;font:16px Galmuri14,sans-serif;z-index:2147483647}
 .is-portrait dialog[open],.is-portrait [popover]{visibility:hidden!important}
-.is-landscape body{zoom:var(--island-scale);width:1366px;height:768px;margin:var(--offset-y) 0 0 var(--offset-x);min-height:0}
+html.is-landscape body{zoom:1!important;margin:0;width:100vw;height:100dvh;min-height:0;overflow:hidden}
 .is-landscape .layout{height:702px}
 .is-landscape .play{width:100%;max-width:none}
 .is-landscape .lobby{max-height:768px;overflow:auto}
-.is-landscape dialog[open]{max-width:1320px;max-height:740px;overflow:auto}
-.is-landscape .guide[open]{height:730px;width:1280px}
+.is-landscape dialog[open]{max-width:min(96vw,1200px);max-height:92dvh;overflow:auto}
+.is-landscape .guide[open]{width:min(96vw,1160px);height:min(92dvh,700px)}
 .is-landscape .shade>section,.is-landscape .fly{max-height:730px;overflow:auto}
 .is-landscape .faction-pill{max-width:280px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #party>h2{display:flex;align-items:center;gap:8px;height:24px;white-space:nowrap}
@@ -4999,13 +4999,28 @@ main.play.is-tut2{
 .hub-settings-body .sound-pop{position:static;transform:none;width:100%;box-shadow:none}
 .bag-close-btn{margin-left:auto;padding:2px 7px!important;font:700 12px Galmuri14,sans-serif!important;border:2px solid #163348!important;border-radius:5px!important;background:#fce4e1!important;color:#8e1f1c!important;box-shadow:none!important}
 
-/* Pixel-art repeating Pokéball tile backdrop filling letterbox/pillarbox margins */
-html:has(main.play:not(.is-tut2)),
-html:has(main.play:not(.is-tut2)) body{
+/* Pixel-art repeating Pokéball tile backdrop filling letterbox/pillarbox margins for all fullscreen screens */
+html:has(main.play),
+html:has(main.boot-screen),
+html:has(main.title-screen),
+html:has(main.hub-screen),
+html:has(main.setup-step-screen),
+html:has(main.prof-lore-screen),
+html:has(main.play) body,
+html:has(main.boot-screen) body,
+html:has(main.title-screen) body,
+html:has(main.hub-screen) body,
+html:has(main.setup-step-screen) body,
+html:has(main.prof-lore-screen) body{
   width:100vw;height:100dvh;margin:0;padding:0;overflow:hidden;zoom:1!important;
   background-color:#0b1f2e;
 }
-html:has(main.play:not(.is-tut2)) body:before{
+html:has(main.play) body:before,
+html:has(main.boot-screen) body:before,
+html:has(main.title-screen) body:before,
+html:has(main.hub-screen) body:before,
+html:has(main.setup-step-screen) body:before,
+html:has(main.prof-lore-screen) body:before{
   content:"";position:fixed;inset:0;z-index:-1;
   background-color:#0b1f2e;
   background-image:
@@ -5013,6 +5028,42 @@ html:has(main.play:not(.is-tut2)) body:before{
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230c2030'/%3E%3Cpath d='M0 0h32v32H0zM32 32h32v32H32z' fill='%230f273a'/%3E%3Cg transform='translate(16 16)' opacity='0.22'%3E%3Crect x='-7' y='-1' width='14' height='2' fill='%234c8aa8'/%3E%3Ccircle cx='0' cy='0' r='7' fill='none' stroke='%234c8aa8' stroke-width='2'/%3E%3Ccircle cx='0' cy='0' r='2.5' fill='%230c2030' stroke='%234c8aa8' stroke-width='1.6'/%3E%3C/g%3E%3Cg transform='translate(48 48)' opacity='0.18'%3E%3Crect x='-7' y='-1' width='14' height='2' fill='%23ffdb68'/%3E%3Ccircle cx='0' cy='0' r='7' fill='none' stroke='%23ffdb68' stroke-width='2'/%3E%3Ccircle cx='0' cy='0' r='2.5' fill='%230f273a' stroke='%23ffdb68' stroke-width='1.6'/%3E%3C/g%3E%3C/svg%3E");
   background-size:auto,64px 64px;
   image-rendering:pixelated;
+}
+
+/* Fixed 16:9 canvas (1366x768) for Boot / Title / Hub / Setup / Lore / Tutorial 2.0 */
+main.boot-screen,
+main.title-screen,
+main.hub-screen,
+main.setup-step-screen,
+main.prof-lore-screen,
+main.play.is-tut2{
+  position:fixed;left:50%;top:50%;right:auto;bottom:auto;
+  width:1366px;height:768px;max-width:none;min-width:0;min-height:0;
+  margin:0;padding:0;overflow:hidden;
+  transform:translate(-50%,-50%) scale(var(--screen-scale,1));
+  transform-origin:center center;
+  box-shadow:0 0 0 4px #061521,0 24px 68px rgba(0,0,0,.68);
+  isolation:isolate;
+}
+main.hub-screen,main.setup-step-screen{overflow-y:auto}
+main.hub-screen::before{position:absolute;inset:0}
+main.hub-screen .hub-wrap,main.setup-step-screen .setup-wrap{min-height:100%;height:auto}
+main.hub-screen .save-body{grid-template-columns:132px minmax(0,1fr) 390px}
+main.hub-screen .hub-cmds{grid-template-columns:1fr 1fr}
+main.title-screen .t-logo-wrap{top:148px}
+main.title-screen .t-logo-h1{font-size:76px}
+main.title-screen .t-press{font-size:19px;margin-top:28px}
+main.boot-screen .boot-main{font-size:30px}
+main.boot-screen .boot-loader{width:540px}
+main.prof-lore-screen .prof-msg-wrap{left:56px;right:56px}
+
+/* Scale full-screen in-game cutscenes cleanly inside compact mobile (800x450) main.play */
+html.is-compact main.play:not(.is-tut2) .faction-intro,
+html.is-compact main.play:not(.is-tut2) .champ-cutscene,
+html.is-compact main.play:not(.is-tut2) .end-stinger,
+html.is-compact main.play:not(.is-tut2) .hof-ceremony{
+  width:1600px;height:900px;right:auto;bottom:auto;
+  transform:scale(.5);transform-origin:top left;
 }
 
 /* Mobile Portrait Rotate Prompt (landscape-only enforcement) */
