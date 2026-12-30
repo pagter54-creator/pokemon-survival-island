@@ -2130,15 +2130,21 @@ function stageSharedBarHtml(z,f,r,view){
  const mapBtn=btn('battle-map-toggle',battleMapOpen?'지도 닫기':'지도',battleMapOpen,false,'lake-pill')
  return `<div class="battle-shared-bar"><div class="bshared-pills">${pills.join('')}</div><nav class="battle-nav">${btn('battle-info',battleInfoOpen?'배틀 정보 ▾':'배틀 정보',battleInfoOpen,false,'lake-pill battle-info-btn')}${detailBtn}${bagBtn}${mapBtn}</nav></div>`
 }
+const BATTLE_CUT_KINDS=new Set(['hit','vs','wild','throw','sendout','switch','statusBlock','finalIntro','flee'])
 function draw(){
  if(!movie&&!factionIntro&&!g.scenes.some(c=>c.kind==='hit'||c.kind==='throw'))syncMusic()
  const view=viewedPlayer(),spectating=view!==p
- const z=view.region,f=view.fight,r=g.round,a=view.busy,presenting=g.inPresentation(view),locked=spectating||presenting||!!(a&&a.kind!=='search'||f||r||view.regionEvent),stamp=[view.i,f?.start,f?.sequence,r,g.done].join('/')
+ const inBattleCut=!!(
+  (movie?.c&&BATTLE_CUT_KINDS.has(movie.c.kind))||
+  movie?.queue?.some(x=>BATTLE_CUT_KINDS.has(x.kind))||
+  g.scenes.some(x=>BATTLE_CUT_KINDS.has(x.kind))
+ )
+ const z=view.region,f=view.fight,r=g.round,a=view.busy,presenting=g.inPresentation(view),locked=spectating||presenting||inBattleCut||!!(a&&a.kind!=='search'||f||r||view.regionEvent),stamp=[view.i,f?.start,f?.sequence,r,g.done].join('/')
  if(shiftMode&&(spectating||!p.team.some((_,i)=>canShift(shiftMode,i))))shiftMode=null
  if(stamp!==previous){
   hovered=null
   place=pop=null
-  if(!f&&!r){battleInfoOpen=false;battleInfoModalOpen=false;battleMapOpen=false;battleBagOpen=false;calloutQueue=calloutQueue.filter(c=>c.scope==='field')}
+  if(!f&&!r&&!inBattleCut){battleInfoOpen=false;battleInfoModalOpen=false;battleMapOpen=false;battleBagOpen=false;calloutQueue=calloutQueue.filter(c=>c.scope==='field')}
   narrAtBottom=true
   previous=stamp
   sel=g.activeMon(p)||p.team[0]
@@ -2164,12 +2170,13 @@ function draw(){
  root.classList?.toggle?.('zone-closed',!g.done&&!p.out&&!spectating&&z.closed===true)
  root.classList?.toggle?.('zone-warning',!g.done&&!p.out&&!spectating&&z.warn===true&&!z.closed)
  root.classList?.toggle?.('is-spectating',spectating)
- const inBattle=!!(f||r)
+ const inBattle=!!(f||r||presenting||inBattleCut)
  const tutSpec=tut&&!room&&!g.done&&!tut.complete?currentTutSpec():null
  const tutFocusTarget=tutSpec?.panel||''
- const effectiveBattleBagOpen=inBattle&&(battleBagOpen||tutFocusTarget==='bag')
+ const effectiveBattleMapOpen=inBattle&&!inBattleCut&&!presenting&&battleMapOpen
+ const effectiveBattleBagOpen=inBattle&&!inBattleCut&&!presenting&&(battleBagOpen||tutFocusTarget==='bag')
  root.classList?.toggle?.('is-battle',inBattle)
- root.classList?.toggle?.('battle-map-open',inBattle&&battleMapOpen)
+ root.classList?.toggle?.('battle-map-open',effectiveBattleMapOpen)
  root.classList?.toggle?.('battle-bag-open',effectiveBattleBagOpen)
  for(const id of ['map','stage','bag','action','party'])$('#'+id)?.classList?.toggle?.('tut-focus',tutFocusTarget===id)
  if(!movie)spriteDot()
@@ -2212,7 +2219,7 @@ function draw(){
  spriteCallouts()
  const sharedBarHtml=stageSharedBarHtml(z,f,r,view)
  const fieldTag=(z.field&&z.field!=='normal'?` · ${climate[z.field]}필드`:'')+(z.room==='trick-room'?' · 트릭룸':'')
- if(!movie)put('stage',`<div class="scene${spectating?' spectate-chip':''}"><b>${spectating?'<span class="live-badge">● LIVE</span> 관전 중 · '+esc(view.name)+' · ':''}${z.nameKo}</b>　${weatherIcons[z.weather]?.[0]||''} ${weatherIcons[z.weather]?.[1]||climate[z.weather]}${fieldTag} <span>${r?'결전 '+r+'턴':oppParty?esc(oppParty.nameKo):q?esc(q.name)+' 출현':f?f.wild.event?'특수 조우':'야생 조우':raidActive?'거다이맥스 레이드':z.closed?(spectating?'금지구역':'즉시 탈출!'):z.warn?'폐쇄 임박':g.isSpecialHidden?.(view)?'특별 은신 '+secs(view.specialHidden):view.hidden>g.time?'은신 '+secs(view.hidden):g.time<30000?'교전 보호':'자유 행동'}</span></div>${sharedBarHtml}${stageView(z,f,q,r,a,opponents,view)}${calloutLayerHtml(view)}${stageAlerts}<div class="stage-raid">${raidBanner}</div><div class="stage-inspect-slot">${inspectOverlay}</div>`)
+ if(!movie&&!inBattleCut)put('stage',`<div class="scene${spectating?' spectate-chip':''}"><b>${spectating?'<span class="live-badge">● LIVE</span> 관전 중 · '+esc(view.name)+' · ':''}${z.nameKo}</b>　${weatherIcons[z.weather]?.[0]||''} ${weatherIcons[z.weather]?.[1]||climate[z.weather]}${fieldTag} <span>${r?'결전 '+r+'턴':oppParty?esc(oppParty.nameKo):q?esc(q.name)+' 출현':f?f.wild.event?'특수 조우':'야생 조우':raidActive?'거다이맥스 레이드':z.closed?(spectating?'금지구역':'즉시 탈출!'):z.warn?'폐쇄 임박':g.isSpecialHidden?.(view)?'특별 은신 '+secs(view.specialHidden):view.hidden>g.time?'은신 '+secs(view.hidden):g.time<30000?'교전 보호':'자유 행동'}</span></div>${sharedBarHtml}${stageView(z,f,q,r,a,opponents,view)}${calloutLayerHtml(view)}${stageAlerts}<div class="stage-raid">${raidBanner}</div><div class="stage-inspect-slot">${inspectOverlay}</div>`)
  const chosen=spectating?view.choice:activeChoice()
  if(spectating){
   const specStatus=r?'결전 '+r+'턴'+(chosen?' · 예약됨 '+verbs[chosen.kind]:' · 선택 중'):f?(oppParty?esc(oppParty.nameKo)+'와(과) 대결 중':q?esc(q.name)+'와(과) 교전 중':'야생 교전 중'):a?verbs[a.kind]+(a.target?.nameKo?' '+a.target.nameKo:'')+' 중 '+((a.end-g.time)/1000).toFixed(1)+'초':z.closed?'금지구역 체류 '+((view.closedBudget??0)/1000).toFixed(1)+'초':view.rest>g.time?'교전 보호 '+secs(view.rest):'대기 중'
@@ -2246,7 +2253,7 @@ function draw(){
   const restSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2l10 17H1zM9 18h6l-3-7z" fill="currentColor" fill-rule="evenodd"/></svg>'
   const pair='<div class="field-pair">'+btn('stealth',stealthSvg+'<span>은신</span>',false,false,'lake-cmd-btn')+btn(resting?'resume':'rest',restSvg+'<span>'+(resting?'탐색 재개':'휴식')+'</span>',false,!!p.regionEvent||resting&&g.availableStamina(p)<2*g.actionCost('search',p),'lake-cmd-btn')+'</div>'
   let commands
-  if(presenting){
+  if(presenting||inBattleCut){
   commands='<div class="battle-wait-msg">전투 연출 중…</div>'
   }else if(r){
   commands=moveButtonsHtml(p.team[0],target?.team?.[0],!target)+btn('switch','교체',false,(!sel.hp||sel===p.team[0])?true:!g.canLeave(p.team[0],p)?'soft':false,'lake-cmd-btn lake-sub-btn')
@@ -2310,13 +2317,13 @@ function draw(){
   const noExit=z.closed&&!z.neighborIds.some(id=>!g.zone.get(id)?.closed)
   const risk=z.closed&&!f&&!r&&(noExit||escapeMs>=p.closedBudget)
   const npcWait=isStageNpcEvent(p.regionEvent)
-  const clock=!presenting&&(f||r)&&!(r&&g.time<g.finalOpens&&!f)?secs(f?.deadline??g.deadline):npcWait?secs(p.regionEvent.deadline):''
-  const signal=presenting?'전투 중 고정':npcWait?esc(p.regionEvent.title+(p.regionEvent.kind==='canari'&&p.regionEvent.started?' · Q'+(p.regionEvent.index+1)+'/3 ('+(p.regionEvent.questions?.[p.regionEvent.index]?.tier||'')+') · 정답 '+p.regionEvent.correct:'')):g.finalPending?(f?'최종 결전 준비 · 현재 교전 마무리':'최종 결전 준비 · 교전 종료 대기'):r&&g.time<g.finalOpens?'결전 준비':chosen?'선택 완료 · 대기 중':f?.phase==='replace'?'기절 · 교체 필요':f?.league?esc(f.league.nameKo):risk?(noExit?'직접 도보 출구 없음':'도보 대기·이동 중 체류 시간 소진 위험!'):shiftMode?'교체할 포켓몬 선택':resting&&!a?'휴식 중':''
+  const clock=!(presenting||inBattleCut)&&(f||r)&&!(r&&g.time<g.finalOpens&&!f)?secs(f?.deadline??g.deadline):npcWait?secs(p.regionEvent.deadline):''
+  const signal=presenting?'전투 중 고정':inBattleCut?'연출 중':npcWait?esc(p.regionEvent.title+(p.regionEvent.kind==='canari'&&p.regionEvent.started?' · Q'+(p.regionEvent.index+1)+'/3 ('+(p.regionEvent.questions?.[p.regionEvent.index]?.tier||'')+') · 정답 '+p.regionEvent.correct:'')):g.finalPending?(f?'최종 결전 준비 · 현재 교전 마무리':'최종 결전 준비 · 교전 종료 대기'):r&&g.time<g.finalOpens?'결전 준비':chosen?'선택 완료 · 대기 중':f?.phase==='replace'?'기절 · 교체 필요':f?.league?esc(f.league.nameKo):risk?(noExit?'직접 도보 출구 없음':'도보 대기·이동 중 체류 시간 소진 위험!'):shiftMode?'교체할 포켓몬 선택':resting&&!a?'휴식 중':''
   const battleClockMax=10000
-  const battleClockLeft=(f||r)&&!presenting?Math.max(0,(f?.deadline??g.deadline)-g.time):0
+  const battleClockLeft=(f||r)&&!presenting&&!inBattleCut?Math.max(0,(f?.deadline??g.deadline)-g.time):0
   const battleClockPct=Math.max(0,Math.min(100,battleClockLeft/battleClockMax*100))
-  const clockBarHtml=inBattle&&!presenting?'<div class="battle-clock-bar"><i style="width:'+battleClockPct+'%"></i></div>':''
-  const showHint=!(!presenting&&!npcWait&&!g.finalPending&&!r&&!chosen&&!f?.phase&&!f?.league&&!risk&&!shiftMode&&!(resting&&!a)&&!leaveReason)
+  const clockBarHtml=inBattle&&!presenting&&!inBattleCut?'<div class="battle-clock-bar"><i style="width:'+battleClockPct+'%"></i></div>':''
+  const showHint=!(!(presenting||inBattleCut)&&!npcWait&&!g.finalPending&&!r&&!chosen&&!f?.phase&&!f?.league&&!risk&&!shiftMode&&!(resting&&!a)&&!leaveReason)
   put('action',clockBarHtml+'<div class="hint action-status'+(risk?' stamina-risk':'')+(showHint?'':' is-quiet')+'"><b>'+clock+'</b><span>'+signal+'</span>'+(leaveReason?'<small class="leave-reason">'+esc([!g.canLeave(g.activeMon(p),p)?'교체 제한':'',!r&&!g.canLeave(g.activeMon(p),p,'flee')?'도주 제한':'',leaveReason].filter(Boolean).join(' · '))+'</small>':'')+'</div><div class="row" role="group" aria-label="행동 · 스태미너 정보는 파티에서 확인">'+commands+'</div>')
  }
  const remove=!spectating&&sel?.held&&!locked?btn('remove','해제 '+it(sel.held).nameKo,false,false,'unequip-btn'):''
@@ -2363,7 +2370,7 @@ function draw(){
  }
  if(!p.bag[item]||paused||(g.done&&!p.fight?.league))pop=null
  if(locked||paused||g.finalPending||p.fight||g.round||p.regionEvent||place&&!p.team.some(m=>m.uid===place.uid&&(!place.skill||place.skill===m.fieldSkillId))||(g.done&&!p.fight?.league))place=null
- if(p.out&&!spectating){
+ if(p.out&&!spectating&&!inBattleCut&&!movie){
   put('action',btn('home','로비로'))
   put('bag','<h2>탈락</h2>')
  }
@@ -3803,6 +3810,7 @@ function nextShot(){
  }
  if(c.kind==='flee'){
   put('stage',`<div class="cut"><div class="flee-sprite">${art(c.wild.spec)}</div>${narrate(esc(c.owner||hudName(c.wild.spec))+'이(가) 도망쳤다!')}</div>`)
+  put('action','<div class="hint action-status"><span>연출 중</span></div><div class="row"><div class="battle-wait-msg">전투에서 이탈 중…</div></div>')
   g.sounds=g.sounds.filter(sound=>sound!=='flee');audio('flee');return
  }
  try{put('stage',`<div class="cut" style="--ms:${duration}ms">${film(c,viewedPlayer(),esc,it)}</div>`)}
